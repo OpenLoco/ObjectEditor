@@ -19,7 +19,7 @@
 		xmlns:vi="using:Gui.Views"
 		xmlns:vm="using:Gui.ViewModels"
 		xmlns:vmlt="using:Gui.ViewModels.Loco.Tutorial"
-		Title="{Binding WindowTitle}" Width="1920" Height="1080" d:DesignHeight="900" d:DesignWidth="1440" x:DataType="vm:MainWindowViewModel" Icon="/Assets/loco_icon.png" mc:Ignorable="d">
+		Width="1920" Height="1080" d:DesignHeight="900" d:DesignWidth="1440" x:DataType="vm:MainWindowViewModel" Icon="/Assets/loco_icon.png" mc:Ignorable="d">
 	<!--  https://docs.avaloniaui.net/docs/0.10.x/tutorials/music-store-app/creating-a-modern-looking-window  -->
 	<Design.DataContext>
 		<vm:MainWindowViewModel/>
@@ -30,7 +30,15 @@
 		<cnv:EnumDescriptionConverter x:Key="EnumDescriptionConverter"/>
 		<cnv:EnumToBooleanConverter x:Key="EnumToBooleanConverter"/>
 		<cnv:LogLevelToRowBrushConverter x:Key="LogLevelToRowBrushConverter"/>
+		<cnv:WindowTitleConverter x:Key="WindowTitleConverter"/>
 	</Window.Resources>
+	<Window.Title>
+		<MultiBinding Converter="{StaticResource WindowTitleConverter}">
+			<Binding Path="WindowTitle"/>
+			<Binding Path="$self.FrameSize"/>
+			<Binding Path="$self.ClientSize"/>
+		</MultiBinding>
+	</Window.Title>
 
 	<Window.Styles>
 		<Style Selector="DataGridRow" >

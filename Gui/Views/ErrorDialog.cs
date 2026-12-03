@@ -10,8 +10,6 @@ namespace Gui.Views;
 
 public static class ErrorDialog
 {
-	/// <summary>Shows a modal error dialog owned by the main window, so the user must acknowledge the
-	/// failure before continuing to interact with the editor.</summary>
 	public static async Task ShowAsync(string title, string message)
 	{
 		var box = MessageBoxManager.GetMessageBoxStandard(new MessageBoxStandardParams

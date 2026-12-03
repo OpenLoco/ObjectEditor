@@ -274,6 +274,7 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 	{
 		animationTimer.Stop();
 
+		string? directory = null;
 		try
 		{
 			var folders = await PlatformSpecific.OpenFolderPicker();
@@ -284,17 +285,17 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 					return;
 				}
 
-				var dirPath = dir.Path.LocalPath;
+				directory = dir.Path.LocalPath;
 
 				// Show dithering popup if needed
 				var ditheringMethod = await ShowDitheringPopupAsync();
-				await ImportImagesAsync(dirPath, ditheringMethod);
+				await ImportImagesAsync(directory, ditheringMethod);
 			}
 		}
 		catch (Exception ex)
 		{
-			Logger.LogError(ex, "Failed to import images");
-			await ShowImportFailureAsync("Import failed", "The images could not be imported.", ex);
+			Logger.LogError(ex, "Failed to import images from {Directory}", directory);
+			await ShowImportFailureAsync("Import failed", $"The images could not be imported from \"{directory}\".", ex);
 		}
 		finally
 		{
@@ -306,6 +307,7 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 	{
 		animationTimer.Stop();
 
+		string? filename = null;
 		try
 		{
 			var files = await PlatformSpecific.OpenFilePicker(PlatformSpecific.JsonFileTypes);
@@ -316,14 +318,14 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 					return;
 				}
 
-				var dirPath = file.Path.LocalPath;
-				await ImportSpritesJsonAsync(dirPath);
+				filename = file.Path.LocalPath;
+				await ImportSpritesJsonAsync(filename);
 			}
 		}
 		catch (Exception ex)
 		{
-			Logger.LogError(ex, "Failed to import sprite offsets");
-			await ShowImportFailureAsync("Import failed", "The sprite offsets could not be imported.", ex);
+			Logger.LogError(ex, "Failed to import sprite offsets from {Filename}", filename);
+			await ShowImportFailureAsync("Import failed", $"The sprite offsets could not be imported from \"{filename}\".", ex);
 		}
 		finally
 		{

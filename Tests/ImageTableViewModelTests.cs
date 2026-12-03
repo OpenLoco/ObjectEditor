@@ -41,9 +41,12 @@ public class ImageTableViewModelTests
 		using var vm = new ImageTableViewModel(CreateImageTable(3), NullLogger.Instance);
 		vm.SelectedImage = vm.GroupedImageViewModels.SelectMany(x => x.Images).First();
 
+		var observed = new List<string>();
+		using var subscription = vm.WhenAnyValue(x => x.ImageCount).Subscribe(observed.Add);
+
 		vm.DeleteImageAsync().GetAwaiter().GetResult();
 
-		Assert.That(vm.ImageCount, Is.EqualTo("Image count = 2"));
+		Assert.That(observed, Is.EqualTo(new[] { "Image count = 3", "Image count = 2" }));
 	}
 
 	[AvaloniaTest]
@@ -52,8 +55,11 @@ public class ImageTableViewModelTests
 		using var vm = new ImageTableViewModel(CreateImageTable(3), NullLogger.Instance);
 		vm.SelectedImage = vm.GroupedImageViewModels.SelectMany(x => x.Images).First();
 
+		var observed = new List<string>();
+		using var subscription = vm.WhenAnyValue(x => x.ImageCount).Subscribe(observed.Add);
+
 		((ReactiveCommand<bool, Unit>)vm.InsertImageAtCommand).Execute(true).Subscribe(_ => { });
 
-		Assert.That(vm.ImageCount, Is.EqualTo("Image count = 4"));
+		Assert.That(observed, Is.EqualTo(new[] { "Image count = 3", "Image count = 4" }));
 	}
 }

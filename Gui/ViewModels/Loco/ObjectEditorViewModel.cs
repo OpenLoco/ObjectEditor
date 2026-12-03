@@ -504,13 +504,19 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 		// Only a DAT save becomes the tab's new source file: Reload and Save both work on DAT files,
 		// and a JSON save is an export rather than a re-save of the object.
-		if (adoptSavedFile && saveParameters.SaveType == SaveType.DAT)
+		if (adoptSavedFile && saveParameters.SaveType == SaveType.DAT && AdoptSavedFile(savePath))
 		{
-			AdoptSavedFile(savePath);
-
 			// The object now exists on disk, so it is no longer a "new object" and can be saved in place.
 			IsNewObject = false;
 			SaveIsVisible = true;
+
+			// Save() reuses the header's encoding, so it must reflect the encoding just written or the
+			// next Save would recompress the file and undo the Save As choice.
+			var datHeader = GetViewModel<ObjectDatHeaderViewModel>();
+			if (datHeader != null)
+			{
+				datHeader.Encoding = saveParameters.SawyerEncoding ?? datHeader.Encoding;
+			}
 		}
 
 		return savePath;

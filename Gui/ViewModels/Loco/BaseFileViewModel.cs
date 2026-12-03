@@ -8,6 +8,7 @@ using MsBox.Avalonia.Enums;
 using MsBox.Avalonia.Models;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
@@ -41,18 +42,25 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public abstract Task<string?> SaveAsAsync(SaveParameters saveParameters);
 	public virtual void Delete() { }
 
+	public event EventHandler<IFileViewModel>? DocumentRetargeted;
+
 	/// <summary>
 	/// Points this tab at the file that was just written by "Save As", so that subsequent
 	/// Reload/Save/Delete operations act on the new file instead of the originally-opened one.
 	/// Only local files are retargeted: an online object's "Reload" is a redownload from the server,
 	/// so saving a local copy of it must not change what the tab refers to.
 	/// </summary>
-	protected void AdoptSavedFile(string fileName)
+	/// <returns><see langword="true"/> when the tab was retargeted.</returns>
+	protected bool AdoptSavedFile(string fileName)
 	{
-		if (CurrentFile.FileLocation == FileLocation.Local)
+		if (CurrentFile.FileLocation != FileLocation.Local)
 		{
-			CurrentFile = CurrentFile.WithFile(fileName);
+			return false;
 		}
+
+		CurrentFile = CurrentFile.WithFile(fileName);
+		DocumentRetargeted?.Invoke(this, this);
+		return true;
 	}
 
 	async Task SaveAsWrapper()

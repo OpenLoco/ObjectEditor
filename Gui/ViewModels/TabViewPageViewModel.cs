@@ -55,7 +55,9 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		if (OpenInNewTab)
 		{
-			var existing = Documents.SingleOrDefault(x => x.CurrentFile.FileName == model.CurrentFile.FileName);
+			// Paths are not guaranteed to be unique: "Save As" can retarget a tab onto a file that is
+			// already open, so use FirstOrDefault rather than SingleOrDefault.
+			var existing = Documents.FirstOrDefault(x => x.CurrentFile.FileName == model.CurrentFile.FileName);
 			if (existing != null)
 			{
 				SelectedDocument = existing;
@@ -69,10 +71,33 @@ public class TabViewPageViewModel : ViewModelBase
 
 		Documents.Add(model);
 		SelectedDocument = model;
+
+		model.DocumentRetargeted += OnDocumentRetargeted;
+	}
+
+	void OnDocumentRetargeted(object? sender, IFileViewModel document)
+		=> ResolveDuplicateFile(document);
+
+	/// <summary>
+	/// Called when a document has been retargeted onto a different file (for example by "Save As").
+	/// If another tab already holds that file, the retargeted tab is closed so the same file is not
+	/// open twice; the existing tab is selected instead.
+	/// </summary>
+	public void ResolveDuplicateFile(IFileViewModel retargeted)
+	{
+		var duplicate = Documents.FirstOrDefault(x => !ReferenceEquals(x, retargeted) && x.CurrentFile.FileName == retargeted.CurrentFile.FileName);
+		if (duplicate == null)
+		{
+			return;
+		}
+
+		RemoveDocument(retargeted);
+		SelectedDocument = duplicate;
 	}
 
 	void RemoveDocument(IFileViewModel tabToRemove)
 	{
+		tabToRemove.DocumentRetargeted -= OnDocumentRetargeted;
 		DisposeDocument(tabToRemove);
 		_ = Documents.Remove(tabToRemove);
 	}
@@ -81,6 +106,7 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		foreach (var document in Documents.ToList())
 		{
+			document.DocumentRetargeted -= OnDocumentRetargeted;
 			DisposeDocument(document);
 		}
 
@@ -91,6 +117,7 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		foreach (var document in Documents.Where(document => !ReferenceEquals(document, tabToKeep)).ToList())
 		{
+			document.DocumentRetargeted -= OnDocumentRetargeted;
 			DisposeDocument(document);
 		}
 

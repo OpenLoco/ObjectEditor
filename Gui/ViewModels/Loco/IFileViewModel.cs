@@ -1,6 +1,7 @@
 using Gui.Models;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
+using System;
 using System.Reactive;
 
 namespace Gui.ViewModels;
@@ -11,6 +12,9 @@ public interface IFileViewModel
 	public ReactiveCommand<Unit, Unit> SaveCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> SaveAsCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> DeleteLocalFileCommand { get; init; }
+
+	/// <summary>Raised after this tab has been retargeted onto a different file by "Save As".</summary>
+	public event EventHandler<IFileViewModel>? DocumentRetargeted;
 
 	[Reactive]
 	public bool SaveIsVisible { get; set; }

@@ -62,4 +62,69 @@ public class ImageTableViewModelTests
 
 		Assert.That(observed, Is.EqualTo(new[] { "Image count = 3", "Image count = 4" }));
 	}
+
+	[AvaloniaTest]
+	public void DeleteImage_RemovesAllSelectedImages()
+	{
+		using var vm = new ImageTableViewModel(CreateImageTable(4), NullLogger.Instance);
+
+		var group = vm.GroupedImageViewModels[0];
+		group.SelectionModel.Source = group.Images;
+		group.SelectionModel.Select(0);
+		group.SelectionModel.Select(2);
+
+		vm.DeleteImageAsync().GetAwaiter().GetResult();
+
+		var remaining = vm.GroupedImageViewModels.SelectMany(x => x.Images).ToList();
+		Assert.That(remaining.Select(x => x.Name), Is.EqualTo(new[] { "image-1", "image-3" }));
+		Assert.That(remaining.Select(x => x.ImageTableIndex), Is.EqualTo(new[] { 0, 1 }));
+	}
+
+	[AvaloniaTest]
+	public void DeleteImage_ClearsSelectionAndReleasesBitmaps()
+	{
+		using var vm = new ImageTableViewModel(CreateImageTable(3), NullLogger.Instance);
+
+		var group = vm.GroupedImageViewModels[0];
+		group.SelectionModel.Source = group.Images;
+		group.SelectionModel.Select(0);
+		group.SelectionModel.Select(1);
+
+		var removed = vm.GroupedImageViewModels.SelectMany(x => x.Images).Take(2).ToList();
+		Assert.That(removed.All(x => x.DisplayedImage != null), Is.True, "precondition: previews are rendered");
+
+		vm.DeleteImageAsync().GetAwaiter().GetResult();
+
+		Assert.That(vm.SelectedImage, Is.Null);
+		Assert.That(vm.SelectionModel.SelectedItems, Is.Empty);
+		Assert.That(removed.Select(x => x.DisplayedImage), Is.All.Null);
+	}
+
+	[AvaloniaTest]
+	public void AnimationFrame_DoesNotSelectDisposedImagesAfterDelete()
+	{
+		using var vm = new ImageTableViewModel(CreateImageTable(4), NullLogger.Instance);
+
+		var group = vm.GroupedImageViewModels[0];
+		group.SelectionModel.Source = group.Images;
+		group.SelectionModel.Select(0);
+		group.SelectionModel.Select(1);
+		group.SelectionModel.Select(2);
+
+		var removed = vm.GroupedImageViewModels.SelectMany(x => x.Images).Take(3).ToList();
+
+		vm.DeleteImageAsync().GetAwaiter().GetResult();
+
+		// Advancing frames must not resurrect a disposed view model (the reported ObjectDisposedException).
+		Assert.DoesNotThrow(() =>
+		{
+			for (var i = 0; i < 5; ++i)
+			{
+				vm.AdvanceAnimationFrame();
+				Assert.That(removed, Does.Not.Contain(vm.SelectedImage));
+			}
+		});
+
+		Assert.That(vm.SelectedImage, Is.Null);
+	}
 }

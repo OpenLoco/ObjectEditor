@@ -274,41 +274,62 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 	{
 		animationTimer.Stop();
 
-		var folders = await PlatformSpecific.OpenFolderPicker();
-		using (var dir = folders.FirstOrDefault())
+		string? directory = null;
+		try
 		{
-			if (dir == null)
+			var folders = await PlatformSpecific.OpenFolderPicker();
+			using (var dir = folders.FirstOrDefault())
 			{
-				return;
+				if (dir == null)
+				{
+					return;
+				}
+
+				directory = dir.Path.LocalPath;
+
+				var ditheringMethod = await ShowDitheringPopupAsync();
+				await ImportImagesAsync(directory, ditheringMethod);
 			}
-
-			var dirPath = dir.Path.LocalPath;
-
-			// Show dithering popup if needed
-			var ditheringMethod = await ShowDitheringPopupAsync();
-			await ImportImagesAsync(dirPath, ditheringMethod);
 		}
-
-		animationTimer.Start();
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "Failed to import images from {Directory}", directory);
+			await ShowImportFailureAsync("Import failed", $"The images could not be imported from \"{directory}\".", ex);
+		}
+		finally
+		{
+			animationTimer.Start();
+		}
 	}
 
 	public async Task ImportJsonOffsetsAsync()
 	{
 		animationTimer.Stop();
 
-		var files = await PlatformSpecific.OpenFilePicker(PlatformSpecific.JsonFileTypes);
-		using (var file = files.FirstOrDefault())
+		string? filename = null;
+		try
 		{
-			if (file == null)
+			var files = await PlatformSpecific.OpenFilePicker(PlatformSpecific.JsonFileTypes);
+			using (var file = files.FirstOrDefault())
 			{
-				return;
+				if (file == null)
+				{
+					return;
+				}
+
+				filename = file.Path.LocalPath;
+				await ImportSpritesJsonAsync(filename);
 			}
-
-			var dirPath = file.Path.LocalPath;
-			await ImportSpritesJsonAsync(dirPath);
 		}
-
-		animationTimer.Start();
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "Failed to import sprite offsets from {Filename}", filename);
+			await ShowImportFailureAsync("Import failed", $"The sprite offsets could not be imported from \"{filename}\".", ex);
+		}
+		finally
+		{
+			animationTimer.Start();
+		}
 	}
 
 	public async Task ExportImagesAsync(bool prependGroupAndImageNameInFilename)
@@ -593,7 +614,15 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 
 	async Task ImportSpritesJsonAsync(string filename)
 	{
-		_ = await ImageTableIo.ApplyOffsetsAsync(Model, filename, Logger);
+		var applied = await ImageTableIo.ApplyOffsetsAsync(Model, filename, Logger);
+		if (applied == 0)
+		{
+			await ShowImportFailureAsync(
+				"Import failed",
+				$"No sprite offsets were applied from \"{filename}\". Check that the file is valid JSON and contains offsets for the current image table.");
+			return;
+		}
+
 		RecreateViewModelGroupsFromImageTable(Model);
 	}
 
@@ -602,35 +631,37 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 		// Step 1: Clear selection model
 		ClearSelectionModel();
 
-		try
+		// Step 2+3: Load sprites.json and all the PNG files it references
+		var importedImages = await ImageTableIo.LoadImagesAsync(directory, PaletteMapLoader.Current, Logger, ditheringMethod);
+		if (importedImages == null)
 		{
-			// Step 2+3: Load sprites.json and all the PNG files it references
-			var importedImages = await ImageTableIo.LoadImagesAsync(directory, PaletteMapLoader.Current, Logger, ditheringMethod);
-			if (importedImages == null)
-			{
-				return;
-			}
-
-			// Step 4: Clear the existing model image table
-			Model.Groups.Clear();
-
-			// Step 5: Set the new image table as a single flat group from sprites.json and loaded PNGs
-			Model.Groups.Add(new ImageTableGroup("<temp>", importedImages));
-
-			// Step 6: Recreate the viewmodel groups, regrouping if the object context allows it
-			if (CanRegroupImageTable)
-			{
-				await ReloadImageTableGroupingAsync();
-			}
-			else
-			{
-				RecreateViewModelGroupsFromImageTable(Model);
-			}
+			await ShowImportFailureAsync(
+				"Import failed",
+				$"No images were imported from \"{directory}\". Check that the folder contains a valid {ImageTableIo.SpritesFileName} file.");
+			return;
 		}
-		catch (Exception ex)
+
+		// Step 4: Clear the existing model image table
+		Model.Groups.Clear();
+
+		// Step 5: Set the new image table as a single flat group from sprites.json and loaded PNGs
+		Model.Groups.Add(new ImageTableGroup("<temp>", importedImages));
+
+		// Step 6: Recreate the viewmodel groups, regrouping if the object context allows it
+		if (CanRegroupImageTable)
 		{
-			Logger.LogError(ex, "An error occurred while importing images from {Directory}", directory);
+			await ReloadImageTableGroupingAsync();
 		}
+		else
+		{
+			RecreateViewModelGroupsFromImageTable(Model);
+		}
+	}
+
+	static Task ShowImportFailureAsync(string title, string message, Exception? ex = null)
+	{
+		var detail = ex == null ? string.Empty : $"{Environment.NewLine}{Environment.NewLine}{ex.Message}";
+		return ErrorDialog.ShowAsync(title, $"{message}{detail}{Environment.NewLine}{Environment.NewLine}See the log window for more details.");
 	}
 
 	async Task ExportImages(string directory, bool prependGroupAndImageNameInFilename)

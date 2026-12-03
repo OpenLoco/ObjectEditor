@@ -287,7 +287,6 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 
 				directory = dir.Path.LocalPath;
 
-				// Show dithering popup if needed
 				var ditheringMethod = await ShowDitheringPopupAsync();
 				await ImportImagesAsync(directory, ditheringMethod);
 			}

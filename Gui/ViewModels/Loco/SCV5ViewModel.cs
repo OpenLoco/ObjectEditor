@@ -505,16 +505,20 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 		}
 
 		var savePath = saveFile.Path.LocalPath;
-		SaveCore(savePath);
+		if (SaveCore(savePath))
+		{
+			AdoptSavedFile(savePath);
+		}
+
 		return savePath;
 	}
 
-	void SaveCore(string filename)
+	bool SaveCore(string filename)
 	{
 		if (Model == null)
 		{
 			Logger.LogError("Cannot save scenario/save file because model is null");
-			return;
+			return false;
 		}
 
 		var newFile = Model with
@@ -525,6 +529,7 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 		var bytes = newFile.Write();
 		File.WriteAllBytes(filename, bytes);
 		Logger.LogInformation("Saved scenario/save file to {Filename}", filename);
+		return true;
 	}
 
 	protected override void Dispose(bool disposing)

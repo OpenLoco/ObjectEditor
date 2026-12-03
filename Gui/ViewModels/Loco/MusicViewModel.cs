@@ -66,30 +66,35 @@ public class MusicViewModel : BaseFileViewModel<DummyModel>
 			return null;
 		}
 
-		SaveCore(savePath);
+		if (SaveCore(savePath))
+		{
+			AdoptSavedFile(savePath);
+		}
+
 		return savePath;
 	}
 
-	void SaveCore(string filename)
+	bool SaveCore(string filename)
 	{
 		Logger.LogInformation("Saving music to {Filename}", filename);
 
 		if (AudioViewModel == null)
 		{
 			Logger.LogError("AudioViewModel is null, cannot save.");
-			return;
+			return false;
 		}
 
 		var datWav = AudioViewModel.GetAsDatWav(LocoAudioType.Music);
 		if (datWav == null)
 		{
 			Logger.LogError("Failed to get music data for saving.");
-			return;
+			return false;
 		}
 
 		var bytes = SawyerStreamWriter.SaveMusicToDat(
 			SawyerStreamWriter.LocoWaveFormatToRiff(datWav.Value.Header, datWav.Value.Data.Length), datWav.Value.Data);
 
 		File.WriteAllBytes(filename, bytes);
+		return true;
 	}
 }

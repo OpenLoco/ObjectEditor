@@ -1,6 +1,7 @@
 using Gui.Models;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
+using System;
 using System.Reactive;
 
 namespace Gui.ViewModels;
@@ -12,6 +13,8 @@ public interface IFileViewModel
 	public ReactiveCommand<Unit, Unit> SaveAsCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> DeleteLocalFileCommand { get; init; }
 
+	public event EventHandler<IFileViewModel>? DocumentRetargeted;
+
 	[Reactive]
 	public bool SaveIsVisible { get; set; }
 
@@ -19,7 +22,7 @@ public interface IFileViewModel
 	public bool SaveAsIsVisible { get; set; }
 
 	[Reactive]
-	public FileSystemItem CurrentFile { get; init; }
+	public FileSystemItem CurrentFile { get; set; }
 
 	[Reactive]
 	public bool IsLocalMode

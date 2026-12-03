@@ -8,6 +8,7 @@ using MsBox.Avalonia.Enums;
 using MsBox.Avalonia.Models;
 using ReactiveUI;
 using ReactiveUI.Fody.Helpers;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reactive;
@@ -29,7 +30,7 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	}
 
 	[Reactive]
-	public FileSystemItem CurrentFile { get; init; }
+	public FileSystemItem CurrentFile { get; set; }
 
 	public ReactiveCommand<Unit, Unit> ReloadCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> SaveCommand { get; init; }
@@ -40,6 +41,20 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public abstract void Save();
 	public abstract Task<string?> SaveAsAsync(SaveParameters saveParameters);
 	public virtual void Delete() { }
+
+	public event EventHandler<IFileViewModel>? DocumentRetargeted;
+
+	protected bool AdoptSavedFile(string fileName)
+	{
+		if (CurrentFile.FileLocation != FileLocation.Local)
+		{
+			return false;
+		}
+
+		CurrentFile = CurrentFile.WithFile(fileName);
+		DocumentRetargeted?.Invoke(this, this);
+		return true;
+	}
 
 	async Task SaveAsWrapper()
 	{
@@ -90,7 +105,6 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 
 		var filename = await SaveAsAsync(new SaveParameters(type, encoding));
 
-		// todo: Open the newly-saved document as a new tab in the tabviewpagemodel
 		_ = filename;
 	}
 
@@ -156,6 +170,9 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public string SaveAsIcon => CurrentFile.FileLocation == FileLocation.Local ? "ContentSavePlus" : "FileDownloadOutline";
 	public string DeleteLocalFileIcon => "DeleteForever";
 
+	[Reactive]
 	public bool SaveIsVisible { get; set; } = true;
+
+	[Reactive]
 	public bool SaveAsIsVisible { get; set; } = true;
 }

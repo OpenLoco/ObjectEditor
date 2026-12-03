@@ -55,7 +55,7 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		if (OpenInNewTab)
 		{
-			var existing = Documents.SingleOrDefault(x => x.CurrentFile.FileName == model.CurrentFile.FileName);
+			var existing = Documents.FirstOrDefault(x => x.CurrentFile.FileName == model.CurrentFile.FileName);
 			if (existing != null)
 			{
 				SelectedDocument = existing;
@@ -69,10 +69,28 @@ public class TabViewPageViewModel : ViewModelBase
 
 		Documents.Add(model);
 		SelectedDocument = model;
+
+		model.DocumentRetargeted += OnDocumentRetargeted;
+	}
+
+	void OnDocumentRetargeted(object? sender, IFileViewModel document)
+		=> ResolveDuplicateFile(document);
+
+	public void ResolveDuplicateFile(IFileViewModel retargeted)
+	{
+		var duplicate = Documents.FirstOrDefault(x => !ReferenceEquals(x, retargeted) && x.CurrentFile.FileName == retargeted.CurrentFile.FileName);
+		if (duplicate == null)
+		{
+			return;
+		}
+
+		RemoveDocument(retargeted);
+		SelectedDocument = duplicate;
 	}
 
 	void RemoveDocument(IFileViewModel tabToRemove)
 	{
+		tabToRemove.DocumentRetargeted -= OnDocumentRetargeted;
 		DisposeDocument(tabToRemove);
 		_ = Documents.Remove(tabToRemove);
 	}
@@ -81,6 +99,7 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		foreach (var document in Documents.ToList())
 		{
+			document.DocumentRetargeted -= OnDocumentRetargeted;
 			DisposeDocument(document);
 		}
 
@@ -91,6 +110,7 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		foreach (var document in Documents.Where(document => !ReferenceEquals(document, tabToKeep)).ToList())
 		{
+			document.DocumentRetargeted -= OnDocumentRetargeted;
 			DisposeDocument(document);
 		}
 

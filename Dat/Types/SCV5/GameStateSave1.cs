@@ -131,19 +131,19 @@ public record GameStateScenarioA(
 	[property: LocoStructOffset(0x13B6)] uint16_t NumMessages,
 	[property: LocoStructOffset(0x13B8)] uint16_t ActiveMessageIndex,
 	[property: LocoStructOffset(0x13BA), LocoArrayLength((int)Limits.kMaxMessages)] Message[] Messages,
-	[property: LocoStructOffset(0xB886), LocoArrayLength(0xB94C - 0xB886), Browsable(false)] uint8_t[] var_B886,
-	[property: LocoStructOffset(0xB94C)] uint8_t var_B94C,
-	[property: LocoStructOffset(0xB94D), LocoArrayLength(0xB950 - 0xB94D), Browsable(false)] uint8_t[] var_B94D,
-	[property: LocoStructOffset(0xB950)] uint8_t var_B950,
-	[property: LocoStructOffset(0xB951)] uint8_t var_B951,
-	[property: LocoStructOffset(0xB952)] uint8_t var_B952,
-	[property: LocoStructOffset(0xB953)] uint8_t var_B953,
-	[property: LocoStructOffset(0xB954)] uint8_t var_B954,
-	[property: LocoStructOffset(0xB955)] uint8_t var_B955,
-	[property: LocoStructOffset(0xB956)] uint8_t var_B956,
-	[property: LocoStructOffset(0xB957), LocoArrayLength(0xB968 - 0xB957), Browsable(false)] uint8_t[] var_B957,
-	[property: LocoStructOffset(0xB958)] uint8_t CurrentRainLevel,
-	[property: LocoStructOffset(0xB959), LocoArrayLength(0xB96C - 0xB969), Browsable(false)] uint8_t[] var_B969
+	[property: LocoStructOffset(0xB95A), LocoArrayLength(0xB95C - 0xB95A), Browsable(false)] uint8_t[] pad_B95A,
+	[property: LocoStructOffset(0xB95C)] uint8_t var_B95C,
+	[property: LocoStructOffset(0xB95D), LocoArrayLength(0xB960 - 0xB95D), Browsable(false)] uint8_t[] pad_B95D,
+	[property: LocoStructOffset(0xB960)] uint8_t var_B960,
+	[property: LocoStructOffset(0xB961)] uint8_t pad_B961,
+	[property: LocoStructOffset(0xB962)] uint8_t var_B962,
+	[property: LocoStructOffset(0xB963)] uint8_t pad_B963,
+	[property: LocoStructOffset(0xB964)] uint8_t var_B964,
+	[property: LocoStructOffset(0xB965)] uint8_t pad_B965,
+	[property: LocoStructOffset(0xB966)] uint8_t var_B966,
+	[property: LocoStructOffset(0xB967)] uint8_t pad_B967,
+	[property: LocoStructOffset(0xB968)] uint8_t CurrentRainLevel,
+	[property: LocoStructOffset(0xB969), LocoArrayLength(0xB96C - 0xB969), Browsable(false)] uint8_t[] pad_B969
 	//[property: LocoStructOffset(0xB96C), LocoArrayLength((int)Limits.kMaxCompanies)] Company[] Companies // this isn't actually part of the data chunk in a scenario!
 	)
 	: ILocoStruct
@@ -291,22 +291,25 @@ public record GeneralStateSave(
 	[property: LocoStructOffset(0x47C), LocoArrayLength(0x13B6 - 0x47C)] uint8_t[] pad_047C,
 	[property: LocoStructOffset(0x13B6)] uint16_t NumMessages,
 	[property: LocoStructOffset(0x13B8)] uint16_t ActiveMessageIndex,
-	[property: LocoStructOffset(0xB886), LocoArrayLength(0xB94C - 0xB886)] uint8_t[] pad_B886,
-	[property: LocoStructOffset(0xB94C)] uint8_t var_B94C,
-	[property: LocoStructOffset(0xB94D), LocoArrayLength(0xB950 - 0xB94D)] uint8_t[] pad_B94D,
-	[property: LocoStructOffset(0xB950)] uint8_t var_B950,
-	[property: LocoStructOffset(0xB951)] uint8_t pad_B951,
-	[property: LocoStructOffset(0xB952)] uint8_t var_B952,
-	[property: LocoStructOffset(0xB953)] uint8_t pad_B953,
-	[property: LocoStructOffset(0xB954)] uint8_t var_B954,
-	[property: LocoStructOffset(0xB955)] uint8_t pad_B955,
-	[property: LocoStructOffset(0xB956)] uint8_t var_B956,
-	[property: LocoStructOffset(0xB957), LocoArrayLength(0xB968 - 0xB957)] uint8_t[] pad_B957,
-	[property: LocoStructOffset(0xB958)] uint8_t CurrentRainLevel,
-	[property: LocoStructOffset(0xB959), LocoArrayLength(0xB96C - 0xB969)] uint8_t[] pad_B969
+	[property: LocoStructOffset(0x13BA), LocoArrayLength((int)Limits.kMaxMessages)] Message[] Messages,
+	[property: LocoStructOffset(0xB95A), LocoArrayLength(0xB95C - 0xB95A)] uint8_t[] pad_B95A,
+	[property: LocoStructOffset(0xB95C)] uint8_t var_B95C,
+	[property: LocoStructOffset(0xB95D), LocoArrayLength(0xB960 - 0xB95D)] uint8_t[] pad_B95D,
+	[property: LocoStructOffset(0xB960)] uint8_t var_B960,
+	[property: LocoStructOffset(0xB961)] uint8_t pad_B961,
+	[property: LocoStructOffset(0xB962)] uint8_t var_B962,
+	[property: LocoStructOffset(0xB963)] uint8_t pad_B963,
+	[property: LocoStructOffset(0xB964)] uint8_t var_B964,
+	[property: LocoStructOffset(0xB965)] uint8_t pad_B965,
+	[property: LocoStructOffset(0xB966)] uint8_t var_B966,
+	[property: LocoStructOffset(0xB967)] uint8_t pad_B967,
+	[property: LocoStructOffset(0xB968)] uint8_t CurrentRainLevel,
+	[property: LocoStructOffset(0xB969), LocoArrayLength(0xB96C - 0xB969)] uint8_t[] pad_B969
 	)
 	: ILocoStruct, IGameState
 {
+	public const int StructLength = 0x00B96C;
+
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 		=> [];
 }

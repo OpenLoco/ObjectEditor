@@ -214,6 +214,14 @@ public record S5File(
 
 			// openloco reads a single byte here (S5.cpp::loadSave), not the full uint16_t fixFlags field
 			var fixFlags = (S5FixFlags)chunkData[0x434];
+			var expectedLength = ByteHelpers.GetObjectSize(
+				!fixFlags.HasFlag(S5FixFlags.FixFlag0) && !fixFlags.HasFlag(S5FixFlags.FixFlag1)
+					? typeof(GameStateSave2)
+					: typeof(GameStateSave1));
+			if (chunkData.Length < expectedLength)
+			{
+				throw new InvalidDataException($"Game state chunk was {chunkData.Length} bytes, expected at least {expectedLength}");
+			}
 			if (!fixFlags.HasFlag(S5FixFlags.FixFlag0) && !fixFlags.HasFlag(S5FixFlags.FixFlag1))
 			{
 				var gs2 = ByteReader.ReadLocoStruct<GameStateSave2>(chunkData);

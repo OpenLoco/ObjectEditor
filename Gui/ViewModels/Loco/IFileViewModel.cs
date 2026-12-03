@@ -13,7 +13,6 @@ public interface IFileViewModel
 	public ReactiveCommand<Unit, Unit> SaveAsCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> DeleteLocalFileCommand { get; init; }
 
-	/// <summary>Raised after this tab has been retargeted onto a different file by "Save As".</summary>
 	public event EventHandler<IFileViewModel>? DocumentRetargeted;
 
 	[Reactive]

@@ -55,8 +55,6 @@ public class TabViewPageViewModel : ViewModelBase
 	{
 		if (OpenInNewTab)
 		{
-			// Paths are not guaranteed to be unique: "Save As" can retarget a tab onto a file that is
-			// already open, so use FirstOrDefault rather than SingleOrDefault.
 			var existing = Documents.FirstOrDefault(x => x.CurrentFile.FileName == model.CurrentFile.FileName);
 			if (existing != null)
 			{
@@ -78,11 +76,6 @@ public class TabViewPageViewModel : ViewModelBase
 	void OnDocumentRetargeted(object? sender, IFileViewModel document)
 		=> ResolveDuplicateFile(document);
 
-	/// <summary>
-	/// Called when a document has been retargeted onto a different file (for example by "Save As").
-	/// If another tab already holds that file, the retargeted tab is closed so the same file is not
-	/// open twice; the existing tab is selected instead.
-	/// </summary>
 	public void ResolveDuplicateFile(IFileViewModel retargeted)
 	{
 		var duplicate = Documents.FirstOrDefault(x => !ReferenceEquals(x, retargeted) && x.CurrentFile.FileName == retargeted.CurrentFile.FileName);

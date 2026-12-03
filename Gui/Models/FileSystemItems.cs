@@ -25,11 +25,6 @@ public record FileSystemItem(
 
 	public ulong? xxHash3 { get; init; }
 
-	/// <summary>
-	/// Returns a copy of this item that refers to <paramref name="fileName"/> on disk, refreshing the
-	/// created/modified dates from that file. Used after "Save As" so the tab follows the file it wrote
-	/// rather than the file it was originally opened from.
-	/// </summary>
 	public FileSystemItem WithFile(string fileName)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(fileName);

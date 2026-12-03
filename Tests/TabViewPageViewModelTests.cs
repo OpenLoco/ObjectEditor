@@ -68,7 +68,6 @@ public class TabViewPageViewModelTests
 		tabs.AddDocument(a);
 		tabs.AddDocument(b);
 
-		// "Save As" on A writes over B, so A now points at B's file.
 		a.Retarget(LocalFile(@"C:\objdata\B.DAT"));
 
 		using (Assert.EnterMultipleScope())

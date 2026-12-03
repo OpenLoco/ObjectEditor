@@ -2,6 +2,7 @@ using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Types;
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Text.Json.Serialization;
 using FileLocationKind = Gui.Models.FileLocation;
 using OnlineApiEndpointGroupKind = Gui.Models.OnlineApiEndpointGroup;
@@ -23,6 +24,23 @@ public record FileSystemItem(
 	public uint? DatChecksum { get; init; }
 
 	public ulong? xxHash3 { get; init; }
+
+	/// <summary>
+	/// Returns a copy of this item that refers to <paramref name="fileName"/> on disk, refreshing the
+	/// created/modified dates from that file. Used after "Save As" so the tab follows the file it wrote
+	/// rather than the file it was originally opened from.
+	/// </summary>
+	public FileSystemItem WithFile(string fileName)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+
+		return this with
+		{
+			FileName = fileName,
+			CreatedDate = DateOnly.FromDateTime(File.GetCreationTimeUtc(fileName)),
+			ModifiedDate = DateOnly.FromDateTime(File.GetLastWriteTimeUtc(fileName)),
+		};
+	}
 
 	[JsonIgnore]
 	public bool CanOpen

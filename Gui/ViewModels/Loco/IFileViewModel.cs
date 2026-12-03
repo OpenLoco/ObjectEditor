@@ -19,7 +19,7 @@ public interface IFileViewModel
 	public bool SaveAsIsVisible { get; set; }
 
 	[Reactive]
-	public FileSystemItem CurrentFile { get; init; }
+	public FileSystemItem CurrentFile { get; set; }
 
 	[Reactive]
 	public bool IsLocalMode

@@ -29,7 +29,7 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	}
 
 	[Reactive]
-	public FileSystemItem CurrentFile { get; init; }
+	public FileSystemItem CurrentFile { get; set; }
 
 	public ReactiveCommand<Unit, Unit> ReloadCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> SaveCommand { get; init; }
@@ -40,6 +40,20 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public abstract void Save();
 	public abstract Task<string?> SaveAsAsync(SaveParameters saveParameters);
 	public virtual void Delete() { }
+
+	/// <summary>
+	/// Points this tab at the file that was just written by "Save As", so that subsequent
+	/// Reload/Save/Delete operations act on the new file instead of the originally-opened one.
+	/// Only local files are retargeted: an online object's "Reload" is a redownload from the server,
+	/// so saving a local copy of it must not change what the tab refers to.
+	/// </summary>
+	protected void AdoptSavedFile(string fileName)
+	{
+		if (CurrentFile.FileLocation == FileLocation.Local)
+		{
+			CurrentFile = CurrentFile.WithFile(fileName);
+		}
+	}
 
 	async Task SaveAsWrapper()
 	{
@@ -90,7 +104,6 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 
 		var filename = await SaveAsAsync(new SaveParameters(type, encoding));
 
-		// todo: Open the newly-saved document as a new tab in the tabviewpagemodel
 		_ = filename;
 	}
 
@@ -156,6 +169,9 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public string SaveAsIcon => CurrentFile.FileLocation == FileLocation.Local ? "ContentSavePlus" : "FileDownloadOutline";
 	public string DeleteLocalFileIcon => "DeleteForever";
 
+	[Reactive]
 	public bool SaveIsVisible { get; set; } = true;
+
+	[Reactive]
 	public bool SaveAsIsVisible { get; set; } = true;
 }

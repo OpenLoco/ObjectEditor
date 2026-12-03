@@ -74,6 +74,8 @@ public class G1ViewModel : BaseFileViewModel<G1Dat>
 		Logger.LogInformation("Saving G1.dat to {SavePath}", savePath);
 		SawyerStreamWriter.SaveG1(savePath, Model);
 
+		AdoptSavedFile(savePath);
+
 		return savePath;
 	}
 }

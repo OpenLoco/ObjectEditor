@@ -482,30 +482,46 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		=> SaveAsCoreAsync(saveParameters);
 
 	Task SaveAsUncompressedDatAsync()
-		=> SaveAsCoreAsync(new SaveParameters(SaveType.DAT, SawyerEncoding.Uncompressed));
+		=> SaveAsCoreAsync(new SaveParameters(SaveType.DAT, SawyerEncoding.Uncompressed), adoptSavedFile: false);
 
-	async Task<string?> SaveAsCoreAsync(SaveParameters saveParameters)
+	async Task<string?> SaveAsCoreAsync(SaveParameters saveParameters, bool adoptSavedFile = true)
 	{
 		var fileTypes = saveParameters.SaveType == SaveType.JSON
 			? PlatformSpecific.JsonFileTypes
 			: PlatformSpecific.DatFileTypes;
 
 		var saveFile = await PlatformSpecific.SaveFilePicker(fileTypes);
-		if (saveFile != null)
+		if (saveFile == null)
 		{
-			SaveCore(saveFile.Path.LocalPath, saveParameters);
-			return saveFile.Path.LocalPath;
+			return null;
 		}
 
-		return null;
+		var savePath = saveFile.Path.LocalPath;
+		if (!SaveCore(savePath, saveParameters))
+		{
+			return null;
+		}
+
+		// Only a DAT save becomes the tab's new source file: Reload and Save both work on DAT files,
+		// and a JSON save is an export rather than a re-save of the object.
+		if (adoptSavedFile && saveParameters.SaveType == SaveType.DAT)
+		{
+			AdoptSavedFile(savePath);
+
+			// The object now exists on disk, so it is no longer a "new object" and can be saved in place.
+			IsNewObject = false;
+			SaveIsVisible = true;
+		}
+
+		return savePath;
 	}
 
-	void SaveCore(string filename, SaveParameters saveParameters)
+	bool SaveCore(string filename, SaveParameters saveParameters)
 	{
 		if (Model?.LocoObject == null)
 		{
 			Logger.LogError("Cannot save - loco object was null");
-			return;
+			return false;
 		}
 
 		_ = ValidateObject(showPopupOnSuccess: false);
@@ -525,7 +541,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 			if (datWav == null)
 			{
 				Logger.LogError("AudioViewModel returned null data when trying to save as a sound object");
-				return;
+				return false;
 			}
 
 			soundObject.SoundObjectData.PcmHeader = datWav.Value.Header;
@@ -537,7 +553,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		if (objectFile == null)
 		{
 			Logger.LogError("Cannot save - DAT info was null");
-			return;
+			return false;
 		}
 
 		if (saveParameters.SaveType == SaveType.DAT)
@@ -545,7 +561,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 			var objectModelHeader = GetViewModel<ObjectModelHeaderViewModel>();
 			var objectModelDatHeader = GetViewModel<ObjectDatHeaderViewModel>();
 
-			_ = ObjectFile.SaveDat(
+			return ObjectFile.SaveDat(
 				objectFile,
 				filename,
 				Logger,
@@ -554,9 +570,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 				objectModelHeader?.ObjectSource,
 				EditorContext.Settings.AllowSavingAsVanillaObject);
 		}
-		else
-		{
-			_ = ObjectFile.SaveJson(objectFile, filename, Logger);
-		}
+
+		return ObjectFile.SaveJson(objectFile, filename, Logger);
 	}
 }

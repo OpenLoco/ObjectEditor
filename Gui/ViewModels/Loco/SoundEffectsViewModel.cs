@@ -62,11 +62,15 @@ public class SoundEffectsViewModel : BaseFileViewModel<DummyModel>
 			return null;
 		}
 
-		SaveCore(savePath);
+		if (SaveCore(savePath))
+		{
+			AdoptSavedFile(savePath);
+		}
+
 		return savePath;
 	}
 
-	void SaveCore(string filename)
+	bool SaveCore(string filename)
 	{
 		Logger.LogInformation("Saving sound effects to {Filename}", filename);
 
@@ -81,7 +85,7 @@ public class SoundEffectsViewModel : BaseFileViewModel<DummyModel>
 			}
 
 			Logger.LogError("Failed to convert {Count} sound effects to the DAT format. Cannot save file.", failed.Count);
-			return;
+			return false;
 		}
 
 		var succeeded = sfx
@@ -90,5 +94,6 @@ public class SoundEffectsViewModel : BaseFileViewModel<DummyModel>
 
 		var bytes = SawyerStreamWriter.SaveSoundEffectsToCSS([.. succeeded]);
 		File.WriteAllBytes(filename, bytes);
+		return true;
 	}
 }

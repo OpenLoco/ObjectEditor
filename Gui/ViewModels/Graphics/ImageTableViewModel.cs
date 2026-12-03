@@ -33,7 +33,7 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 		=> "Image Table";
 
 	public string ImageCount
-		=> imageCount.Value;
+		=> $"Image count = {GroupedImageViewModels.Sum(x => x.Images.Count)}";
 
 	// used in the axaml to bind the combobox to the list of swatches
 	public static ColourSwatch[] ColourSwatchesArr { get; } = Enum.GetValues<ColourSwatch>();
@@ -84,7 +84,6 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 	readonly DispatcherTimer animationTimer;
 	int currentFrameIndex;
 	readonly CompositeDisposable subscriptions = [];
-	readonly ObservableAsPropertyHelper<string> imageCount;
 	bool disposed;
 
 	public readonly ILogger Logger;
@@ -135,11 +134,6 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 			.Where(_ => animationTimer != null)
 			.Subscribe(_ => animationTimer!.Interval = TimeSpan.FromMilliseconds(1000 / AnimationSpeed))
 			.DisposeWith(subscriptions);
-		imageCount = this.WhenAnyValue(o => o.GroupedImageViewModels)
-			.Select(groups => $"Image count = {groups.Sum(x => x.Images.Count)}")
-			.ToProperty(this, o => o.ImageCount)
-			.DisposeWith(subscriptions);
-
 		ImportImagesCommand = ReactiveCommand.CreateFromTask(ImportImagesAsync);
 		ImportJsonOffsetsCommand = ReactiveCommand.CreateFromTask(ImportJsonOffsetsAsync);
 		ExportImagesCommand = ReactiveCommand.CreateFromTask<bool>(ExportImagesAsync);
@@ -224,6 +218,7 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 		}
 
 		this.RaisePropertyChanged(nameof(GroupedImageViewModels));
+		this.RaisePropertyChanged(nameof(ImageCount));
 	}
 
 	void AnimationTimer_Tick(object? sender, EventArgs e)
@@ -487,6 +482,12 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 	}
 
 	// model stuff
+	bool CanRegroupImageTable
+		=> objectType.HasValue
+			&& objectModel != null
+			&& !string.IsNullOrEmpty(groupingConfigFilePath)
+			&& File.Exists(groupingConfigFilePath);
+
 	Task ReloadImageTableGroupingAsync()
 	{
 		if (!objectType.HasValue || objectModel == null)
@@ -616,8 +617,15 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 			// Step 5: Set the new image table as a single flat group from sprites.json and loaded PNGs
 			Model.Groups.Add(new ImageTableGroup("<temp>", importedImages));
 
-			// Step 6: Recreate the viewmodel groups
-			await ReloadImageTableGroupingAsync();
+			// Step 6: Recreate the viewmodel groups, regrouping if the object context allows it
+			if (CanRegroupImageTable)
+			{
+				await ReloadImageTableGroupingAsync();
+			}
+			else
+			{
+				RecreateViewModelGroupsFromImageTable(Model);
+			}
 		}
 		catch (Exception ex)
 		{

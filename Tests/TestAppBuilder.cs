@@ -1,0 +1,21 @@
+using Avalonia;
+using Avalonia.Headless;
+using Gui;
+using ReactiveUI.Avalonia;
+
+[assembly: AvaloniaTestApplication(typeof(Tests.TestAppBuilder))]
+
+namespace Tests;
+
+/// <summary>
+/// Headless Avalonia application used by <c>[AvaloniaTest]</c> tests. View-models such as
+/// <see cref="Gui.ViewModels.Graphics.ImageTableViewModel"/> need Avalonia platform services because they
+/// create bitmaps and dispatcher timers.
+/// </summary>
+public static class TestAppBuilder
+{
+	public static AppBuilder BuildAvaloniaApp()
+		=> AppBuilder.Configure<App>()
+			.UseHeadless(new AvaloniaHeadlessPlatformOptions())
+			.UseReactiveUI(_ => { });
+}

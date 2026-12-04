@@ -10,10 +10,10 @@ namespace Dat.Types.SCV5;
 
 [TypeConverter(typeof(ExpandableObjectConverter))]
 [LocoStructSize(0xD4)]
-public class Message : ILocoStruct
+public record Message(
+	[property: LocoStructOffset(0x00), LocoArrayLength(0xD4)] uint8_t[] var_0
+	) : ILocoStruct
 {
-	[LocoArrayLength(0xD4)] public uint8_t[] var_0 { get; set; }
-
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 		=> [];
 }

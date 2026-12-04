@@ -8,7 +8,7 @@ public static class Constants
 
 public static class Limits
 {
-	public const size_t kMaxMessages = 200;
+	public const size_t kMaxMessages = 199;
 	public const size_t kMaxCompanies = 15;
 	public const size_t kMinTowns = 1;
 	public const size_t kMaxTowns = 80;

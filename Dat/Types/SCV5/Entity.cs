@@ -5,10 +5,10 @@ using System.ComponentModel.DataAnnotations;
 namespace Dat.Types.SCV5;
 
 [LocoStructSize(0x80)]
-public record Entity(
-	[property: LocoStructOffset(0x00), LocoArrayLength(0x80)] uint8_t[] var_0
-	) : ILocoStruct
+public class Entity : ILocoStruct
 {
+	[LocoArrayLength(0x80)] public uint8_t[] var_0 { get; set; } = [];
+
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 		=> [];
 }

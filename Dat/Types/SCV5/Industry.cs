@@ -8,10 +8,10 @@ using System.ComponentModel.DataAnnotations;
 namespace Dat.Types.SCV5;
 
 [LocoStructSize(0x453)]
-public record Industry(
-	[property: LocoStructOffset(0x00), LocoArrayLength(0x453)] uint8_t[] var_0
-	) : ILocoStruct
+public class Industry : ILocoStruct
 {
+	[LocoArrayLength(0x453)] public uint8_t[] var_0 { get; set; }
+
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 		=> [];
 }

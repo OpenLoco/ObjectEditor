@@ -137,6 +137,10 @@ public class ImageViewModel : ReactiveUI.ReactiveObject, IDisposable
 	readonly ObservableAsPropertyHelper<Avalonia.Rect>? selectedBitmapPreviewBorder;
 	bool disposed;
 
+	/// <summary>True once this view model has been disposed and its preview bitmap released.</summary>
+	public bool IsDisposed
+		=> disposed;
+
 	public ImageViewModel(GraphicsElement image, PaletteMap paletteMap)
 	{
 		Model = image;
@@ -232,7 +236,9 @@ public class ImageViewModel : ReactiveUI.ReactiveObject, IDisposable
 		if (disposing)
 		{
 			subscriptions.Dispose();
-			DisplayedImage?.Dispose();
+			// Clear the bitmap reference (with a change notification) before disposing it, so any control
+			// still bound to this view model releases it instead of rendering a disposed bitmap.
+			SetDisplayedImage(null);
 			// The underlying GraphicsElement is owned by the model and may be shared across view models.
 			// Do not dispose it here during regrouping.
 		}

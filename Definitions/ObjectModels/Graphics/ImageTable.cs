@@ -44,27 +44,29 @@ public class ImageTable : IHasGraphicsElements
 	}
 
 	public void DeleteAt(int index)
+		=> DeleteAt([index]);
+
+	/// <summary>Removes every image whose index is in <paramref name="indexes"/>, then reindexes the
+	/// remaining images sequentially so the table stays contiguous.</summary>
+	public void DeleteAt(IEnumerable<int> indexes)
 	{
-		foreach (var g in Groups)
+		var toDelete = indexes.ToHashSet();
+		if (toDelete.Count == 0)
 		{
-			var toRemove = g.GraphicsElements.FirstOrDefault(x => x.ImageTableIndex == index);
-			if (toRemove != null)
-			{
-				_ = g.GraphicsElements.Remove(toRemove);
-				break;
-			}
+			return;
 		}
 
-		// reindex all images after this one
 		foreach (var g in Groups)
 		{
-			foreach (var image in g.GraphicsElements)
-			{
-				if (image.ImageTableIndex > index)
-				{
-					--image.ImageTableIndex;
-				}
-			}
+			_ = g.GraphicsElements.RemoveAll(x => toDelete.Contains(x.ImageTableIndex));
+		}
+
+		// GraphicsElements is ordered by image-table index, so a sequential pass renumbers the table
+		// without leaving gaps where the deleted images used to be.
+		var nextIndex = 0;
+		foreach (var image in GraphicsElements)
+		{
+			image.ImageTableIndex = nextIndex++;
 		}
 	}
 

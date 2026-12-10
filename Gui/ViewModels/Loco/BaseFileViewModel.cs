@@ -23,6 +23,8 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 		: base(editorContext, model)
 	{
 		CurrentFile = currentFile;
+		SaveIsVisible = true;
+		SaveAsIsVisible = true;
 		ReloadCommand = ReactiveCommand.Create(Load);
 		SaveCommand = ReactiveCommand.CreateFromTask(SaveWrapper);
 		SaveAsCommand = ReactiveCommand.CreateFromTask(SaveAsWrapper);
@@ -170,9 +172,13 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public string SaveAsIcon => CurrentFile.FileLocation == FileLocation.Local ? "ContentSavePlus" : "FileDownloadOutline";
 	public string DeleteLocalFileIcon => "DeleteForever";
 
+	// These must not have field initializers: ReactiveUI.Fody cannot rewrite the constructor's
+	// assignment to the compiler-generated backing field of a [Reactive] property on a generic type,
+	// which leaves a reference to a field the weaver has deleted and throws MissingFieldException at
+	// runtime. They are initialised in the constructor instead.
 	[Reactive]
-	public bool SaveIsVisible { get; set; } = true;
+	public bool SaveIsVisible { get; set; }
 
 	[Reactive]
-	public bool SaveAsIsVisible { get; set; } = true;
+	public bool SaveAsIsVisible { get; set; }
 }

@@ -22,7 +22,7 @@
 					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
 						<Button Content="Add cargo category" Command="{Binding AddCategoryCommand}" />
 						<Button Content="Remove selected" Classes="danger" Command="{Binding RemoveCategoryCommand}" />
-						<TextBlock Text="{Binding Categories.Count, StringFormat='({0} categories)'}" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding Categories.Count, StringFormat='({0} categories in this slot)'}" VerticalAlignment="Center" />
 					</StackPanel>
 					<DataGrid ItemsSource="{Binding Categories}"
 							  SelectedItem="{Binding SelectedCategory}"
@@ -75,7 +75,7 @@
 
 	<ScrollViewer>
 		<StackPanel Spacing="8" Margin="4">
-			<TextBlock Text="{Binding NumSimultaneousCargoTypes, StringFormat='Cargo slots in use: {0} of 2'}" FontWeight="SemiBold" />
+			<TextBlock Text="{Binding CategoryBudget.Summary}" FontWeight="SemiBold" />
 			<ContentControl Content="{Binding CargoSlot1}" />
 			<ContentControl Content="{Binding CargoSlot2}" />
 		</StackPanel>

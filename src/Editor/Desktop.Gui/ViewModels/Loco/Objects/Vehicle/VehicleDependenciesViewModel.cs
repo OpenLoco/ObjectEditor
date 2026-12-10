@@ -1,4 +1,5 @@
 using Common;
+using Dat.Loaders;
 using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Types;
 using PropertyModels.ComponentModel.DataAnnotations;
@@ -34,9 +35,11 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 		roadOrTrackType = model.RoadOrTrackType is { } roadOrTrackTypeModel ? new(roadOrTrackTypeModel) : null;
 		rackRail = model.RackRail is { } rackRailModel ? new(rackRailModel) : null;
 
-		AddCompatibleVehicleCommand = ReactiveCommand.CreateFromTask(AddCompatibleVehicleAsync);
+		AddCompatibleVehicleCommand = ListCapacity.CreateAddCommand(
+			CompatibleVehicles, VehicleObjectLoader.Constants.CompatibleVehicleCount, AddCompatibleVehicleAsync);
 		RemoveCompatibleVehicleCommand = ReactiveCommand.Create<VehicleReferenceViewModel>(x => CompatibleVehicles.Remove(x));
-		AddRequiredTrackExtraCommand = ReactiveCommand.CreateFromTask(AddRequiredTrackExtraAsync);
+		AddRequiredTrackExtraCommand = ListCapacity.CreateAddCommand(
+			RequiredTrackExtras, VehicleObjectLoader.Constants.RequiredTrackExtrasCount, AddRequiredTrackExtraAsync);
 		RemoveRequiredTrackExtraCommand = ReactiveCommand.Create<TrackExtraReferenceViewModel>(x => RequiredTrackExtras.Remove(x));
 
 		PickRoadOrTrackTypeCommand = ReactiveCommand.CreateFromTask(PickRoadOrTrackTypeAsync);
@@ -47,6 +50,22 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 
 	public string DisplayName
 		=> "Dependencies";
+
+	/// <summary>The maximum number of compatible vehicles, from the object file format.</summary>
+	public static int MaxCompatibleVehicles
+		=> VehicleObjectLoader.Constants.CompatibleVehicleCount;
+
+	/// <summary>The maximum number of required track extras, from the object file format.</summary>
+	public static int MaxRequiredTrackExtras
+		=> VehicleObjectLoader.Constants.RequiredTrackExtrasCount;
+
+	/// <summary>Compatible vehicle count against its limit, for the view's counter label.</summary>
+	public string CompatibleVehiclesSummary
+		=> $"{CompatibleVehicles.Count} of {MaxCompatibleVehicles}";
+
+	/// <summary>Required track extra count against its limit, for the view's counter label.</summary>
+	public string RequiredTrackExtrasSummary
+		=> $"{RequiredTrackExtras.Count} of {MaxRequiredTrackExtras}";
 
 	[ConditionTarget]
 	public bool AnyRoadOrTrackType
@@ -118,10 +137,10 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 	public string RackRailName
 		=> string.IsNullOrWhiteSpace(RackRail?.Name) ? "(none)" : RackRail!.Name;
 
-	[Length(0, 8)]
+	[Length(0, VehicleObjectLoader.Constants.CompatibleVehicleCount)]
 	public ObjectReferenceList<VehicleReferenceViewModel> CompatibleVehicles { get; }
 
-	[Length(0, 4)]
+	[Length(0, VehicleObjectLoader.Constants.RequiredTrackExtrasCount)]
 	public ObjectReferenceList<TrackExtraReferenceViewModel> RequiredTrackExtras { get; }
 
 	public ReactiveCommand<Unit, Unit> AddCompatibleVehicleCommand { get; }
@@ -138,6 +157,9 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 	{
 		CompatibleVehicles.Synchronize();
 		RequiredTrackExtras.Synchronize();
+
+		this.RaisePropertyChanged(nameof(CompatibleVehiclesSummary));
+		this.RaisePropertyChanged(nameof(RequiredTrackExtrasSummary));
 	}
 
 	async Task AddCompatibleVehicleAsync()

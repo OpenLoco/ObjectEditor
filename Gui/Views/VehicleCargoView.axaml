@@ -1,0 +1,83 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:domc="using:Definitions.ObjectModels.Objects.Cargo"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+	x:Class="Gui.Views.VehicleCargoView"
+	x:DataType="vm:VehicleCargoViewModel">
+
+	<UserControl.DataTemplates>
+		<DataTemplate DataType="vm:CargoSlotViewModel">
+			<Border BorderThickness="1" Padding="4" Margin="0,0,0,8">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="0,0,0,4">
+						<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<TextBlock Text="Max cargo:" VerticalAlignment="Center" />
+						<NumericUpDown Value="{Binding MaxCargo}" Minimum="0" Maximum="255" Width="120" FormatString="F0" ParsingNumberStyle="Integer" />
+						<TextBlock Text="(0 = slot unused)" VerticalAlignment="Center" Opacity="0.7" />
+					</StackPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<Button Content="Add cargo category" Command="{Binding AddCategoryCommand}" />
+						<Button Content="Remove selected" Classes="danger" Command="{Binding RemoveCategoryCommand}" />
+						<TextBlock Text="{Binding Categories.Count, StringFormat='({0} categories)'}" VerticalAlignment="Center" />
+					</StackPanel>
+					<DataGrid ItemsSource="{Binding Categories}"
+							  SelectedItem="{Binding SelectedCategory}"
+							  AutoGenerateColumns="False"
+							  CanUserSortColumns="False"
+							  CanUserResizeColumns="True"
+							  IsReadOnly="False"
+							  MinHeight="120">
+						<DataGrid.Columns>
+							<DataGridTemplateColumn Header="Category" Width="*">
+								<DataGridTemplateColumn.CellTemplate>
+									<DataTemplate x:DataType="vm:CargoCategoryEntryViewModel">
+										<ComboBox ItemsSource="{Binding AvailableCategories}"
+												  SelectedItem="{Binding Category, Mode=TwoWay}"
+												  HorizontalAlignment="Stretch" />
+									</DataTemplate>
+								</DataGridTemplateColumn.CellTemplate>
+							</DataGridTemplateColumn>
+							<DataGridTemplateColumn Header="Raw value" Width="Auto">
+								<DataGridTemplateColumn.CellTemplate>
+									<DataTemplate x:DataType="vm:CargoCategoryEntryViewModel">
+										<NumericUpDown Value="{Binding Override}"
+													   Minimum="0"
+													   Maximum="65535"
+													   Width="120"
+													   FormatString="F0"
+													   ParsingNumberStyle="Integer"
+													   ToolTip.Tip="The raw cargo category value. Use this for categories that are not in the named list." />
+									</DataTemplate>
+								</DataGridTemplateColumn.CellTemplate>
+							</DataGridTemplateColumn>
+							<DataGridTemplateColumn Header="Sprite offset" Width="Auto">
+								<DataGridTemplateColumn.CellTemplate>
+									<DataTemplate x:DataType="vm:CargoCategoryEntryViewModel">
+										<NumericUpDown Value="{Binding Offset}"
+													   Minimum="0"
+													   Maximum="255"
+													   Width="120"
+													   FormatString="F0"
+													   ParsingNumberStyle="Integer" />
+									</DataTemplate>
+								</DataGridTemplateColumn.CellTemplate>
+							</DataGridTemplateColumn>
+						</DataGrid.Columns>
+					</DataGrid>
+				</DockPanel>
+			</Border>
+		</DataTemplate>
+	</UserControl.DataTemplates>
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="4">
+			<TextBlock Text="{Binding NumSimultaneousCargoTypes, StringFormat='Cargo slots in use: {0} of 2'}" FontWeight="SemiBold" />
+			<ContentControl Content="{Binding CargoSlot1}" />
+			<ContentControl Content="{Binding CargoSlot2}" />
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

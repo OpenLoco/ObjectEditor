@@ -126,6 +126,21 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:Loco.Objects.Building.BuildingComponentsViewModel">
 			<vi:BuildingComponentsView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleViewModel2">
+			<vi:VehicleView2 />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleComponentsViewModel">
+			<vi:VehicleComponentsView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleCargoViewModel">
+			<vi:VehicleCargoView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleDependenciesViewModel">
+			<vi:VehicleDependenciesView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleSoundsViewModel">
+			<vi:VehicleSoundsView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:Loco.Objects.TownNames.TownNamesViewModel">
 			<vi:TownNamesView />
 		</DataTemplate>

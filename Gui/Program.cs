@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Logging;
 using ReactiveUI.Avalonia;
 using System;
+using System.CommandLine;
 
 namespace Gui;
 
@@ -13,23 +14,37 @@ class Program
 	[STAThread]
 	public static void Main(string[] args)
 	{
-		PreventRunningAsAdmin();
+		_ = ParseArgs(args);
 		_ = BuildAvaloniaApp()
 			.StartWithClassicDesktopLifetime(args);
 	}
 
-	static void PreventRunningAsAdmin()
+	static int ParseArgs(string[] args)
 	{
-		if (Common.PlatformSpecific.RunningAsAdmin())
+		var allowAdminOption = new Option<bool>("--allow-admin-because-i-know-i-am-doing-the-wrong-thing")
 		{
-			const string errorMessage = "This application should not be run with elevated privileges. Please run it as a regular user.";
+			Description = "Allows you to run the editor as admin. There is no reason to do so.",
+		};
 
-			// show user a message. must be OS-independent
-			Console.Error.WriteLine(errorMessage);
+		var rootCommand = new RootCommand("OpenLoco Object Editor")
+		{
+			allowAdminOption
+		};
 
-			// terminate current program
-			throw new UnauthorizedAccessException(errorMessage);
-		}
+		rootCommand.SetAction(parseResult =>
+		{
+			var allowAdminMode = parseResult.GetValue(allowAdminOption);
+			Console.WriteLine($"isAdminAllowed: {allowAdminMode}");
+			if (!allowAdminMode && Common.PlatformSpecific.RunningAsAdmin())
+			{
+				Console.Error.WriteLine("This application should not be run with elevated privileges. Please run it as a regular user.");
+				Environment.Exit(-1);
+			}
+
+			return 0;
+		});
+
+		return rootCommand.Parse(args).Invoke();
 	}
 
 	// Avalonia configuration, don't remove; also used by visual designer.

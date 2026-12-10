@@ -1,0 +1,91 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:gvm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+	x:Class="Gui.Views.VehicleDependenciesView"
+	x:DataType="vm:VehicleDependenciesViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="4">
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Track or road" FontWeight="SemiBold" />
+					<CheckBox IsChecked="{Binding AnyRoadOrTrackType}" Content="Any road type (vehicle can use any road, no track/road object required)" />
+					<StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !AnyRoadOrTrackType}">
+						<TextBlock Text="{Binding RoadOrTrackTypeName}" VerticalAlignment="Center" MinWidth="160" />
+						<Button Content="Pick…" Command="{Binding PickRoadOrTrackTypeCommand}" ToolTip.Tip="Select the track or road object this vehicle runs on" />
+						<Button Content="✕" Classes="danger" Command="{Binding ClearRoadOrTrackTypeCommand}" ToolTip.Tip="Clear the track or road reference" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Rack rail" FontWeight="SemiBold" />
+					<CheckBox IsChecked="{Binding HasRackRail}" Content="Vehicle requires a rack rail" />
+					<StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasRackRail}">
+						<TextBlock Text="{Binding RackRailName}" VerticalAlignment="Center" MinWidth="160" />
+						<Button Content="Pick…" Command="{Binding PickRackRailCommand}" ToolTip.Tip="Select the rack rail track extra object" />
+						<Button Content="✕" Classes="danger" Command="{Binding ClearRackRailCommand}" ToolTip.Tip="Clear the rack rail reference" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Compatible vehicles" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddCompatibleVehicleCommand}" ToolTip.Tip="Select a vehicle this one can be coupled to" />
+						<TextBlock Text="{Binding CompatibleVehicles.Count, StringFormat='({0} of 8)'}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding CompatibleVehicles}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:VehicleReferenceViewModel">
+								<StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+									<TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="160" />
+									<TextBlock Text="{Binding ObjectSource}" VerticalAlignment="Center" Opacity="0.7" />
+									<Button Content="✕"
+											Classes="danger"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleDependenciesViewModel)DataContext).RemoveCompatibleVehicleCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this compatible vehicle" />
+								</StackPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Required track extras" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddRequiredTrackExtraCommand}" ToolTip.Tip="Select a track extra this vehicle requires" />
+						<TextBlock Text="{Binding RequiredTrackExtras.Count, StringFormat='({0} of 4)'}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding RequiredTrackExtras}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:TrackExtraReferenceViewModel">
+								<StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+									<TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="160" />
+									<TextBlock Text="{Binding ObjectSource}" VerticalAlignment="Center" Opacity="0.7" />
+									<Button Content="✕"
+											Classes="danger"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleDependenciesViewModel)DataContext).RemoveRequiredTrackExtraCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this required track extra" />
+								</StackPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

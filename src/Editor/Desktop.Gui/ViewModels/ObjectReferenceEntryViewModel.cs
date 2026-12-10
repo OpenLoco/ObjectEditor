@@ -1,5 +1,3 @@
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
 using Definitions.ObjectModels.Types;
 using Gui.Views;
 using Index;
@@ -136,25 +134,12 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 
 	async Task PickAsync()
 	{
-		var owner = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime app
-			? app.MainWindow
-			: null;
-
-		if (owner is null)
+		var header = await ObjectPicker.PickAsync(AllowedObjectTypes);
+		if (header is null)
 		{
 			return;
 		}
 
-		var dialogViewModel = new ObjectSelectionWindowViewModel(GetCandidateObjects());
-		var dialog = new ObjectSelectionWindow { DataContext = dialogViewModel };
-
-		var result = await dialog.ShowDialog<ObjectSelectionWindowViewModel?>(owner);
-		if (result?.SelectedObject is not { DatChecksum: not null } selected)
-		{
-			return;
-		}
-
-		var header = new ObjectModelHeader(selected.DisplayName, selected.ObjectType, selected.ObjectSource, selected.DatChecksum.Value);
 		var newReference = (ObjectModelHeaderViewModel)Activator.CreateInstance(referenceViewModelType, header)!;
 
 		commitNewReference(newReference);
@@ -162,19 +147,7 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 	}
 
 	IEnumerable<ObjectIndexEntry> GetCandidateObjects()
-	{
-		var objectIndex = TryGetObjectIndex();
-		if (objectIndex is null)
-		{
-			return [];
-		}
-
-		var allowed = AllowedObjectTypes;
-		return objectIndex.Objects
-			.Where(entry => entry.DatChecksum.HasValue && allowed.Contains(entry.ObjectType))
-			.OrderBy(entry => entry.DisplayName, StringComparer.OrdinalIgnoreCase)
-			.ToArray();
-	}
+		=> ObjectPicker.GetCandidateObjects(AllowedObjectTypes);
 
 	ObjectModelHeaderViewModel CreatePrototype()
 		=> (ObjectModelHeaderViewModel)Activator.CreateInstance(referenceViewModelType)!;
@@ -184,19 +157,6 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 		var created = CreatePrototype();
 		created.Name = string.Empty;
 		return created;
-	}
-
-	static ObjectIndex? TryGetObjectIndex()
-	{
-		foreach (var window in App.GetOpenWindows())
-		{
-			if (window.DataContext is MainWindowViewModel mainWindowViewModel)
-			{
-				return mainWindowViewModel.EditorContext.ObjectIndex;
-			}
-		}
-
-		return null;
 	}
 
 	void RaisePropertiesChanged(params string[] propertyNames)

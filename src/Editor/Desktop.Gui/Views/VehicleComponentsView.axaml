@@ -1,0 +1,106 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:domv="using:Definitions.ObjectModels.Objects.Vehicle"
+	xmlns:vi="using:Gui.Views"
+	xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+	x:Class="Gui.Views.VehicleComponentsView"
+	x:DataType="vm:VehicleComponentsViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="4">
+
+			<StackPanel Orientation="Horizontal" Spacing="8">
+				<TextBlock Text="Car components" FontWeight="SemiBold" VerticalAlignment="Center" />
+				<TextBlock Text="{Binding NumCarComponents, StringFormat='NumCarComponents: {0}'}" VerticalAlignment="Center" />
+				<NumericUpDown Value="{Binding NumCarComponents}" Minimum="0" Maximum="4" Width="120" FormatString="F0" ParsingNumberStyle="Integer" />
+			</StackPanel>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Car components" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddCarComponentCommand}" />
+						<TextBlock Text="{Binding CarComponents.Count, StringFormat='({0} of 4)'}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding CarComponents}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="domv:VehicleObjectCar">
+								<Border BorderThickness="1" Margin="0,2" Padding="4">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleComponentsViewModel)DataContext).RemoveCarComponentCommand}"
+												CommandParameter="{Binding}" />
+										<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Body sprites" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddBodySpriteCommand}" />
+						<TextBlock Text="{Binding BodySprites.Count, StringFormat='({0} of 4)'}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding BodySprites}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="domv:BodySprite">
+								<Border BorderThickness="1" Margin="0,2" Padding="4">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleComponentsViewModel)DataContext).RemoveBodySpriteCommand}"
+												CommandParameter="{Binding}" />
+										<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Bogie sprites" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddBogieSpriteCommand}" />
+						<TextBlock Text="{Binding BogieSprites.Count, StringFormat='({0} of 2)'}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding BogieSprites}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="domv:BogieSprite">
+								<Border BorderThickness="1" Margin="0,2" Padding="4">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleComponentsViewModel)DataContext).RemoveBogieSpriteCommand}"
+												CommandParameter="{Binding}" />
+										<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

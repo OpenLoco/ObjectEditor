@@ -1,0 +1,194 @@
+using Common;
+using Definitions.ObjectModels.Objects.Vehicle;
+using Definitions.ObjectModels.Types;
+using PropertyModels.ComponentModel.DataAnnotations;
+using ReactiveUI;
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.Reactive;
+using System.Threading.Tasks;
+
+namespace Gui.ViewModels.Loco.Objects.Vehicle;
+
+/// <summary>
+/// Edits the objects a vehicle depends on: the track or road it runs on, its rack rail, the vehicles it
+/// can be coupled to, and the track extras it requires.
+/// </summary>
+public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposable
+{
+	readonly VehicleObject model;
+	bool disposed;
+
+	TrackOrRoadReferenceViewModel? roadOrTrackType;
+	TrackExtraReferenceViewModel? rackRail;
+
+	public VehicleDependenciesViewModel(VehicleObject model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		this.model = model;
+
+		CompatibleVehicles = new(model.CompatibleVehicles, h => new VehicleReferenceViewModel(h), list => model.CompatibleVehicles = [.. list]);
+		RequiredTrackExtras = new(model.RequiredTrackExtras, h => new TrackExtraReferenceViewModel(h), list => model.RequiredTrackExtras = [.. list]);
+
+		roadOrTrackType = model.RoadOrTrackType is { } roadOrTrackTypeModel ? new(roadOrTrackTypeModel) : null;
+		rackRail = model.RackRail is { } rackRailModel ? new(rackRailModel) : null;
+
+		AddCompatibleVehicleCommand = ReactiveCommand.CreateFromTask(AddCompatibleVehicleAsync);
+		RemoveCompatibleVehicleCommand = ReactiveCommand.Create<VehicleReferenceViewModel>(x => CompatibleVehicles.Remove(x));
+		AddRequiredTrackExtraCommand = ReactiveCommand.CreateFromTask(AddRequiredTrackExtraAsync);
+		RemoveRequiredTrackExtraCommand = ReactiveCommand.Create<TrackExtraReferenceViewModel>(x => RequiredTrackExtras.Remove(x));
+
+		PickRoadOrTrackTypeCommand = ReactiveCommand.CreateFromTask(PickRoadOrTrackTypeAsync);
+		ClearRoadOrTrackTypeCommand = ReactiveCommand.Create(() => { RoadOrTrackType = null; });
+		PickRackRailCommand = ReactiveCommand.CreateFromTask(PickRackRailAsync);
+		ClearRackRailCommand = ReactiveCommand.Create(() => { RackRail = null; });
+	}
+
+	public string DisplayName
+		=> "Dependencies";
+
+	[ConditionTarget]
+	public bool AnyRoadOrTrackType
+	{
+		get => model.Flags.HasFlag(VehicleObjectFlags.AnyRoadType);
+		set
+		{
+			model.Flags = model.Flags.ToggleFlag(VehicleObjectFlags.AnyRoadType, value);
+
+			if (roadOrTrackType == null && model.Flags.HasFlag(VehicleObjectFlags.AnyRoadType))
+			{
+				RoadOrTrackType = new TrackOrRoadReferenceViewModel { ObjectType = ObjectType.Road };
+			}
+
+			this.RaisePropertyChanged();
+		}
+	}
+
+	[ConditionTarget]
+	[PropertyVisibilityCondition(nameof(AnyRoadOrTrackType), false)]
+	public TrackOrRoadReferenceViewModel? RoadOrTrackType
+	{
+		get => roadOrTrackType;
+		set
+		{
+			roadOrTrackType = value;
+			model.RoadOrTrackType = value?.Model;
+			this.RaisePropertyChanged();
+			this.RaisePropertyChanged(nameof(RoadOrTrackTypeName));
+		}
+	}
+
+	/// <summary>The name of the track or road object, or a placeholder when unset.</summary>
+	public string RoadOrTrackTypeName
+		=> string.IsNullOrWhiteSpace(RoadOrTrackType?.Name) ? "(none)" : RoadOrTrackType!.Name;
+
+	[ConditionTarget]
+	public bool HasRackRail
+	{
+		get => model.Flags.HasFlag(VehicleObjectFlags.RackRail);
+		set
+		{
+			model.Flags = model.Flags.ToggleFlag(VehicleObjectFlags.RackRail, value);
+
+			if (rackRail == null && model.Flags.HasFlag(VehicleObjectFlags.RackRail))
+			{
+				RackRail = new TrackExtraReferenceViewModel();
+			}
+
+			this.RaisePropertyChanged();
+		}
+	}
+
+	[ConditionTarget]
+	[PropertyVisibilityCondition(nameof(HasRackRail), true)]
+	public TrackExtraReferenceViewModel? RackRail
+	{
+		get => rackRail;
+		set
+		{
+			rackRail = value;
+			model.RackRail = value?.Model;
+			this.RaisePropertyChanged();
+			this.RaisePropertyChanged(nameof(RackRailName));
+		}
+	}
+
+	/// <summary>The name of the rack rail object, or a placeholder when unset.</summary>
+	public string RackRailName
+		=> string.IsNullOrWhiteSpace(RackRail?.Name) ? "(none)" : RackRail!.Name;
+
+	[Length(0, 8)]
+	public ObjectReferenceList<VehicleReferenceViewModel> CompatibleVehicles { get; }
+
+	[Length(0, 4)]
+	public ObjectReferenceList<TrackExtraReferenceViewModel> RequiredTrackExtras { get; }
+
+	public ReactiveCommand<Unit, Unit> AddCompatibleVehicleCommand { get; }
+	public ReactiveCommand<VehicleReferenceViewModel, Unit> RemoveCompatibleVehicleCommand { get; }
+	public ReactiveCommand<Unit, Unit> AddRequiredTrackExtraCommand { get; }
+	public ReactiveCommand<TrackExtraReferenceViewModel, Unit> RemoveRequiredTrackExtraCommand { get; }
+	public ReactiveCommand<Unit, Unit> PickRoadOrTrackTypeCommand { get; }
+	public ReactiveCommand<Unit, Unit> ClearRoadOrTrackTypeCommand { get; }
+	public ReactiveCommand<Unit, Unit> PickRackRailCommand { get; }
+	public ReactiveCommand<Unit, Unit> ClearRackRailCommand { get; }
+
+	/// <summary>Writes the reference lists back to the object model.</summary>
+	public void SynchronizeToModel()
+	{
+		CompatibleVehicles.Synchronize();
+		RequiredTrackExtras.Synchronize();
+	}
+
+	async Task AddCompatibleVehicleAsync()
+	{
+		var header = await ObjectPicker.PickAsync(new VehicleReferenceViewModel().AllowedObjectTypes);
+		if (header != null)
+		{
+			CompatibleVehicles.Add(new VehicleReferenceViewModel(header));
+		}
+	}
+
+	async Task AddRequiredTrackExtraAsync()
+	{
+		var header = await ObjectPicker.PickAsync(new TrackExtraReferenceViewModel().AllowedObjectTypes);
+		if (header != null)
+		{
+			RequiredTrackExtras.Add(new TrackExtraReferenceViewModel(header));
+		}
+	}
+
+	async Task PickRoadOrTrackTypeAsync()
+	{
+		var header = await ObjectPicker.PickAsync(new TrackOrRoadReferenceViewModel().AllowedObjectTypes);
+		if (header != null)
+		{
+			RoadOrTrackType = new TrackOrRoadReferenceViewModel(header);
+		}
+	}
+
+	async Task PickRackRailAsync()
+	{
+		var header = await ObjectPicker.PickAsync(new TrackExtraReferenceViewModel().AllowedObjectTypes);
+		if (header != null)
+		{
+			RackRail = new TrackExtraReferenceViewModel(header);
+		}
+	}
+
+	public void Dispose()
+	{
+		Dispose(disposing: true);
+		GC.SuppressFinalize(this);
+	}
+
+	protected virtual void Dispose(bool disposing)
+	{
+		if (disposed)
+		{
+			return;
+		}
+
+		disposed = true;
+	}
+}

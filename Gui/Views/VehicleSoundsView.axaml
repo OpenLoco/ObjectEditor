@@ -56,7 +56,7 @@
 					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
 						<TextBlock Text="Start sounds (horn)" FontWeight="SemiBold" VerticalAlignment="Center" />
 						<Button Content="Add" Command="{Binding AddStartSoundCommand}" ToolTip.Tip="Select a sound the vehicle can make when starting" />
-						<TextBlock Text="{Binding StartSounds.Count, StringFormat='({0} of 3)'}" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding StartSoundsSummary}" VerticalAlignment="Center" />
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding StartSounds}">
 						<ItemsControl.ItemTemplate>
@@ -81,7 +81,7 @@
 					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
 						<TextBlock Text="Crossing sounds (whistle)" FontWeight="SemiBold" VerticalAlignment="Center" />
 						<Button Content="Add" Command="{Binding AddCrossingSoundCommand}" ToolTip.Tip="Select the sound the vehicle makes at a rail crossing" />
-						<TextBlock Text="{Binding CrossingSounds.Count, StringFormat='({0} of 1)'}" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding CrossingSoundsSummary}" VerticalAlignment="Center" />
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding CrossingSounds}">
 						<ItemsControl.ItemTemplate>
@@ -106,7 +106,7 @@
 					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
 						<TextBlock Text="Particle emitters" FontWeight="SemiBold" VerticalAlignment="Center" />
 						<Button Content="Add" Command="{Binding AddParticleEmitterCommand}" />
-						<TextBlock Text="{Binding ParticleEmitters.Count, StringFormat='({0} of 2)'}" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding ParticleEmittersSummary}" VerticalAlignment="Center" />
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding ParticleEmitters}">
 						<ItemsControl.ItemTemplate>

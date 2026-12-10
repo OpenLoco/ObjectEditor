@@ -41,7 +41,7 @@
 					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
 						<TextBlock Text="Compatible vehicles" FontWeight="SemiBold" VerticalAlignment="Center" />
 						<Button Content="Add" Command="{Binding AddCompatibleVehicleCommand}" ToolTip.Tip="Select a vehicle this one can be coupled to" />
-						<TextBlock Text="{Binding CompatibleVehicles.Count, StringFormat='({0} of 8)'}" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding CompatibleVehiclesSummary}" VerticalAlignment="Center" />
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding CompatibleVehicles}">
 						<ItemsControl.ItemTemplate>
@@ -66,7 +66,7 @@
 					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
 						<TextBlock Text="Required track extras" FontWeight="SemiBold" VerticalAlignment="Center" />
 						<Button Content="Add" Command="{Binding AddRequiredTrackExtraCommand}" ToolTip.Tip="Select a track extra this vehicle requires" />
-						<TextBlock Text="{Binding RequiredTrackExtras.Count, StringFormat='({0} of 4)'}" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding RequiredTrackExtrasSummary}" VerticalAlignment="Center" />
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding RequiredTrackExtras}">
 						<ItemsControl.ItemTemplate>

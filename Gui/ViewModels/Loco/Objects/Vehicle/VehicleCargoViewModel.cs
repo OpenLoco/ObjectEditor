@@ -1,3 +1,4 @@
+using Dat.Loaders;
 using Definitions.ObjectModels.Objects.Cargo;
 using Definitions.ObjectModels.Objects.Vehicle;
 using ReactiveUI;
@@ -20,6 +21,7 @@ namespace Gui.ViewModels.Loco.Objects.Vehicle;
 public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	readonly VehicleObject model;
+	readonly CargoCategoryBudget categoryBudget = new(VehicleObjectLoader.Constants.CargoTypeSpriteOffsetsLength);
 	bool disposed;
 	bool synchronizing;
 
@@ -29,8 +31,8 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 
 		this.model = model;
 
-		CargoSlot1 = new("Cargo 1", GetMaxCargo(0), GetCategories(0), model.CargoTypeSpriteOffsets);
-		CargoSlot2 = new("Cargo 2", GetMaxCargo(1), GetCategories(1), model.CargoTypeSpriteOffsets);
+		CargoSlot1 = new("Cargo 1", GetMaxCargo(0), GetCategories(0), model.CargoTypeSpriteOffsets, categoryBudget);
+		CargoSlot2 = new("Cargo 2", GetMaxCargo(1), GetCategories(1), model.CargoTypeSpriteOffsets, categoryBudget);
 
 		CargoSlot1.Changed += OnSlotChanged;
 		CargoSlot2.Changed += OnSlotChanged;
@@ -57,6 +59,21 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 	/// </summary>
 	public uint8_t NumSimultaneousCargoTypes
 		=> (uint8_t)((CargoSlot1.HasCargo ? 1 : 0) + (CargoSlot2.HasCargo ? 1 : 0));
+
+	/// <summary>The maximum number of cargo slots, from the object file format.</summary>
+	public static int MaxCargoSlots
+		=> VehicleObjectLoader.Constants.MaxCompatibleCargoCategories;
+
+	/// <summary>
+	/// The maximum number of cargo categories across both slots, from the object file format. The sprite
+	/// offset table is shared by the slots, so this is a total rather than a per-slot limit.
+	/// </summary>
+	public static int MaxCargoCategories
+		=> VehicleObjectLoader.Constants.CargoTypeSpriteOffsetsLength;
+
+	/// <summary>The shared category budget, for the view's counter label.</summary>
+	public CargoCategoryBudget CategoryBudget
+		=> categoryBudget;
 
 	void OnSlotChanged(object? sender, EventArgs e)
 	{
@@ -165,6 +182,7 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 public class CargoSlotViewModel : ReactiveObject, IDisposable
 {
 	readonly Dictionary<CargoCategory, uint8_t> spriteOffsets;
+	readonly CargoCategoryBudget budget;
 	bool disposed;
 
 	uint8_t maxCargo;
@@ -174,14 +192,17 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 		string displayName,
 		uint8_t maxCargo,
 		IEnumerable<CargoCategory> categories,
-		Dictionary<CargoCategory, uint8_t> spriteOffsets)
+		Dictionary<CargoCategory, uint8_t> spriteOffsets,
+		CargoCategoryBudget budget)
 	{
 		ArgumentNullException.ThrowIfNull(categories);
 		ArgumentNullException.ThrowIfNull(spriteOffsets);
+		ArgumentNullException.ThrowIfNull(budget);
 
 		DisplayName = displayName;
 		this.maxCargo = maxCargo;
 		this.spriteOffsets = spriteOffsets;
+		this.budget = budget;
 
 		Categories = [with(categories.Select(c => new CargoCategoryEntryViewModel(c, spriteOffsets.GetValueOrDefault(c))))];
 		foreach (var category in Categories)
@@ -190,8 +211,11 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 		}
 
 		Categories.CollectionChanged += OnCategoriesChanged;
+		budget.Register(this);
 
-		AddCategoryCommand = ReactiveCommand.Create(AddCategory);
+		AddCategoryCommand = ReactiveCommand.Create(
+			AddCategory,
+			budget.WhenAnyValue(x => x.HasCapacity));
 		RemoveCategoryCommand = ReactiveCommand.Create(RemoveCategory, this.WhenAnyValue(x => x.SelectedCategory).Select(x => x != null));
 	}
 
@@ -253,6 +277,11 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 
 	void AddCategory()
 	{
+		if (!budget.HasCapacity)
+		{
+			return;
+		}
+
 		// Pick the first named category that is not already used by this slot, so adding a row gives a
 		// sensible starting value rather than a duplicate.
 		var used = Categories.Select(x => x.Category).ToHashSet();
@@ -293,6 +322,7 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 		}
 
 		Changed?.Invoke(this, EventArgs.Empty);
+		budget.NotifyCapacityChanged();
 	}
 
 	void OnCategoryChanged(object? sender, PropertyChangedEventArgs e)
@@ -318,9 +348,58 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 			{
 				category.PropertyChanged -= OnCategoryChanged;
 			}
+
+			budget.Unregister(this);
 		}
 
 		disposed = true;
+	}
+}
+
+/// <summary>
+/// Tracks how many cargo categories the vehicle's slots use in total. The object file stores one sprite
+/// offset per category in a fixed-size table shared by both slots, so the limit applies across the slots
+/// rather than to each one individually.
+/// </summary>
+public sealed class CargoCategoryBudget : ReactiveObject
+{
+	readonly HashSet<CargoSlotViewModel> slots = [];
+	readonly int maxCount;
+
+	public CargoCategoryBudget(int maxCount)
+	{
+		this.maxCount = maxCount;
+	}
+
+	/// <summary>The number of categories in use across all registered slots.</summary>
+	public int UsedCount
+		=> slots.Sum(x => x.Categories.Count);
+
+	/// <summary>True while there is room for another category in the shared sprite offset table.</summary>
+	public bool HasCapacity
+		=> UsedCount < maxCount;
+
+	/// <summary>The number of categories in use against the shared limit, for the view's counter label.</summary>
+	public string Summary
+		=> $"{UsedCount} of {maxCount} categories used across both slots";
+
+	internal void Register(CargoSlotViewModel slot)
+	{
+		_ = slots.Add(slot);
+		NotifyCapacityChanged();
+	}
+
+	internal void Unregister(CargoSlotViewModel slot)
+	{
+		_ = slots.Remove(slot);
+		NotifyCapacityChanged();
+	}
+
+	/// <summary>Re-evaluates <see cref="HasCapacity"/>; called when a slot's categories change.</summary>
+	internal void NotifyCapacityChanged()
+	{
+		this.RaisePropertyChanged(nameof(HasCapacity));
+		this.RaisePropertyChanged(nameof(Summary));
 	}
 }
 

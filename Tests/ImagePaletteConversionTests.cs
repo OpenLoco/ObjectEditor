@@ -10,6 +10,7 @@ using Logger = Common.Logging.Logger;
 namespace Dat.Tests;
 
 [TestFixture]
+[Category("RequiresGameData")]
 public class ImagePaletteConversionTests
 {
 	public const string BaseObjDataPath = "Q:\\Games\\Locomotion\\OriginalObjects\\GoG\\";
@@ -19,6 +20,7 @@ public class ImagePaletteConversionTests
 	readonly ILogger Logger = new Logger();
 
 	[Test]
+	[Explicit("Rewrites the local palette.png in place; run manually when the palette needs resetting.")]
 	public void Write00000000ToIndex0()
 	{
 		var paletteFile = Path.Combine(BasePalettePath, PaletteFileName);

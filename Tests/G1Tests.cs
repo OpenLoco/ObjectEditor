@@ -9,6 +9,7 @@ using Logger = Common.Logging.Logger;
 namespace Dat.Tests;
 
 [TestFixture]
+[Category("RequiresGameData")]
 public class G1Tests
 {
 	readonly ILogger Logger = new Logger();

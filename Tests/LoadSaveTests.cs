@@ -66,6 +66,7 @@ sealed class SkipObjectSourceChecks : IDisposable
 }
 
 [TestFixture]
+[Category("RequiresGameData")]
 public class LoadSaveTests
 {
 	static (DatHeaderInfo, LocoObject, T) LoadObject<T>(string filename) where T : ILocoStruct

@@ -1,0 +1,171 @@
+name: Release
+
+# Builds and packages the Object Editor for every supported platform whenever a
+# version tag is pushed, then creates a *draft* GitHub release with the archives
+# attached. The release notes are written by hand and the release is published
+# manually from the GitHub UI.
+#
+# Tags must be bare semantic versions (e.g. `5.14.0`, not `v5.14.0`) because the
+# in-app updater parses the release tag name as a SemanticVersion.
+
+on:
+  push:
+    # Only tags that start with a digit are release tags; this keeps the workflow
+    # from firing on unrelated tags. The version is validated again in the build job.
+    tags:
+      - '[0-9]*'
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Verify license secrets
+        shell: bash
+        env:
+          SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
+          AVALONIA_LICENSE_KEY: ${{ secrets.AVALONIA_LICENSE_KEY }}
+        run: |
+          missing=()
+          if [[ -z "$SIXLABORS_LICENSE_KEY" ]]; then missing+=("SIXLABORS_LICENSE_KEY"); fi
+          if [[ -z "$AVALONIA_LICENSE_KEY" ]]; then missing+=("AVALONIA_LICENSE_KEY"); fi
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::Missing repository secret(s): ${missing[*]}. Add them under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      # Tests that read the local Locomotion game data (Q:\Games\Locomotion\...) are tagged
+      # RequiresGameData and cannot run on a hosted runner, so they are excluded here.
+      - name: Run tests
+        run: dotnet test Tests/Tests.csproj -c Release --filter "TestCategory!=RequiresGameData"
+        env:
+          SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
+          AVALONIA_LICENSE_KEY: ${{ secrets.AVALONIA_LICENSE_KEY }}
+
+  build:
+    name: Build ${{ matrix.rid }}
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+            ext: zip
+          - rid: linux-x64
+            os: ubuntu-latest
+            ext: tar
+          - rid: osx-x64
+            os: macos-latest
+            ext: tar
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Determine version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ ! "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$tag' is not a valid version. Use a bare MAJOR.MINOR.PATCH tag such as 5.14.0 (no 'v' prefix, no prerelease suffix)."
+            exit 1
+          fi
+          # version.txt is embedded into the Definitions assembly and read at runtime
+          # to report the current version, so it must match the tag being released.
+          echo "$tag" > Definitions/version.txt
+          echo "version=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        id: publish
+        shell: bash
+        env:
+          SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
+          AVALONIA_LICENSE_KEY: ${{ secrets.AVALONIA_LICENSE_KEY }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          framework=$(grep '<TargetFramework>' Gui/Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
+
+          dotnet publish Gui/Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
+          dotnet publish GuiUpdater/GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
+
+          publish_dir="Gui/bin/Release/$framework/$rid/publish"
+          cp GuiUpdater/bin/Release/"$framework"/"$rid"/publish/* "$publish_dir"/
+
+          # Debug symbols are not needed by end users and inflate the archives by ~100MB.
+          find "$publish_dir" -name '*.pdb' -delete
+
+          echo "publish_dir=$publish_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $rid = "${{ matrix.rid }}"
+          $publish = "${{ steps.publish.outputs.publish_dir }}"
+          Compress-Archive -Path "$publish/*" -DestinationPath "object-editor-$version-$rid.zip"
+
+      - name: Package (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          publish="${{ steps.publish.outputs.publish_dir }}"
+
+          chmod +x "$publish/ObjectEditor" "$publish/ObjectEditorUpdater"
+          tar -jcf "object-editor-$version-$rid.tar" -C "$publish" .
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: object-editor-${{ matrix.rid }}
+          path: object-editor-${{ steps.version.outputs.version }}-${{ matrix.rid }}.${{ matrix.ext }}
+          if-no-files-found: error
+
+  release:
+    name: Create draft release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download archives
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          draft: true
+          fail_on_unmatched_files: true
+          files: artifacts/*

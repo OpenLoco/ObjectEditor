@@ -160,7 +160,16 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
   - You'll need the `Avalonia for Visual Studio` plugin to use the visual XAML previewer, but it isn't required to actually build or run the editor
 
 # Deploying
-See `build.sh` and `tag.sh`
+Releases are built and published by the [`Release` workflow](.github/workflows/release.yml), which runs whenever a version tag is pushed.
+
+1. Create and push the tag, e.g. `./tag.sh 5.14.0` (or `git tag -a 5.14.0 -m "tag 5.14.0" && git push --tags`).
+   - Tags must be bare `MAJOR.MINOR.PATCH` versions (no `v` prefix, no prerelease suffix) because the in-app updater parses the tag name as a semantic version.
+2. The workflow runs the tests, builds the editor and updater for `win-x64`, `linux-x64` and `osx-x64`, and creates a **draft** GitHub release with the archives attached.
+3. Fill in the release notes on GitHub and publish the draft.
+
+The workflow requires the `SIXLABORS_LICENSE_KEY` and `AVALONIA_LICENSE_KEY` repository secrets (Settings > Secrets and variables > Actions); the build fails with a clear error if either is missing.
+
+`build.sh` is still available for producing the same archives locally.
 
 # Database Schema Migration
 - `dotnet ef migrations add <MigrationName>`

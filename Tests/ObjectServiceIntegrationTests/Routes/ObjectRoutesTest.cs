@@ -22,6 +22,7 @@ using System.Net.Http.Json;
 namespace Tests.ObjectServiceIntegrationTests.Routes;
 
 [TestFixture]
+[Category("RequiresGameData")]
 public class ObjectRoutesTest : BaseReferenceDataTableTestFixture<
 	DtoObjectEntry,
 	DtoObjectPost,
@@ -181,6 +182,12 @@ public class ObjectRoutesTest : BaseReferenceDataTableTestFixture<
 	public async Task PostAsync_RejectsOpenLocoObjects()
 	{
 		var objDirectory = @"Q:\Games\Locomotion\Server\GameData\Objects";
+
+		if (!Directory.Exists(objDirectory))
+		{
+			Assert.Ignore("No local server object folder is available to attempt an upload with");
+		}
+
 		var index = await ObjectIndex.LoadOrCreateIndexAsync(objDirectory, new Logger());
 		var openLocoEntry = index.Objects.FirstOrDefault(x =>
 			x.ObjectSource == ObjectSource.OpenLoco
@@ -239,6 +246,12 @@ public class ObjectRoutesTest : BaseReferenceDataTableTestFixture<
 	public override async Task PostAsync()
 	{
 		var objDirectory = @"Q:\Games\Locomotion\Server\GameData\Objects"; // this is naughty for a test but it'll do
+
+		if (!Directory.Exists(objDirectory))
+		{
+			Assert.Ignore("No local server object folder is available to upload from");
+		}
+
 		var logger = new Logger();
 		var index = await ObjectIndex.LoadOrCreateIndexAsync(objDirectory, logger);
 		_ = index.TryFind(7051740550869341430, out var entry); // randomly selected and hardcoded object

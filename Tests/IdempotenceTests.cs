@@ -10,15 +10,21 @@ using Logger = Common.Logging.Logger;
 namespace Dat.Tests;
 
 [TestFixture]
+[Category("RequiresGameData")]
 public class IdempotenceTests
 {
 	static PaletteMap PaletteMap { get; } = PaletteMapLoader.LoadDefault();
 
+	// Evaluated during test-case discovery, so it must not throw when the local game data is
+	// absent (e.g. on a CI runner); returning no cases lets the fixture be discovered cleanly.
 	static string[] VanillaFiles =>
 	[
-		.. Directory.GetFiles(TestConstants.BaseSteamObjDataPath, "*.dat"),
-		.. Directory.GetFiles(TestConstants.BaseGoGObjDataPath, "*.dat")
+		.. GetDatFiles(TestConstants.BaseSteamObjDataPath),
+		.. GetDatFiles(TestConstants.BaseGoGObjDataPath)
 	];
+
+	static string[] GetDatFiles(string directory)
+		=> Directory.Exists(directory) ? Directory.GetFiles(directory, "*.dat") : [];
 
 	[TestCaseSource(nameof(VanillaFiles))]
 	public void DecodeEncodeDecode(string filename)

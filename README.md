@@ -135,6 +135,7 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
   - Saves the file to memory
   - Reloads the just-saved version of the file
   - Checks that the reloaded file is the same as the originally-loaded file, byte for byte. This is a byte comparison of the *decoded and decompressed* bytes, not the *on-disk* bytes
+- Some tests read the original Locomotion game data from a local path (see `Tests/TestConstants.cs`). These are tagged `RequiresGameData` and are excluded from CI with `dotnet test Tests/Tests.csproj --filter "TestCategory!=RequiresGameData"`; run the suite without the filter locally to include them.
 
 # Future Plans/Features
 - [x] Better flag editing support

@@ -50,8 +50,10 @@ jobs:
             exit 1
           fi
 
+      # Tests that read the local Locomotion game data (Q:\Games\Locomotion\...) are tagged
+      # RequiresGameData and cannot run on a hosted runner, so they are excluded here.
       - name: Run tests
-        run: dotnet test Tests/Tests.csproj -c Release
+        run: dotnet test Tests/Tests.csproj -c Release --filter "TestCategory!=RequiresGameData"
         env:
           SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
           AVALONIA_LICENSE_KEY: ${{ secrets.AVALONIA_LICENSE_KEY }}

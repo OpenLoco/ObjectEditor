@@ -24,6 +24,12 @@ public class ColourThemeEditorViewModel : ViewModelBase
 
 	[Reactive] public ColourThemeViewModel? SelectedTheme { get; set; }
 
+	/// <summary>The theme used when the app is in light mode.</summary>
+	[Reactive] public ColourThemeViewModel? LightModeTheme { get; set; }
+
+	/// <summary>The theme used when the app is in dark mode.</summary>
+	[Reactive] public ColourThemeViewModel? DarkModeTheme { get; set; }
+
 	[Reactive] public string? StatusMessage { get; set; }
 
 	public bool HasStatusMessage => hasStatusMessage.Value;
@@ -44,8 +50,6 @@ public class ColourThemeEditorViewModel : ViewModelBase
 		this.settings = settings;
 		this.logger = logger;
 
-		LoadThemes();
-
 		NewCustomThemeCommand = ReactiveCommand.Create(NewCustomTheme);
 		ImportThemeCommand = ReactiveCommand.CreateFromTask(ImportThemeAsync);
 		ExportThemeCommand = ReactiveCommand.CreateFromTask(ExportThemeAsync);
@@ -58,40 +62,62 @@ public class ColourThemeEditorViewModel : ViewModelBase
 
 		_ = this.WhenAnyValue(x => x.SelectedTheme)
 			.Where(t => t != null)
+			.Subscribe(t => t!.ApplyPreview());
+
+		_ = this.WhenAnyValue(x => x.LightModeTheme)
+			.Where(t => t != null)
 			.Subscribe(t =>
 			{
-				settings.ActiveThemeName = t!.IsCustom ? t.Name : null;
-				t.ApplyPreview();
-
-				// Selecting the built-in Light/Dark theme switches the app to that variant so the
-				// change is immediately visible; a custom theme applies to whichever variant is active.
-				if (t.Variant != null && Application.Current != null)
-				{
-					Application.Current.RequestedThemeVariant = t.Variant;
-				}
+				settings.LightThemeName = t!.Name;
+				ApplyModeThemes();
 			});
+
+		_ = this.WhenAnyValue(x => x.DarkModeTheme)
+			.Where(t => t != null)
+			.Subscribe(t =>
+			{
+				settings.DarkThemeName = t!.Name;
+				ApplyModeThemes();
+			});
+
+		LoadThemes();
+		ApplyModeThemes();
+	}
+
+	void ApplyModeThemes()
+	{
+		ThemeManager.ApplyTheme(settings.ResolveLightTheme(), ThemeVariant.Light);
+		ThemeManager.ApplyTheme(settings.ResolveDarkTheme(), ThemeVariant.Dark);
 	}
 
 	void LoadThemes()
 	{
 		Themes.Clear();
-		Themes.Add(new ColourThemeViewModel(settings, settings.Light, ThemeVariant.Light));
-		Themes.Add(new ColourThemeViewModel(settings, settings.Dark, ThemeVariant.Dark));
-		foreach (var custom in settings.CustomThemes)
+		foreach (var builtIn in settings.BuiltInThemes)
 		{
-			Themes.Add(new ColourThemeViewModel(settings, custom, null));
+			Themes.Add(new ColourThemeViewModel(settings, builtIn));
 		}
 
-		SelectedTheme = Themes.FirstOrDefault();
+		foreach (var custom in settings.CustomThemes)
+		{
+			Themes.Add(new ColourThemeViewModel(settings, custom));
+		}
+
+		LightModeTheme = Themes.FirstOrDefault(t => string.Equals(t.Name, settings.LightThemeName, StringComparison.OrdinalIgnoreCase));
+		DarkModeTheme = Themes.FirstOrDefault(t => string.Equals(t.Name, settings.DarkThemeName, StringComparison.OrdinalIgnoreCase));
+
+		// Default the edit dropdown to whichever theme is currently active, without changing the active theme.
+		var activeVariant = Application.Current?.ActualThemeVariant ?? ThemeVariant.Light;
+		SelectedTheme = (activeVariant == ThemeVariant.Dark ? DarkModeTheme : LightModeTheme) ?? Themes.FirstOrDefault();
 	}
 
 	void NewCustomTheme()
 	{
-		var baseTheme = SelectedTheme?.Model ?? settings.Light;
+		var baseTheme = SelectedTheme?.Model ?? settings.ResolveLightTheme();
 		var theme = baseTheme.Clone();
 		theme.Name = GetUniqueCustomThemeName("Custom Theme");
 		settings.CustomThemes.Add(theme);
-		var vm = new ColourThemeViewModel(settings, theme, null);
+		var vm = new ColourThemeViewModel(settings, theme);
 		Themes.Add(vm);
 		SelectedTheme = vm;
 		StatusMessage = $"Created custom theme '{theme.Name}'.";
@@ -115,10 +141,10 @@ public class ColourThemeEditorViewModel : ViewModelBase
 				return;
 			}
 
-			theme.Normalize(ColourTheme.CreateDefaultLight());
+			theme.Normalize(ColourTheme.CreateLocoLight());
 			theme.Name = GetUniqueCustomThemeName(string.IsNullOrWhiteSpace(theme.Name) ? "Imported Theme" : theme.Name);
 			settings.CustomThemes.Add(theme);
-			var vm = new ColourThemeViewModel(settings, theme, null);
+			var vm = new ColourThemeViewModel(settings, theme);
 			Themes.Add(vm);
 			SelectedTheme = vm;
 			StatusMessage = $"Imported custom theme '{theme.Name}'.";
@@ -165,7 +191,22 @@ public class ColourThemeEditorViewModel : ViewModelBase
 		var theme = SelectedTheme;
 		settings.CustomThemes.Remove(theme.Model);
 		Themes.Remove(theme);
+
+		// A deleted theme can't stay assigned to a mode.
+		if (string.Equals(settings.LightThemeName, theme.Name, StringComparison.OrdinalIgnoreCase))
+		{
+			settings.LightThemeName = ColourTheme.LocoLightName;
+			LightModeTheme = Themes.FirstOrDefault(t => t.Name == ColourTheme.LocoLightName);
+		}
+
+		if (string.Equals(settings.DarkThemeName, theme.Name, StringComparison.OrdinalIgnoreCase))
+		{
+			settings.DarkThemeName = ColourTheme.LocoDarkName;
+			DarkModeTheme = Themes.FirstOrDefault(t => t.Name == ColourTheme.LocoDarkName);
+		}
+
 		SelectedTheme = Themes.FirstOrDefault();
+		ApplyModeThemes();
 		StatusMessage = $"Deleted custom theme '{theme.Name}'.";
 	}
 
@@ -176,9 +217,10 @@ public class ColourThemeEditorViewModel : ViewModelBase
 			return;
 		}
 
-		var defaults = SelectedTheme.Variant == ThemeVariant.Dark
-			? ColourTheme.CreateDefaultDark()
-			: ColourTheme.CreateDefaultLight();
+		var defaults = SelectedTheme.IsBuiltIn
+			? ColourTheme.CreateBuiltInThemes().FirstOrDefault(t => string.Equals(t.Name, SelectedTheme.Name, StringComparison.OrdinalIgnoreCase))
+				?? ColourTheme.CreateLocoLight()
+			: ColourTheme.CreateLocoLight();
 		SelectedTheme.Model.CopyFrom(defaults);
 		SelectedTheme.Refresh();
 		SelectedTheme.ApplyPreview();
@@ -199,7 +241,6 @@ public class ColourThemeEditorViewModel : ViewModelBase
 
 	public void Commit()
 	{
-		settings.ActiveThemeName = SelectedTheme is { IsCustom: true } ? SelectedTheme.Name : null;
 		ThemeManager.ApplySavedThemes(settings);
 	}
 }
@@ -209,9 +250,28 @@ public class ColourThemeViewModel : ReactiveObject
 	readonly ColourThemeSettings settings;
 
 	public ColourTheme Model { get; }
-	public ThemeVariant? Variant { get; }
-	public bool IsCustom => Variant == null;
-	public bool IsBuiltIn => Variant != null;
+
+	/// <summary>The mode this theme is assigned to, or null when it is not assigned to either mode.</summary>
+	public ThemeVariant? Variant
+	{
+		get
+		{
+			if (string.Equals(settings.LightThemeName, Name, StringComparison.OrdinalIgnoreCase))
+			{
+				return ThemeVariant.Light;
+			}
+
+			if (string.Equals(settings.DarkThemeName, Name, StringComparison.OrdinalIgnoreCase))
+			{
+				return ThemeVariant.Dark;
+			}
+
+			return null;
+		}
+	}
+
+	public bool IsCustom => settings.CustomThemes.Contains(Model);
+	public bool IsBuiltIn => !IsCustom;
 
 	public string Name
 	{
@@ -220,7 +280,20 @@ public class ColourThemeViewModel : ReactiveObject
 		{
 			if (Model.Name != value)
 			{
+				var oldName = Model.Name;
 				Model.Name = value;
+
+				// Keep the light/dark mode pointers in sync when a theme is renamed.
+				if (string.Equals(settings.LightThemeName, oldName, StringComparison.OrdinalIgnoreCase))
+				{
+					settings.LightThemeName = value;
+				}
+
+				if (string.Equals(settings.DarkThemeName, oldName, StringComparison.OrdinalIgnoreCase))
+				{
+					settings.DarkThemeName = value;
+				}
+
 				this.RaisePropertyChanged();
 			}
 		}
@@ -228,11 +301,10 @@ public class ColourThemeViewModel : ReactiveObject
 
 	public ObservableCollection<ColourCategoryViewModel> Categories { get; } = [];
 
-	public ColourThemeViewModel(ColourThemeSettings settings, ColourTheme model, ThemeVariant? variant)
+	public ColourThemeViewModel(ColourThemeSettings settings, ColourTheme model)
 	{
 		this.settings = settings;
 		Model = model;
-		Variant = variant;
 		BuildCategories();
 	}
 
@@ -256,21 +328,20 @@ public class ColourThemeViewModel : ReactiveObject
 	}
 
 	/// <summary>
-	/// Pushes the edited theme into the live resource dictionaries. Editing the built-in Light or Dark
-	/// theme updates both variants so the change is visible immediately regardless of the active variant.
+	/// Pushes the edited theme into the live resource dictionaries. A theme assigned to a mode is
+	/// applied to that mode's variant; a theme not assigned to either mode previews on the active variant.
 	/// </summary>
 	public void ApplyPreview()
 	{
-		if (Variant == ThemeVariant.Light || Variant == ThemeVariant.Dark)
+		var variant = Variant;
+		if (variant != null)
 		{
-			ThemeManager.ApplyTheme(settings.Light, ThemeVariant.Light);
-			ThemeManager.ApplyTheme(settings.Dark, ThemeVariant.Dark);
+			ThemeManager.ApplyTheme(Model, variant);
+			return;
 		}
-		else
-		{
-			ThemeManager.ApplyTheme(Model, ThemeVariant.Light);
-			ThemeManager.ApplyTheme(Model, ThemeVariant.Dark);
-		}
+
+		var active = Application.Current?.ActualThemeVariant ?? ThemeVariant.Light;
+		ThemeManager.ApplyTheme(Model, active);
 	}
 
 	public void Refresh()

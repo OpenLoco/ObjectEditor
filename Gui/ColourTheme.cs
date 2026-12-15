@@ -1,6 +1,8 @@
 using Avalonia.Media;
+using Avalonia.Styling;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Gui;
 
@@ -114,9 +116,22 @@ public class ColourTheme
 		new() { Name = nameof(ImagePreviewOrigin), ResourceKey = "ImagePreviewOriginColor", DisplayName = "Image Preview Origin", Category = "Preview", IsColorResource = true, Get = t => t.ImagePreviewOrigin, Set = (t, v) => t.ImagePreviewOrigin = v },
 	];
 
-	public static ColourTheme CreateDefaultLight() => new()
+	public const string LocoLightName = "loco-light";
+	public const string LocoDarkName = "loco-dark";
+	public const string SolarizedLightName = "solarized-light";
+	public const string SolarizedDarkName = "solarized-dark";
+
+	public static IReadOnlyList<ColourTheme> CreateBuiltInThemes() =>
+	[
+		CreateLocoLight(),
+		CreateLocoDark(),
+		CreateSolarizedLight(),
+		CreateSolarizedDark(),
+	];
+
+	public static ColourTheme CreateLocoLight() => new()
 	{
-		Name = "Light",
+		Name = LocoLightName,
 		Background = "#FFF2F2F2",
 		Surface = "#FFFFFFFF",
 		SurfaceElevated = "#FFFFFFFF",
@@ -151,9 +166,9 @@ public class ColourTheme
 		ImagePreviewOrigin = "#FFFF0000",
 	};
 
-	public static ColourTheme CreateDefaultDark() => new()
+	public static ColourTheme CreateLocoDark() => new()
 	{
-		Name = "Dark",
+		Name = LocoDarkName,
 		Background = "#FF0F1115",
 		Surface = "#FF14171D",
 		SurfaceElevated = "#FF1E222B",
@@ -188,6 +203,84 @@ public class ColourTheme
 		ImagePreviewOrigin = "#FFF8A0AB",
 	};
 
+	// Solarized palette (Ethan Schoonover): base03 #002b36, base02 #073642, base01 #586e75,
+	// base00 #657b83, base0 #839496, base1 #93a1a1, base2 #eee8d5, base3 #fdf6e3,
+	// yellow #b58900, orange #cb4b16, red #dc322f, magenta #d33682, violet #6c71c4,
+	// blue #268bd2, cyan #2aa198, green #859900.
+	public static ColourTheme CreateSolarizedLight() => new()
+	{
+		Name = SolarizedLightName,
+		Background = "#FFFDF6E3",
+		Surface = "#FFEEE8D5",
+		SurfaceElevated = "#FFFDF6E3",
+		SurfaceSunken = "#FFE4DDC8",
+		Overlay = "#66002B36",
+		Foreground = "#FF657B83",
+		TextMuted = "#FF586E75",
+		TextSubtle = "#FF93A1A1",
+		IconMuted = "#FF586E75",
+		Border = "#FFD3CBB8",
+		BorderSubtle = "#FFE4DDC8",
+		BorderStrong = "#FF93A1A1",
+		Ring = "#FF268BD2",
+		Primary = "#FF268BD2",
+		PrimaryForeground = "#FFFDF6E3",
+		PrimarySubtle = "#FFDCE8F0",
+		Secondary = "#FFEEE8D5",
+		SecondaryForeground = "#FF586E75",
+		Accent = "#FF2AA198",
+		AccentForeground = "#FFFDF6E3",
+		Success = "#FF859900",
+		SuccessForeground = "#FFFDF6E3",
+		Warning = "#FFB58900",
+		WarningForeground = "#FFFDF6E3",
+		Danger = "#FFDC322F",
+		DangerForeground = "#FFFDF6E3",
+		Info = "#FF268BD2",
+		InfoForeground = "#FFFDF6E3",
+		PreviewBackground = "#FFEEE8D5",
+		ImagePreviewBackground = "#FFEEE8D5",
+		ImagePreviewBorder = "#FFB58900",
+		ImagePreviewOrigin = "#FFDC322F",
+	};
+
+	public static ColourTheme CreateSolarizedDark() => new()
+	{
+		Name = SolarizedDarkName,
+		Background = "#FF002B36",
+		Surface = "#FF073642",
+		SurfaceElevated = "#FF0A4452",
+		SurfaceSunken = "#FF001F27",
+		Overlay = "#CC001016",
+		Foreground = "#FF839496",
+		TextMuted = "#FF93A1A1",
+		TextSubtle = "#FF586E75",
+		IconMuted = "#FF93A1A1",
+		Border = "#FF0F4B5A",
+		BorderSubtle = "#FF0A3A46",
+		BorderStrong = "#FF586E75",
+		Ring = "#FF268BD2",
+		Primary = "#FF268BD2",
+		PrimaryForeground = "#FF002B36",
+		PrimarySubtle = "#FF0B3F52",
+		Secondary = "#FF073642",
+		SecondaryForeground = "#FF93A1A1",
+		Accent = "#FF2AA198",
+		AccentForeground = "#FF002B36",
+		Success = "#FF859900",
+		SuccessForeground = "#FF002B36",
+		Warning = "#FFB58900",
+		WarningForeground = "#FF002B36",
+		Danger = "#FFDC322F",
+		DangerForeground = "#FF002B36",
+		Info = "#FF268BD2",
+		InfoForeground = "#FF002B36",
+		PreviewBackground = "#FF073642",
+		ImagePreviewBackground = "#FF073642",
+		ImagePreviewBorder = "#FFB58900",
+		ImagePreviewOrigin = "#FFDC322F",
+	};
+
 	public ColourTheme Clone()
 	{
 		var clone = new ColourTheme();
@@ -219,19 +312,60 @@ public class ColourTheme
 
 public class ColourThemeSettings
 {
-	public ColourTheme Light { get; set; } = ColourTheme.CreateDefaultLight();
-	public ColourTheme Dark { get; set; } = ColourTheme.CreateDefaultDark();
+	/// <summary>The built-in themes. Editable, but always present and never removable.</summary>
+	public List<ColourTheme> BuiltInThemes { get; set; } = [.. ColourTheme.CreateBuiltInThemes()];
+
+	/// <summary>User-created or imported themes.</summary>
 	public List<ColourTheme> CustomThemes { get; set; } = [];
-	public string? ActiveThemeName { get; set; }
+
+	/// <summary>Name of the theme used when the app is in light mode.</summary>
+	public string LightThemeName { get; set; } = ColourTheme.LocoLightName;
+
+	/// <summary>Name of the theme used when the app is in dark mode.</summary>
+	public string DarkThemeName { get; set; } = ColourTheme.LocoDarkName;
+
+	public IEnumerable<ColourTheme> AllThemes => BuiltInThemes.Concat(CustomThemes);
+
+	public ColourTheme? FindTheme(string? name)
+		=> string.IsNullOrWhiteSpace(name)
+			? null
+			: AllThemes.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+
+	public ColourTheme ResolveLightTheme() => FindTheme(LightThemeName) ?? FindTheme(ColourTheme.LocoLightName)!;
+
+	public ColourTheme ResolveDarkTheme() => FindTheme(DarkThemeName) ?? FindTheme(ColourTheme.LocoDarkName)!;
+
+	public ColourTheme ResolveThemeFor(ThemeVariant variant)
+		=> variant == ThemeVariant.Dark ? ResolveDarkTheme() : ResolveLightTheme();
 
 	public void Normalize()
 	{
-		Light ??= ColourTheme.CreateDefaultLight();
-		Dark ??= ColourTheme.CreateDefaultDark();
+		BuiltInThemes ??= [];
 		CustomThemes ??= [];
 
-		Light.Normalize(ColourTheme.CreateDefaultLight());
-		Dark.Normalize(ColourTheme.CreateDefaultDark());
+		// Built-ins are keyed by name so a saved settings file always has the full set, even if
+		// new built-ins were added since it was written.
+		var defaults = ColourTheme.CreateBuiltInThemes();
+		foreach (var defaultTheme in defaults)
+		{
+			var existing = BuiltInThemes.FirstOrDefault(t => string.Equals(t.Name, defaultTheme.Name, StringComparison.OrdinalIgnoreCase));
+			if (existing == null)
+			{
+				BuiltInThemes.Add(defaultTheme);
+				continue;
+			}
+
+			existing.Name = defaultTheme.Name;
+			existing.Normalize(defaultTheme);
+		}
+
+		for (var i = BuiltInThemes.Count - 1; i >= 0; i--)
+		{
+			if (BuiltInThemes[i] is null || !defaults.Any(d => string.Equals(d.Name, BuiltInThemes[i].Name, StringComparison.OrdinalIgnoreCase)))
+			{
+				BuiltInThemes.RemoveAt(i);
+			}
+		}
 
 		for (var i = CustomThemes.Count - 1; i >= 0; i--)
 		{
@@ -241,7 +375,17 @@ public class ColourThemeSettings
 				continue;
 			}
 
-			CustomThemes[i].Normalize(ColourTheme.CreateDefaultLight());
+			CustomThemes[i].Normalize(ColourTheme.CreateLocoLight());
+		}
+
+		if (FindTheme(LightThemeName) == null)
+		{
+			LightThemeName = ColourTheme.LocoLightName;
+		}
+
+		if (FindTheme(DarkThemeName) == null)
+		{
+			DarkThemeName = ColourTheme.LocoDarkName;
 		}
 	}
 }

@@ -60,12 +60,13 @@ public class ThemeCoverageTests
 		Dispatcher.UIThread.RunJobs();
 
 		// Set every token to the marker colour and re-apply.
+		var lightTheme = settings.ResolveLightTheme();
 		foreach (var prop in ColourTheme.Properties)
 		{
-			prop.Set(settings.Light, "#FF123456");
+			prop.Set(lightTheme, "#FF123456");
 		}
 
-		ThemeManager.ApplyTheme(settings.Light, ThemeVariant.Light);
+		ThemeManager.ApplyTheme(lightTheme, ThemeVariant.Light);
 		Dispatcher.UIThread.RunJobs();
 
 		var failures = new List<string>();

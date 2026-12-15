@@ -42,6 +42,8 @@
 				<Button Content="Export..." Command="{Binding ExportThemeCommand}" ToolTip.Tip="Export the selected colour theme to a JSON file"/>
 				<Button Content="Delete" Command="{Binding DeleteCustomThemeCommand}" IsVisible="{Binding SelectedTheme.IsCustom}" ToolTip.Tip="Delete the selected custom theme"/>
 				<Button Content="Reset" Command="{Binding ResetThemeCommand}" ToolTip.Tip="Reset the selected theme to its default colours"/>
+				<TextBlock Text="Built-in" IsVisible="{Binding SelectedTheme.IsBuiltIn}" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"/>
+				<TextBlock Text="Custom" IsVisible="{Binding SelectedTheme.IsCustom}" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"/>
 			</StackPanel>
 			<StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedTheme.IsCustom}">
 				<TextBlock Text="Name:" VerticalAlignment="Center"/>

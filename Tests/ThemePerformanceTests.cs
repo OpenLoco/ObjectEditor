@@ -33,8 +33,8 @@ public class ThemePerformanceTests
 		app.ResourcesChanged += (_, _) => changes++;
 
 		// Simulate a live colour edit (what the ColorPicker does on every drag tick).
-		settings.Light.Surface = "#FF123456";
-		ThemeManager.ApplyTheme(settings.Light, ThemeVariant.Light);
+		settings.ResolveLightTheme().Surface = "#FF123456";
+		ThemeManager.ApplyTheme(settings.ResolveLightTheme(), ThemeVariant.Light);
 		Dispatcher.UIThread.RunJobs();
 
 		TestContext.WriteLine($"ResourcesChanged raised: {changes}");

@@ -31,8 +31,16 @@ public class ColourThemeEditorViewTests
 		window.UpdateLayout();
 		Dispatcher.UIThread.RunJobs();
 
-		Assert.That(vm.Themes.Select(t => t.Name), Is.EqualTo(new[] { "Light", "Dark" }));
-		Assert.That(vm.SelectedTheme?.Name, Is.EqualTo("Light"));
+		Assert.That(vm.Themes.Select(t => t.Name), Is.EqualTo(new[]
+		{
+			ColourTheme.LocoLightName,
+			ColourTheme.LocoDarkName,
+			ColourTheme.SolarizedLightName,
+			ColourTheme.SolarizedDarkName,
+		}));
+		Assert.That(vm.SelectedTheme?.Name, Is.EqualTo(ColourTheme.LocoLightName));
+		Assert.That(vm.LightModeTheme?.Name, Is.EqualTo(ColourTheme.LocoLightName));
+		Assert.That(vm.DarkModeTheme?.Name, Is.EqualTo(ColourTheme.LocoDarkName));
 		Assert.That(vm.SelectedTheme!.Categories.Count, Is.GreaterThan(0));
 
 		window.Close();

@@ -258,6 +258,14 @@ public static class FluentThemeBridge
 			return baseToken;
 		}
 
+		// ToggleSwitch's "On"/"Off" suffixes are the switch state, not a pointer state. Without this
+		// guard the generic state handling below maps e.g. ToggleSwitchKnobFillOnPointerOver to
+		// SurfaceElevated, which makes the knob vanish against the switch track on hover.
+		if (stem.EndsWith("On", StringComparison.Ordinal) || stem.EndsWith("Off", StringComparison.Ordinal))
+		{
+			return baseToken;
+		}
+
 		return ApplyState(baseToken, KindOf(stem), state);
 	}
 

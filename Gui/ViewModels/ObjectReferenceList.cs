@@ -49,7 +49,7 @@ public sealed class ObjectReferenceList<TViewModel> : BindingList<TViewModel>
 		synchronizing = true;
 		try
 		{
-			syncToModel([.. this.Select(x => x.Model)]);
+			syncToModel([.. this.Where(x => x is not null).Select(x => x.Model)]);
 		}
 		finally
 		{

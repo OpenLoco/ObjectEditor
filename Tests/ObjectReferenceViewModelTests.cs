@@ -117,6 +117,16 @@ public class ObjectReferenceViewModelTests
 	}
 
 	[Test]
+	public void ObjectReferenceList_ClearingAnEntryThroughThePropertyGridDropsItFromTheObjectModel()
+	{
+		var model = new BuildingObject { ProducedCargoType = [MakeHeader("COAL", ObjectType.Cargo)] };
+		var viewModel = new BuildingViewModel(model);
+
+		Assert.DoesNotThrow(() => viewModel.ProducedCargoType[0] = null!);
+		Assert.That(model.ProducedCargoType, Is.Empty);
+	}
+
+	[Test]
 	public void ObjectReferenceList_WrapsExistingHeadersWithoutCopying()
 	{
 		var header = MakeHeader("COAL", ObjectType.Cargo);

@@ -43,7 +43,7 @@
 				<StackPanel IsVisible="{Binding IsDetailsStep}" Spacing="8">
 					<TextBlock Text="Object name (up to 8 characters):"/>
 					<TextBox MaxLength="8" PlaceholderText="MYOBJ" Text="{Binding ObjectName}"/>
-					<TextBlock Foreground="Red" IsVisible="{Binding HasNameError}" Text="{Binding NameError}" TextWrapping="Wrap"/>
+					<TextBlock Foreground="{DynamicResource DangerBrush}" IsVisible="{Binding HasNameError}" Text="{Binding NameError}" TextWrapping="Wrap"/>
 
 					<TextBlock Margin="0,8,0,0" Text="Display name (optional, friendly name shown in the editor):"/>
 					<TextBox PlaceholderText="{Binding ObjectName}" Text="{Binding DisplayName}"/>

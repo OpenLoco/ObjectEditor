@@ -1,0 +1,100 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+	<!--
+		Semantic colour tokens for the ObjectEditor GUI.
+		Every colour used by app AXAML must come from one of these keys.
+		ThemeManager overwrites these values at runtime from the user's ColourTheme settings.
+	-->
+	<ResourceDictionary.ThemeDictionaries>
+		<ResourceDictionary x:Key="Light">
+			<!-- Surfaces & containers -->
+			<SolidColorBrush x:Key="BackgroundBrush" Color="#FFF2F2F2" />
+			<SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#FFF2F2F2" />
+			<SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
+
+			<!-- Typography & icons -->
+			<SolidColorBrush x:Key="ForegroundBrush" Color="#FF000000" />
+			<SolidColorBrush x:Key="TextMutedBrush" Color="#99000000" />
+			<SolidColorBrush x:Key="TextSubtleBrush" Color="#66000000" />
+			<SolidColorBrush x:Key="IconMutedBrush" Color="#99000000" />
+
+			<!-- Borders & dividers -->
+			<SolidColorBrush x:Key="BorderBrush" Color="#33000000" />
+			<SolidColorBrush x:Key="BorderSubtleBrush" Color="#19000000" />
+			<SolidColorBrush x:Key="BorderStrongBrush" Color="#66000000" />
+			<SolidColorBrush x:Key="RingBrush" Color="#FF0078D4" />
+
+			<!-- Brand & interactive accents -->
+			<SolidColorBrush x:Key="PrimaryBrush" Color="#FF0078D4" />
+			<SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="PrimarySubtleBrush" Color="#1A0078D4" />
+			<SolidColorBrush x:Key="SecondaryBrush" Color="#FFE6E6E6" />
+			<SolidColorBrush x:Key="SecondaryForegroundBrush" Color="#FF000000" />
+			<SolidColorBrush x:Key="AccentBrush" Color="#FF19AE91" />
+			<SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFFFF" />
+
+			<!-- Semantic status -->
+			<SolidColorBrush x:Key="SuccessBrush" Color="#FF228B22" />
+			<SolidColorBrush x:Key="SuccessForegroundBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="WarningBrush" Color="#FFEEE8AA" />
+			<SolidColorBrush x:Key="WarningForegroundBrush" Color="#FF000000" />
+			<SolidColorBrush x:Key="DangerBrush" Color="#FFDC143C" />
+			<SolidColorBrush x:Key="DangerForegroundBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="InfoBrush" Color="#FF4169E1" />
+			<SolidColorBrush x:Key="InfoForegroundBrush" Color="#FFFFFFFF" />
+
+			<!-- Preview -->
+			<SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#FFB0C4DE" />
+			<Color x:Key="ImagePreviewBackgroundColor">#FF4682B4</Color>
+			<Color x:Key="ImagePreviewBorderColor">#FFFFD700</Color>
+			<Color x:Key="ImagePreviewOriginColor">#FFFF0000</Color>
+		</ResourceDictionary>
+		<ResourceDictionary x:Key="Dark">
+			<!-- Surfaces & containers -->
+			<SolidColorBrush x:Key="BackgroundBrush" Color="#FF0F1115" />
+			<SolidColorBrush x:Key="SurfaceBrush" Color="#FF14171D" />
+			<SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FF1E222B" />
+			<SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#FF0B0D11" />
+			<SolidColorBrush x:Key="OverlayBrush" Color="#CC000000" />
+
+			<!-- Typography & icons -->
+			<SolidColorBrush x:Key="ForegroundBrush" Color="#FFE6EDF3" />
+			<SolidColorBrush x:Key="TextMutedBrush" Color="#FF93A2B7" />
+			<SolidColorBrush x:Key="TextSubtleBrush" Color="#FF6B7A8F" />
+			<SolidColorBrush x:Key="IconMutedBrush" Color="#FF93A2B7" />
+
+			<!-- Borders & dividers -->
+			<SolidColorBrush x:Key="BorderBrush" Color="#FF2A2F3D" />
+			<SolidColorBrush x:Key="BorderSubtleBrush" Color="#FF1C2029" />
+			<SolidColorBrush x:Key="BorderStrongBrush" Color="#FF3A4152" />
+			<SolidColorBrush x:Key="RingBrush" Color="#FF22D3EE" />
+
+			<!-- Brand & interactive accents -->
+			<SolidColorBrush x:Key="PrimaryBrush" Color="#FF06B6D4" />
+			<SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#FF0B0D11" />
+			<SolidColorBrush x:Key="PrimarySubtleBrush" Color="#FF14303B" />
+			<SolidColorBrush x:Key="SecondaryBrush" Color="#FF1C2028" />
+			<SolidColorBrush x:Key="SecondaryForegroundBrush" Color="#FFE6EDF3" />
+			<SolidColorBrush x:Key="AccentBrush" Color="#FF22D3EE" />
+			<SolidColorBrush x:Key="AccentForegroundBrush" Color="#FF0B0D11" />
+
+			<!-- Semantic status -->
+			<SolidColorBrush x:Key="SuccessBrush" Color="#FF1E8E5A" />
+			<SolidColorBrush x:Key="SuccessForegroundBrush" Color="#FF6DE2A8" />
+			<SolidColorBrush x:Key="WarningBrush" Color="#FF3A2E12" />
+			<SolidColorBrush x:Key="WarningForegroundBrush" Color="#FFFBBF24" />
+			<SolidColorBrush x:Key="DangerBrush" Color="#FF3A1A22" />
+			<SolidColorBrush x:Key="DangerForegroundBrush" Color="#FFF8A0AB" />
+			<SolidColorBrush x:Key="InfoBrush" Color="#FF14303B" />
+			<SolidColorBrush x:Key="InfoForegroundBrush" Color="#FF61E5EF" />
+
+			<!-- Preview -->
+			<SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#FF1E222B" />
+			<Color x:Key="ImagePreviewBackgroundColor">#FF1E222B</Color>
+			<Color x:Key="ImagePreviewBorderColor">#FF22D3EE</Color>
+			<Color x:Key="ImagePreviewOriginColor">#FFF8A0AB</Color>
+		</ResourceDictionary>
+	</ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

@@ -18,7 +18,7 @@
 		<DataTemplate DataType="bvm:BuildingVariationViewModel">
 			<StackPanel>
 				<TextBlock Text="{Binding VariationName}"/>
-				<ItemsControl ItemsSource="{Binding Directions}" Background="DarkGray">
+				<ItemsControl ItemsSource="{Binding Directions}" Background="{DynamicResource SurfaceBrush}">
 					<ItemsControl.ItemsPanel>
 						<ItemsPanelTemplate>
 							<WrapPanel/>
@@ -31,12 +31,12 @@
 		<DataTemplate DataType="bvm:BuildingStackViewModel">
 			<StackPanel>
 				<TextBlock Text="{Binding Direction}"/>
-				<paz:ZoomBorder Stretch="None" ZoomSpeed="2.0" MinZoomX="0.5" MaxZoomX="64" MinZoomY="0.5" MaxZoomY="64" ClipToBounds="True" Focusable="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" PanButton="Left" Background="SteelBlue">
+				<paz:ZoomBorder Stretch="None" ZoomSpeed="2.0" MinZoomX="0.5" MaxZoomX="64" MinZoomY="0.5" MaxZoomY="64" ClipToBounds="True" Focusable="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" PanButton="Left" Background="{DynamicResource PreviewBackgroundBrush}">
 					<StackPanel>
-						<ItemsControl ItemsSource="{Binding Layers}" Background="Green">
+						<ItemsControl ItemsSource="{Binding Layers}" Background="{DynamicResource SurfaceBrush}">
 							<ItemsControl.ItemsPanel>
 								<ItemsPanelTemplate>
-									<Canvas Background="SteelBlue" MinWidth="{Binding DataContext.MaxWidth, ElementName=Root}" MinHeight="{Binding DataContext.MaxHeight, ElementName=Root}" />
+									<Canvas Background="{DynamicResource PreviewBackgroundBrush}" MinWidth="{Binding DataContext.MaxWidth, ElementName=Root}" MinHeight="{Binding DataContext.MaxHeight, ElementName=Root}" />
 								</ItemsPanelTemplate>
 							</ItemsControl.ItemsPanel>
 							<ItemsControl.ItemTemplate>
@@ -65,7 +65,7 @@
 			<Slider Margin="4" DockPanel.Dock="Right" Value="{Binding VerticalLayerSpacing, Mode=TwoWay}" TickPlacement="Outside" Minimum="0" Maximum="100" TickFrequency="10"/>
 		</DockPanel>
 		<ScrollViewer DockPanel.Dock="Top">
-			<ItemsControl ItemsSource="{Binding BuildingVariationViewModels}" Background="Gray" Margin="8">
+			<ItemsControl ItemsSource="{Binding BuildingVariationViewModels}" Background="{DynamicResource SurfaceBrush}" Margin="8">
 				<ItemsControl.ItemsPanel>
 					<ItemsPanelTemplate>
 						<WrapPanel/>

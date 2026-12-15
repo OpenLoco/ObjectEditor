@@ -76,7 +76,7 @@ x:DataType="vmg:ImageTableViewModel">
 								</DockPanel>
 								<Button.Flyout>
 									<Flyout>
-										<ColorView Name="ImageBackgroundColorView" Color="SteelBlue" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+										<ColorView Name="ImageBackgroundColorView" Color="{DynamicResource ImagePreviewBackgroundColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
 											<ColorView.Palette>
 												<avc:FluentColorPalette />
 											</ColorView.Palette>
@@ -283,7 +283,7 @@ x:DataType="vmg:ImageTableViewModel">
 							</DockPanel>
 							<Button.Flyout >
 								<Flyout>
-									<ColorView Name="ImageColorViewPreviewBackground" Color="SteelBlue" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+									<ColorView Name="ImageColorViewPreviewBackground" Color="{DynamicResource ImagePreviewBackgroundColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
 										<ColorView.Palette>
 											<avc:FluentColorPalette />
 										</ColorView.Palette>
@@ -298,7 +298,7 @@ x:DataType="vmg:ImageTableViewModel">
 							</DockPanel>
 							<Button.Flyout >
 								<Flyout>
-									<ColorView Name="ImageColorViewBorder" Color="Gold" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+									<ColorView Name="ImageColorViewBorder" Color="{DynamicResource ImagePreviewBorderColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
 										<ColorView.Palette>
 											<avc:FluentColorPalette />
 										</ColorView.Palette>
@@ -313,7 +313,7 @@ x:DataType="vmg:ImageTableViewModel">
 							</DockPanel>
 							<Button.Flyout >
 								<Flyout>
-									<ColorView Name="ImageColorViewOriginPoint" Color="Red" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+									<ColorView Name="ImageColorViewOriginPoint" Color="{DynamicResource ImagePreviewOriginColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
 										<ColorView.Palette>
 											<avc:FluentColorPalette />
 										</ColorView.Palette>
@@ -322,9 +322,9 @@ x:DataType="vmg:ImageTableViewModel">
 							</Button.Flyout>
 						</Button>
 					</UniformGrid>
-					<paz:ZoomBorder Name="ZoomBorder" MinHeight="256" Stretch="None" ZoomSpeed="2.0" MinZoomX="0.5" MaxZoomX="64" MinZoomY="0.5" MaxZoomY="64" ClipToBounds="True" Focusable="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" PanButton="Left" Background="Gray">
+					<paz:ZoomBorder Name="ZoomBorder" MinHeight="256" Stretch="None" ZoomSpeed="2.0" MinZoomX="0.5" MaxZoomX="64" MinZoomY="0.5" MaxZoomY="64" ClipToBounds="True" Focusable="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" PanButton="Left" Background="{DynamicResource PreviewBackgroundBrush}">
 						<!-- Image list -->
-						<Canvas HorizontalAlignment="Center" VerticalAlignment="Center" Background="Gray">
+						<Canvas HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PreviewBackgroundBrush}">
 							<!--Bounding box-->
 							<Rectangle Canvas.Left="{Binding SelectedImage.SelectedBitmapPreviewBorder.X}" Canvas.Top="{Binding SelectedImage.SelectedBitmapPreviewBorder.Y}"  StrokeThickness="1.0" Width="{Binding SelectedImage.SelectedBitmapPreviewBorder.Width}" Height="{Binding SelectedImage.SelectedBitmapPreviewBorder.Height}" Opacity="1.0" Fill="{Binding #ImageColorViewPreviewBackground.Color, ConverterParameter={x:Static Brushes.Transparent}, Converter={StaticResource ColorToBrushConverter}}" Stroke="{Binding #ImageColorViewBorder.Color, ConverterParameter={x:Static Brushes.Transparent}, Converter={StaticResource ColorToBrushConverter}}" />
 							<!--Image-->

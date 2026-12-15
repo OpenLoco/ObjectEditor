@@ -1,4 +1,5 @@
 using Definitions.ObjectModels.Graphics.Dithering;
+using Microsoft.Extensions.Logging;
 using PropertyModels.ComponentModel.DataAnnotations;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -9,20 +10,26 @@ public class EditorSettingsWindowViewModel : ViewModelBase
 {
 	EditorSettings Model { get; } = new();
 
+	[Browsable(false)]
+	public ColourThemeEditorViewModel ColourThemeEditor { get; }
+
 	public EditorSettingsWindowViewModel()
 	{
 		ObjDataDirectories = [];
+		ColourThemeEditor = new ColourThemeEditorViewModel(Model.ColourThemes);
 	}
 
-	public EditorSettingsWindowViewModel(EditorSettings settings)
+	public EditorSettingsWindowViewModel(EditorSettings settings, ILogger? logger = null)
 	{
 		Model = settings;
 		ObjDataDirectories = [with(settings.ObjDataDirectories)];
+		ColourThemeEditor = new ColourThemeEditorViewModel(settings.ColourThemes, logger);
 	}
 
 	public void Commit()
 	{
 		Model.ObjDataDirectories = [.. ObjDataDirectories];
+		ColourThemeEditor.Commit();
 	}
 
 	[Category("Misc"), DisplayName("Default Dithering Method"), Description("When set to a value other than None, the dithering popup is skipped and this algorithm is always used when importing palette-indexed images. Set to 'None' to always see the popup.")]

@@ -40,7 +40,7 @@ x:DataType="vm:FolderTreeViewModel">
 				</TabItem.Header>
 			</TabItem>
 		</TabStrip>
-		<Grid Background="{DynamicResource ExpanderHeaderBackground}">
+		<Grid Background="{DynamicResource SurfaceBrush}">
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto"/>
 				<RowDefinition Height="Auto"/>
@@ -77,10 +77,10 @@ x:DataType="vm:FolderTreeViewModel">
 					<ItemsControl ItemsSource="{Binding Filters}">
 						<ItemsControl.Styles>
 							<Style Selector="ItemsPresenter > ContentPresenter, ItemsControl > ContentPresenter:nth-child(odd)">
-								<Setter Property="Background" Value="#60C0C0C0" />
+								<Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
 							</Style>
 							<Style Selector="ItemsPresenter > ContentPresenter, ItemsControl > ContentPresenter:nth-child(even)">
-								<Setter Property="Background" Value="#60606060" />
+								<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
 							</Style>
 						</ItemsControl.Styles>
 						<ItemsControl.ItemTemplate>
@@ -98,7 +98,7 @@ x:DataType="vm:FolderTreeViewModel">
 												</ComboBox.ItemContainerTheme>
 												<ComboBox.ItemTemplate>
 													<DataTemplate>
-														<Panel Margin="0" Background="{Binding BackgroundColour}">
+														<Panel Margin="0" Background="{DynamicResource SurfaceSunkenBrush}">
 															<StackPanel Orientation="Horizontal" Margin="4" >
 																<materialIcons:MaterialIcon Kind="{Binding IconName, Converter={StaticResource EnumToMaterialIconConverter}}" Width="24" Height="24" Margin="2"/>
 																<TextBlock VerticalAlignment="Center" Text="{Binding DisplayName}" />
@@ -145,8 +145,7 @@ x:DataType="vm:FolderTreeViewModel">
 							<Setter Property="Height" Value="32"/>
 						</Style>
 						<Style Selector="TreeDataGrid TreeDataGridRow:nth-child(even)">
-							<Setter Property="Background" Value="#30808080"/>
-							<!-- ARGB in hex -->
+							<Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}"/>
 						</Style>
 					</TreeDataGrid.Styles>
 					<TreeDataGrid.Resources>

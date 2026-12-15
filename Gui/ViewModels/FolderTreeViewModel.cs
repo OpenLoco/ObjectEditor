@@ -349,7 +349,6 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 		};
 
 		// todo: add in object-specific searches
-		var objBrush = new SolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80));
 		foreach (var obj in Enum.GetValues<ObjectType>().OrderBy(x => x.ToString()))
 		{
 			var typeOfObj = ObjectTypeMapping.ObjectTypeToStructType(obj);
@@ -358,7 +357,6 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 				Type = typeOfObj,
 				DisplayName = typeOfObj.Name.Replace("Object", string.Empty),
 				IconName = typeOfObj.Name.Replace("Object", string.Empty),
-				BackgroundColour = objBrush
 			});
 		}
 

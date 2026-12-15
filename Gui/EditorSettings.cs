@@ -39,6 +39,8 @@ public class EditorSettings
 	public string ServerAddressHttp { get; set; } = "http://openloco.leftofzen.dev/";
 	public string ServerAddressHttps { get; set; } = "https://openloco.leftofzen.dev/";
 
+	public ColourThemeSettings ColourThemes { get; set; } = new();
+
 	//public string ServerEmail { get; set; }
 	//public string ServerPassword { get; set; }
 
@@ -78,6 +80,8 @@ public class EditorSettings
 			var settings = JsonSerializer.Deserialize<EditorSettings>(text, options: JsonFile.DefaultSerializerOptions);
 			if (settings != null)
 			{
+				settings.ColourThemes ??= new();
+				settings.ColourThemes.Normalize();
 				return settings;
 			}
 

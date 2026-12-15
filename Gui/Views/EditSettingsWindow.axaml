@@ -4,6 +4,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:vm="using:Gui.ViewModels"
+	xmlns:vi="using:Gui.Views"
 	xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
 	mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
 	x:Class="Gui.Views.EditSettingsWindow"
@@ -19,8 +20,15 @@
 		<vm:EditorSettingsWindowViewModel/>
 	</Design.DataContext>
 
-	<ScrollViewer>
-		<pgc:PropertyGrid DataContext="{Binding}" IsQuickFilterVisible ="True" IsHeaderVisible ="true" IsCategoryVisible="False"></pgc:PropertyGrid>
-	</ScrollViewer>
+	<TabControl>
+		<TabItem Header="General">
+			<ScrollViewer>
+				<pgc:PropertyGrid DataContext="{Binding}" IsQuickFilterVisible ="True" IsHeaderVisible ="true" IsCategoryVisible="False"></pgc:PropertyGrid>
+			</ScrollViewer>
+		</TabItem>
+		<TabItem Header="Colour Themes">
+			<vi:ColourThemeEditorView DataContext="{Binding ColourThemeEditor}"/>
+		</TabItem>
+	</TabControl>
 
 </Window>

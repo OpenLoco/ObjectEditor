@@ -1,0 +1,81 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+	x:Class="Gui.Views.ColourThemeEditorView"
+	x:DataType="vm:ColourThemeEditorViewModel">
+
+	<DockPanel Margin="8">
+		<StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,8">
+			<StackPanel Orientation="Horizontal" Spacing="8">
+				<TextBlock Text="Light mode theme:" VerticalAlignment="Center"/>
+				<ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding LightModeTheme}" MinWidth="180">
+					<ComboBox.ItemTemplate>
+						<DataTemplate x:DataType="vm:ColourThemeViewModel">
+							<TextBlock Text="{Binding Name}"/>
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<TextBlock Text="Dark mode theme:" VerticalAlignment="Center" Margin="16,0,0,0"/>
+				<ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding DarkModeTheme}" MinWidth="180">
+					<ComboBox.ItemTemplate>
+						<DataTemplate x:DataType="vm:ColourThemeViewModel">
+							<TextBlock Text="{Binding Name}"/>
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+			</StackPanel>
+			<StackPanel Orientation="Horizontal" Spacing="8">
+				<TextBlock Text="Edit theme:" VerticalAlignment="Center"/>
+				<ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" MinWidth="220">
+					<ComboBox.ItemTemplate>
+						<DataTemplate x:DataType="vm:ColourThemeViewModel">
+							<TextBlock Text="{Binding Name}"/>
+						</DataTemplate>
+					</ComboBox.ItemTemplate>
+				</ComboBox>
+				<Button Content="New" Command="{Binding NewCustomThemeCommand}" ToolTip.Tip="Create a new custom theme based on the selected theme"/>
+				<Button Content="Import..." Command="{Binding ImportThemeCommand}" ToolTip.Tip="Import a colour theme from a JSON file"/>
+				<Button Content="Export..." Command="{Binding ExportThemeCommand}" ToolTip.Tip="Export the selected colour theme to a JSON file"/>
+				<Button Content="Delete" Command="{Binding DeleteCustomThemeCommand}" IsVisible="{Binding SelectedTheme.IsCustom}" ToolTip.Tip="Delete the selected custom theme"/>
+				<Button Content="Reset" Command="{Binding ResetThemeCommand}" ToolTip.Tip="Reset the selected theme to its default colours"/>
+			</StackPanel>
+			<StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedTheme.IsCustom}">
+				<TextBlock Text="Name:" VerticalAlignment="Center"/>
+				<TextBox Text="{Binding SelectedTheme.Name, Mode=TwoWay}" Width="220"/>
+			</StackPanel>
+			<TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+		</StackPanel>
+		<ScrollViewer>
+			<ItemsControl ItemsSource="{Binding SelectedTheme.Categories}">
+				<ItemsControl.ItemTemplate>
+					<DataTemplate x:DataType="vm:ColourCategoryViewModel">
+						<StackPanel Margin="0,0,0,12">
+							<TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Margin="4,0,0,4"/>
+							<ItemsControl ItemsSource="{Binding Entries}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<WrapPanel/>
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<ItemsControl.ItemTemplate>
+									<DataTemplate x:DataType="vm:ColourEntryViewModel">
+										<Border Margin="4" Padding="8" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="4" Width="260">
+											<StackPanel Spacing="4">
+												<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold"/>
+												<ColorPicker Color="{Binding Color, Mode=TwoWay}" IsAlphaEnabled="True" IsAlphaVisible="True" HorizontalAlignment="Stretch"/>
+											</StackPanel>
+										</Border>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</StackPanel>
+					</DataTemplate>
+				</ItemsControl.ItemTemplate>
+			</ItemsControl>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

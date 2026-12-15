@@ -24,7 +24,7 @@
 		</Button>
 		<ScrollViewer>
 			<Grid ColumnDefinitions="*,*,*,*">
-				<Border Grid.Column="0" Margin="4" Padding="8" BorderBrush="{DynamicResource ButtonBackground}" BorderThickness="1" CornerRadius="4">
+				<Border Grid.Column="0" Margin="4" Padding="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
 					<StackPanel>
 						<TextBlock Text="No Flags" FontWeight="Bold" Margin="0,0,0,4" />
 						<TextBlock Text="(no requirements)" FontStyle="Italic" FontSize="12" Margin="0,0,0,4" />
@@ -32,7 +32,7 @@
 						<ItemsControl ItemsSource="{Binding NoneFlagNames}" />
 					</StackPanel>
 				</Border>
-				<Border Grid.Column="1" Margin="4" Padding="8" BorderBrush="{DynamicResource ButtonBackground}" BorderThickness="1" CornerRadius="4">
+				<Border Grid.Column="1" Margin="4" Padding="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
 					<StackPanel>
 						<TextBlock Text="Small Water" FontWeight="Bold" Margin="0,0,0,4" />
 						<TextBlock Text="(>= 15 nearby water tiles)" FontStyle="Italic" FontSize="12" Margin="0,0,0,4" />
@@ -40,7 +40,7 @@
 						<ItemsControl ItemsSource="{Binding SmallWaterNames}" />
 					</StackPanel>
 				</Border>
-				<Border Grid.Column="2" Margin="4" Padding="8" BorderBrush="{DynamicResource ButtonBackground}" BorderThickness="1" CornerRadius="4">
+				<Border Grid.Column="2" Margin="4" Padding="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
 					<StackPanel>
 						<TextBlock Text="Large Water" FontWeight="Bold" Margin="0,0,0,4" />
 						<TextBlock Text="(>= 65 nearby water tiles)" FontStyle="Italic" FontSize="12" Margin="0,0,0,4" />
@@ -48,7 +48,7 @@
 						<ItemsControl ItemsSource="{Binding LargeWaterNames}" />
 					</StackPanel>
 				</Border>
-				<Border Grid.Column="3" Margin="4" Padding="8" BorderBrush="{DynamicResource ButtonBackground}" BorderThickness="1" CornerRadius="4">
+				<Border Grid.Column="3" Margin="4" Padding="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
 					<StackPanel>
 						<TextBlock Text="Mountainous" FontWeight="Bold" Margin="0,0,0,4" />
 						<TextBlock Text="(>= 192 land tile height)" FontStyle="Italic" FontSize="12" Margin="0,0,0,4" />

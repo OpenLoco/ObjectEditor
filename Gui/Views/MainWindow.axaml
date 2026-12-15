@@ -54,7 +54,7 @@
 		</DataTemplate>
 		<DataTemplate DataType="vm:AudioViewModel">
 			<Border BorderThickness="1">
-				<StackPanel Background="{DynamicResource ScrollBarTrackFill}" Orientation="Vertical">
+				<StackPanel Background="{DynamicResource SurfaceBrush}" Orientation="Vertical">
 					<StackPanel Margin="4" Orientation="Horizontal">
 						<TextBlock Margin="4" VerticalAlignment="Center" Text="{Binding SoundName}"/>
 						<TextBlock Margin="4" VerticalAlignment="Center" Text="{Binding Duration}"/>
@@ -144,7 +144,7 @@
 		</DataTemplate>
 		<DataTemplate DataType="vmlt:TutorialViewModel">
 			<ScrollViewer>
-				<ItemsRepeater Background="{DynamicResource ExpanderContentBackground}" ItemsSource="{Binding TutorialInputs}">
+				<ItemsRepeater Background="{DynamicResource SurfaceBrush}" ItemsSource="{Binding TutorialInputs}">
 					<ItemsRepeater.ItemTemplate>
 						<DataTemplate>
 							<TextBlock Text="{Binding}"/>
@@ -189,7 +189,7 @@
 				</MenuItem>
 			</Menu>
 			<StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="32">
-				<Border BorderThickness="1" Margin="4" Background="{DynamicResource ButtonBackground}">
+				<Border BorderThickness="1" Margin="4" Background="{DynamicResource SurfaceBrush}">
 					<StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsUpdateAvailable}">
 						<TextBlock Margin="4" HorizontalAlignment="Stretch" VerticalAlignment="Center">
 							New version available!
@@ -231,7 +231,7 @@
 						<!-- TabControl.ItemTemplate templates the *header content* of each tab, not a TabItem
 						     container, so this returns the header (title + close button) directly. -->
 						<DataTemplate>
-							<StackPanel Background="{DynamicResource ButtonBackground}" Orientation="Horizontal" MaxHeight="32">
+							<StackPanel Background="{DynamicResource SurfaceBrush}" Orientation="Horizontal" MaxHeight="32">
 								<StackPanel.ContextMenu>
 									<ContextMenu>
 										<MenuItem Command="{Binding $parent[TabControl].((vm:TabViewPageViewModel)DataContext).CloseAllTabsCommand}" Header="Close All Tabs"/>

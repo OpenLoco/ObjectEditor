@@ -9,14 +9,14 @@
 	x:DataType="vm:StringTableViewModel">
 
 	<DockPanel DataContext="{Binding}" >
-		<ListBox ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}" DockPanel.Dock="Left" Background="{DynamicResource ScrollBarTrackFill}">
+		<ListBox ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}" DockPanel.Dock="Left" Background="{DynamicResource SurfaceBrush}">
 			<ListBox.ItemTemplate>
 				<DataTemplate>
 					<TextBlock Text="{Binding}" VerticalAlignment="Center"/>
 				</DataTemplate>
 			</ListBox.ItemTemplate>
 		</ListBox>
-		<ItemsRepeater ItemsSource="{Binding SelectedInnerDictionary}" Background="{DynamicResource ExpanderContentBackground}">
+		<ItemsRepeater ItemsSource="{Binding SelectedInnerDictionary}" Background="{DynamicResource SurfaceBrush}">
 			<ItemsRepeater.Layout>
 				<UniformGridLayout Orientation="Vertical"/>
 			</ItemsRepeater.Layout>

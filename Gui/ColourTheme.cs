@@ -1,0 +1,247 @@
+using Avalonia.Media;
+using System;
+using System.Collections.Generic;
+
+namespace Gui;
+
+public sealed class ColourThemeProperty
+{
+	public required string Name { get; init; }
+	public required string ResourceKey { get; init; }
+	public required string DisplayName { get; init; }
+	public required string Category { get; init; }
+	public required bool IsColorResource { get; init; }
+	public required Func<ColourTheme, string> Get { get; init; }
+	public required Action<ColourTheme, string> Set { get; init; }
+}
+
+/// <summary>
+/// A semantic colour theme. The token set is deliberately small: surfaces, typography, borders,
+/// brand/interactive accents and status pairs, plus a few app-specific preview colours.
+/// </summary>
+public class ColourTheme
+{
+	public string Name { get; set; } = "Custom";
+
+	// Surfaces & containers
+	public string Background { get; set; } = "#FFF2F2F2";
+	public string Surface { get; set; } = "#FFFFFFFF";
+	public string SurfaceElevated { get; set; } = "#FFFFFFFF";
+	public string SurfaceSunken { get; set; } = "#FFF2F2F2";
+	public string Overlay { get; set; } = "#66000000";
+
+	// Typography & icons
+	public string Foreground { get; set; } = "#FF000000";
+	public string TextMuted { get; set; } = "#99000000";
+	public string TextSubtle { get; set; } = "#66000000";
+	public string IconMuted { get; set; } = "#99000000";
+
+	// Borders & dividers
+	public string Border { get; set; } = "#33000000";
+	public string BorderSubtle { get; set; } = "#19000000";
+	public string BorderStrong { get; set; } = "#66000000";
+	public string Ring { get; set; } = "#FF0078D4";
+
+	// Brand & interactive accents
+	public string Primary { get; set; } = "#FF0078D4";
+	public string PrimaryForeground { get; set; } = "#FFFFFFFF";
+	public string PrimarySubtle { get; set; } = "#1A0078D4";
+	public string Secondary { get; set; } = "#FFE6E6E6";
+	public string SecondaryForeground { get; set; } = "#FF000000";
+	public string Accent { get; set; } = "#FF19AE91";
+	public string AccentForeground { get; set; } = "#FFFFFFFF";
+
+	// Semantic status
+	public string Success { get; set; } = "#FF228B22";
+	public string SuccessForeground { get; set; } = "#FFFFFFFF";
+	public string Warning { get; set; } = "#FFEEE8AA";
+	public string WarningForeground { get; set; } = "#FF000000";
+	public string Danger { get; set; } = "#FFDC143C";
+	public string DangerForeground { get; set; } = "#FFFFFFFF";
+	public string Info { get; set; } = "#FF4169E1";
+	public string InfoForeground { get; set; } = "#FFFFFFFF";
+
+	// App-specific preview colours
+	public string PreviewBackground { get; set; } = "#FFB0C4DE";
+	public string ImagePreviewBackground { get; set; } = "#FF4682B4";
+	public string ImagePreviewBorder { get; set; } = "#FFFFD700";
+	public string ImagePreviewOrigin { get; set; } = "#FFFF0000";
+
+	public static IReadOnlyList<ColourThemeProperty> Properties { get; } =
+	[
+		// Surfaces
+		new() { Name = nameof(Background), ResourceKey = "BackgroundBrush", DisplayName = "Background", Category = "Surfaces", IsColorResource = false, Get = t => t.Background, Set = (t, v) => t.Background = v },
+		new() { Name = nameof(Surface), ResourceKey = "SurfaceBrush", DisplayName = "Surface", Category = "Surfaces", IsColorResource = false, Get = t => t.Surface, Set = (t, v) => t.Surface = v },
+		new() { Name = nameof(SurfaceElevated), ResourceKey = "SurfaceElevatedBrush", DisplayName = "Surface (Elevated)", Category = "Surfaces", IsColorResource = false, Get = t => t.SurfaceElevated, Set = (t, v) => t.SurfaceElevated = v },
+		new() { Name = nameof(SurfaceSunken), ResourceKey = "SurfaceSunkenBrush", DisplayName = "Surface (Sunken)", Category = "Surfaces", IsColorResource = false, Get = t => t.SurfaceSunken, Set = (t, v) => t.SurfaceSunken = v },
+		new() { Name = nameof(Overlay), ResourceKey = "OverlayBrush", DisplayName = "Overlay", Category = "Surfaces", IsColorResource = false, Get = t => t.Overlay, Set = (t, v) => t.Overlay = v },
+
+		// Typography
+		new() { Name = nameof(Foreground), ResourceKey = "ForegroundBrush", DisplayName = "Foreground", Category = "Typography", IsColorResource = false, Get = t => t.Foreground, Set = (t, v) => t.Foreground = v },
+		new() { Name = nameof(TextMuted), ResourceKey = "TextMutedBrush", DisplayName = "Text (Muted)", Category = "Typography", IsColorResource = false, Get = t => t.TextMuted, Set = (t, v) => t.TextMuted = v },
+		new() { Name = nameof(TextSubtle), ResourceKey = "TextSubtleBrush", DisplayName = "Text (Subtle)", Category = "Typography", IsColorResource = false, Get = t => t.TextSubtle, Set = (t, v) => t.TextSubtle = v },
+		new() { Name = nameof(IconMuted), ResourceKey = "IconMutedBrush", DisplayName = "Icon (Muted)", Category = "Typography", IsColorResource = false, Get = t => t.IconMuted, Set = (t, v) => t.IconMuted = v },
+
+		// Borders
+		new() { Name = nameof(Border), ResourceKey = "BorderBrush", DisplayName = "Border", Category = "Borders", IsColorResource = false, Get = t => t.Border, Set = (t, v) => t.Border = v },
+		new() { Name = nameof(BorderSubtle), ResourceKey = "BorderSubtleBrush", DisplayName = "Border (Subtle)", Category = "Borders", IsColorResource = false, Get = t => t.BorderSubtle, Set = (t, v) => t.BorderSubtle = v },
+		new() { Name = nameof(BorderStrong), ResourceKey = "BorderStrongBrush", DisplayName = "Border (Strong)", Category = "Borders", IsColorResource = false, Get = t => t.BorderStrong, Set = (t, v) => t.BorderStrong = v },
+		new() { Name = nameof(Ring), ResourceKey = "RingBrush", DisplayName = "Focus Ring", Category = "Borders", IsColorResource = false, Get = t => t.Ring, Set = (t, v) => t.Ring = v },
+
+		// Brand & interactive
+		new() { Name = nameof(Primary), ResourceKey = "PrimaryBrush", DisplayName = "Primary", Category = "Brand", IsColorResource = false, Get = t => t.Primary, Set = (t, v) => t.Primary = v },
+		new() { Name = nameof(PrimaryForeground), ResourceKey = "PrimaryForegroundBrush", DisplayName = "Primary Foreground", Category = "Brand", IsColorResource = false, Get = t => t.PrimaryForeground, Set = (t, v) => t.PrimaryForeground = v },
+		new() { Name = nameof(PrimarySubtle), ResourceKey = "PrimarySubtleBrush", DisplayName = "Primary (Subtle)", Category = "Brand", IsColorResource = false, Get = t => t.PrimarySubtle, Set = (t, v) => t.PrimarySubtle = v },
+		new() { Name = nameof(Secondary), ResourceKey = "SecondaryBrush", DisplayName = "Secondary", Category = "Brand", IsColorResource = false, Get = t => t.Secondary, Set = (t, v) => t.Secondary = v },
+		new() { Name = nameof(SecondaryForeground), ResourceKey = "SecondaryForegroundBrush", DisplayName = "Secondary Foreground", Category = "Brand", IsColorResource = false, Get = t => t.SecondaryForeground, Set = (t, v) => t.SecondaryForeground = v },
+		new() { Name = nameof(Accent), ResourceKey = "AccentBrush", DisplayName = "Accent", Category = "Brand", IsColorResource = false, Get = t => t.Accent, Set = (t, v) => t.Accent = v },
+		new() { Name = nameof(AccentForeground), ResourceKey = "AccentForegroundBrush", DisplayName = "Accent Foreground", Category = "Brand", IsColorResource = false, Get = t => t.AccentForeground, Set = (t, v) => t.AccentForeground = v },
+
+		// Status
+		new() { Name = nameof(Success), ResourceKey = "SuccessBrush", DisplayName = "Success", Category = "Status", IsColorResource = false, Get = t => t.Success, Set = (t, v) => t.Success = v },
+		new() { Name = nameof(SuccessForeground), ResourceKey = "SuccessForegroundBrush", DisplayName = "Success Foreground", Category = "Status", IsColorResource = false, Get = t => t.SuccessForeground, Set = (t, v) => t.SuccessForeground = v },
+		new() { Name = nameof(Warning), ResourceKey = "WarningBrush", DisplayName = "Warning", Category = "Status", IsColorResource = false, Get = t => t.Warning, Set = (t, v) => t.Warning = v },
+		new() { Name = nameof(WarningForeground), ResourceKey = "WarningForegroundBrush", DisplayName = "Warning Foreground", Category = "Status", IsColorResource = false, Get = t => t.WarningForeground, Set = (t, v) => t.WarningForeground = v },
+		new() { Name = nameof(Danger), ResourceKey = "DangerBrush", DisplayName = "Danger", Category = "Status", IsColorResource = false, Get = t => t.Danger, Set = (t, v) => t.Danger = v },
+		new() { Name = nameof(DangerForeground), ResourceKey = "DangerForegroundBrush", DisplayName = "Danger Foreground", Category = "Status", IsColorResource = false, Get = t => t.DangerForeground, Set = (t, v) => t.DangerForeground = v },
+		new() { Name = nameof(Info), ResourceKey = "InfoBrush", DisplayName = "Info", Category = "Status", IsColorResource = false, Get = t => t.Info, Set = (t, v) => t.Info = v },
+		new() { Name = nameof(InfoForeground), ResourceKey = "InfoForegroundBrush", DisplayName = "Info Foreground", Category = "Status", IsColorResource = false, Get = t => t.InfoForeground, Set = (t, v) => t.InfoForeground = v },
+
+		// Preview
+		new() { Name = nameof(PreviewBackground), ResourceKey = "PreviewBackgroundBrush", DisplayName = "Preview Background", Category = "Preview", IsColorResource = false, Get = t => t.PreviewBackground, Set = (t, v) => t.PreviewBackground = v },
+		new() { Name = nameof(ImagePreviewBackground), ResourceKey = "ImagePreviewBackgroundColor", DisplayName = "Image Preview Background", Category = "Preview", IsColorResource = true, Get = t => t.ImagePreviewBackground, Set = (t, v) => t.ImagePreviewBackground = v },
+		new() { Name = nameof(ImagePreviewBorder), ResourceKey = "ImagePreviewBorderColor", DisplayName = "Image Preview Border", Category = "Preview", IsColorResource = true, Get = t => t.ImagePreviewBorder, Set = (t, v) => t.ImagePreviewBorder = v },
+		new() { Name = nameof(ImagePreviewOrigin), ResourceKey = "ImagePreviewOriginColor", DisplayName = "Image Preview Origin", Category = "Preview", IsColorResource = true, Get = t => t.ImagePreviewOrigin, Set = (t, v) => t.ImagePreviewOrigin = v },
+	];
+
+	public static ColourTheme CreateDefaultLight() => new()
+	{
+		Name = "Light",
+		Background = "#FFF2F2F2",
+		Surface = "#FFFFFFFF",
+		SurfaceElevated = "#FFFFFFFF",
+		SurfaceSunken = "#FFF2F2F2",
+		Overlay = "#66000000",
+		Foreground = "#FF000000",
+		TextMuted = "#99000000",
+		TextSubtle = "#66000000",
+		IconMuted = "#99000000",
+		Border = "#33000000",
+		BorderSubtle = "#19000000",
+		BorderStrong = "#66000000",
+		Ring = "#FF0078D4",
+		Primary = "#FF0078D4",
+		PrimaryForeground = "#FFFFFFFF",
+		PrimarySubtle = "#1A0078D4",
+		Secondary = "#FFE6E6E6",
+		SecondaryForeground = "#FF000000",
+		Accent = "#FF19AE91",
+		AccentForeground = "#FFFFFFFF",
+		Success = "#FF228B22",
+		SuccessForeground = "#FFFFFFFF",
+		Warning = "#FFEEE8AA",
+		WarningForeground = "#FF000000",
+		Danger = "#FFDC143C",
+		DangerForeground = "#FFFFFFFF",
+		Info = "#FF4169E1",
+		InfoForeground = "#FFFFFFFF",
+		PreviewBackground = "#FFB0C4DE",
+		ImagePreviewBackground = "#FF4682B4",
+		ImagePreviewBorder = "#FFFFD700",
+		ImagePreviewOrigin = "#FFFF0000",
+	};
+
+	public static ColourTheme CreateDefaultDark() => new()
+	{
+		Name = "Dark",
+		Background = "#FF0F1115",
+		Surface = "#FF14171D",
+		SurfaceElevated = "#FF1E222B",
+		SurfaceSunken = "#FF0B0D11",
+		Overlay = "#CC000000",
+		Foreground = "#FFE6EDF3",
+		TextMuted = "#FF93A2B7",
+		TextSubtle = "#FF6B7A8F",
+		IconMuted = "#FF93A2B7",
+		Border = "#FF2A2F3D",
+		BorderSubtle = "#FF1C2029",
+		BorderStrong = "#FF3A4152",
+		Ring = "#FF22D3EE",
+		Primary = "#FF06B6D4",
+		PrimaryForeground = "#FF0B0D11",
+		PrimarySubtle = "#FF14303B",
+		Secondary = "#FF1C2028",
+		SecondaryForeground = "#FFE6EDF3",
+		Accent = "#FF22D3EE",
+		AccentForeground = "#FF0B0D11",
+		Success = "#FF1E8E5A",
+		SuccessForeground = "#FF6DE2A8",
+		Warning = "#FF3A2E12",
+		WarningForeground = "#FFFBBF24",
+		Danger = "#FF3A1A22",
+		DangerForeground = "#FFF8A0AB",
+		Info = "#FF14303B",
+		InfoForeground = "#FF61E5EF",
+		PreviewBackground = "#FF1E222B",
+		ImagePreviewBackground = "#FF1E222B",
+		ImagePreviewBorder = "#FF22D3EE",
+		ImagePreviewOrigin = "#FFF8A0AB",
+	};
+
+	public ColourTheme Clone()
+	{
+		var clone = new ColourTheme();
+		clone.CopyFrom(this);
+		clone.Name = Name;
+		return clone;
+	}
+
+	public void CopyFrom(ColourTheme other)
+	{
+		foreach (var prop in Properties)
+		{
+			prop.Set(this, prop.Get(other));
+		}
+	}
+
+	public void Normalize(ColourTheme fallback)
+	{
+		foreach (var prop in Properties)
+		{
+			var value = prop.Get(this);
+			if (string.IsNullOrWhiteSpace(value) || !Color.TryParse(value, out _))
+			{
+				prop.Set(this, prop.Get(fallback));
+			}
+		}
+	}
+}
+
+public class ColourThemeSettings
+{
+	public ColourTheme Light { get; set; } = ColourTheme.CreateDefaultLight();
+	public ColourTheme Dark { get; set; } = ColourTheme.CreateDefaultDark();
+	public List<ColourTheme> CustomThemes { get; set; } = [];
+	public string? ActiveThemeName { get; set; }
+
+	public void Normalize()
+	{
+		Light ??= ColourTheme.CreateDefaultLight();
+		Dark ??= ColourTheme.CreateDefaultDark();
+		CustomThemes ??= [];
+
+		Light.Normalize(ColourTheme.CreateDefaultLight());
+		Dark.Normalize(ColourTheme.CreateDefaultDark());
+
+		for (var i = CustomThemes.Count - 1; i >= 0; i--)
+		{
+			if (CustomThemes[i] is null)
+			{
+				CustomThemes.RemoveAt(i);
+				continue;
+			}
+
+			CustomThemes[i].Normalize(ColourTheme.CreateDefaultLight());
+		}
+	}
+}

@@ -23,69 +23,7 @@ RequestedThemeVariant="Default">
 		<StyleInclude Source="/Views/Pos3View.axaml"></StyleInclude>
 		<StyleInclude Source="/Views/InflatableCurrencyView.axaml"></StyleInclude>
 		<StyleInclude Source="/Views/ObjectReferenceView.axaml"></StyleInclude>
-
-		<Style Selector="TabItem">
-			<Setter Property="FontSize" Value="16" />
-			<Setter Property="Margin" Value="0" />
-			<Setter Property="Height" Value="16" />
-			<Setter Property="Padding" Value="8" />
-		</Style>
-		<Style Selector="Border">
-			<Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-			<Setter Property="CornerRadius" Value="4" />
-			<Setter Property="Margin" Value="0" />
-		</Style>
-		<Style Selector="Button">
-			<Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-		</Style>
-		<Style Selector="Button.danger">
-			<Setter Property="Background" Value="{DynamicResource DangerBackgroundBrush}"/>
-			<Setter Property="Foreground" Value="{DynamicResource DangerForegroundBrush}"/>
-		</Style>
-		<Style Selector="Button.update">
-			<Setter Property="Background" Value="{DynamicResource UpdateBackgroundBrush}"/>
-			<Setter Property="Foreground" Value="{DynamicResource UpdateForegroundBrush}"/>
-		</Style>
-		<Style Selector="Button.information">
-			<Setter Property="Background" Value="{DynamicResource InformationBackgroundBrush}"/>
-			<Setter Property="Foreground" Value="{DynamicResource InformationForegroundBrush}"/>
-		</Style>
-		<Style Selector="TextBox">
-			<Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-			<Setter Property="VerticalContentAlignment" Value="Center" />
-		</Style>
-		<Style Selector="NumericUpDown">
-			<Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-		</Style>
-		<Style Selector="DataGrid">
-			<Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-		</Style>
-		<Style Selector="ComboBox">
-			<Setter Property="BorderBrush" Value="{DynamicResource ButtonBackground}" />
-		</Style>
-
-		<Style Selector="GridSplitter">
-			<Setter Property="Background" Value="{DynamicResource ScrollViewerScrollBarsSeparatorBackground}" />
-		</Style>
-
-		<Style Selector="pgc|PropertyGrid">
-			<Setter Property="IsTitleVisible" Value="False" />
-			<Setter Property="IsHeaderVisible" Value="False" />
-			<Setter Property="IsCategoryVisible" Value="False" />
-			<Setter Property="IsQuickFilterVisible" Value="False" />
-			<Setter Property="IsAutoNameWidth" Value="True" />
-			<Setter Property="Background" Value="{DynamicResource ExpanderContentBackground}" />
-		</Style>
-
-		<Style Selector="vi|ExtendedPropertyGrid">
-			<Setter Property="IsTitleVisible" Value="False" />
-			<Setter Property="IsHeaderVisible" Value="False" />
-			<Setter Property="IsCategoryVisible" Value="False" />
-			<Setter Property="IsQuickFilterVisible" Value="True" />
-			<Setter Property="IsAutoNameWidth" Value="True" />
-			<Setter Property="Background" Value="{DynamicResource ExpanderContentBackground}" />
-		</Style>
-
+		<StyleInclude Source="/Assets/Themes/AppStyles.axaml"></StyleInclude>
 	</Application.Styles>
 
 	<Application.DataTemplates>
@@ -137,7 +75,7 @@ RequestedThemeVariant="Default">
 		</DataTemplate>
 		<DataTemplate DataType="vm:IViewModel">
 			<ScrollViewer>
-				<vi:ExtendedPropertyGrid Background="{DynamicResource ExpanderContentBackground}" IsHeaderVisible="True" IsCategoryVisible="False" IsAutoNameWidth="True" IsQuickFilterVisible="True" DataContext="{Binding}" />
+				<vi:ExtendedPropertyGrid Background="{DynamicResource SurfaceBrush}" IsHeaderVisible="True" IsCategoryVisible="False" IsAutoNameWidth="True" IsQuickFilterVisible="True" DataContext="{Binding}" />
 			</ScrollViewer>
 		</DataTemplate>
 		<DataTemplate DataType="vm:Loco.Objects.TownNames.GeneratedNameEntry">
@@ -152,7 +90,7 @@ RequestedThemeVariant="Default">
 
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>
-								<Border BorderBrush="Gray" BorderThickness="1" CornerRadius="3" Padding="4,2">
+								<Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="4,2">
 									<TextBlock Text="{Binding .}"/>
 								</Border>
 							</DataTemplate>
@@ -165,42 +103,9 @@ RequestedThemeVariant="Default">
 
 	<Application.Resources>
 		<ResourceDictionary>
-			<ResourceDictionary.ThemeDictionaries>
-				<ResourceDictionary x:Key='Light'>
-					<SolidColorBrush x:Key='TextBackgroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='TextForegroundBrush'>Black</SolidColorBrush>
-					<SolidColorBrush x:Key='DangerBackgroundBrush'>Crimson</SolidColorBrush>
-					<SolidColorBrush x:Key='DangerForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='WarningBackgroundBrush'>PaleGoldenrod</SolidColorBrush>
-					<SolidColorBrush x:Key='WarningForegroundBrush'>Black</SolidColorBrush>
-					<SolidColorBrush x:Key='UpdateBackgroundBrush'>ForestGreen</SolidColorBrush>
-					<SolidColorBrush x:Key='UpdateForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='InformationBackgroundBrush'>RoyalBlue</SolidColorBrush>
-					<SolidColorBrush x:Key='InformationForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='Shadow' Color='#0A0908' />
-					<SolidColorBrush x:Key='Dark' Color='#22333B' />
-					<SolidColorBrush x:Key='Neutral' Color='#EAE0D5' />
-					<SolidColorBrush x:Key='Light' Color='#C6AC8F' />
-					<SolidColorBrush x:Key='Highlight' Color='#5E503F' />
-				</ResourceDictionary>
-				<ResourceDictionary x:Key='Dark'>
-					<SolidColorBrush x:Key='TextBackgroundBrush'>Black</SolidColorBrush>
-					<SolidColorBrush x:Key='TextForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='DangerBackgroundBrush'>Crimson</SolidColorBrush>
-					<SolidColorBrush x:Key='DangerForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='WarningBackgroundBrush'>Black</SolidColorBrush>
-					<SolidColorBrush x:Key='WarningForegroundBrush'>PaleGoldenrod</SolidColorBrush>
-					<SolidColorBrush x:Key='UpdateBackgroundBrush'>ForestGreen</SolidColorBrush>
-					<SolidColorBrush x:Key='UpdateForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='InformationBackgroundBrush'>RoyalBlue</SolidColorBrush>
-					<SolidColorBrush x:Key='InformationForegroundBrush'>White</SolidColorBrush>
-					<SolidColorBrush x:Key='Shadow' Color='#5E503F' />
-					<SolidColorBrush x:Key='Dark' Color='#C6AC8F' />
-					<SolidColorBrush x:Key='Neutral' Color='#EAE0D5' />
-					<SolidColorBrush x:Key='Light' Color='#22333B' />
-					<SolidColorBrush x:Key='Highlight' Color='#0A0908' />
-				</ResourceDictionary>
-			</ResourceDictionary.ThemeDictionaries>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceInclude Source="/Assets/Themes/ThemeResources.axaml" />
+			</ResourceDictionary.MergedDictionaries>
 		</ResourceDictionary>
 	</Application.Resources>
 </Application>

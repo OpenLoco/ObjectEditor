@@ -13,55 +13,22 @@ public class LogLevelToRowBrushConverter : IValueConverter
 	public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
 	{
 		var type = parameter as string;
-		if (string.IsNullOrEmpty(type))
-		{
-			// Fallback if no parameter is provided
-			return Brushes.Black;
-		}
+		var isForeground = string.Equals(type, "Foreground", StringComparison.OrdinalIgnoreCase);
 
-		string? resourceKey;
-		if (type.Equals("Foreground", StringComparison.OrdinalIgnoreCase))
+		var resourceKey = value switch
 		{
-			resourceKey = "Foreground";
-		}
-		else if (type.Equals("Background", StringComparison.OrdinalIgnoreCase))
-		{
-			resourceKey = "Background";
-		}
-		else
-		{
-			return Brushes.Magenta;
-		}
+			LogLine { Level: LogLevel.Error } => isForeground ? "DangerForegroundBrush" : "DangerBrush",
+			LogLine { Level: LogLevel.Warning } => isForeground ? "WarningForegroundBrush" : "WarningBrush",
+			_ => isForeground ? "ForegroundBrush" : "SurfaceBrush",
+		};
 
 		var app = Application.Current;
-
-		if (value is LogLine { Level: LogLevel.Error })
+		if (app != null && app.TryGetResource(resourceKey, app.ActualThemeVariant, out var resource) && resource is IBrush brush)
 		{
-			if (app != null && app.TryGetResource($"Danger{resourceKey}Brush", app.ActualThemeVariant, out var resource) && resource is ISolidColorBrush brush)
-			{
-				return brush;
-			}
-
-			return Brushes.Red;
+			return brush;
 		}
-		else if (value is LogLine { Level: LogLevel.Warning })
-		{
-			if (app != null && app.TryGetResource($"Warning{resourceKey}Brush", app.ActualThemeVariant, out var resource) && resource is ISolidColorBrush brush)
-			{
-				return brush;
-			}
 
-			return Brushes.Yellow;
-		}
-		else
-		{
-			if (app != null && app.TryGetResource($"Text{resourceKey}Brush", app.ActualThemeVariant, out var resource) && resource is ISolidColorBrush brush)
-			{
-				return brush;
-			}
-
-			return Brushes.Black;
-		}
+		return Brushes.Transparent;
 	}
 
 	public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

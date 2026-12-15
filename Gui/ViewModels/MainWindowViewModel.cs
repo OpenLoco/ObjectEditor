@@ -78,6 +78,7 @@ public class MainWindowViewModel : ViewModelBase
 	public MainWindowViewModel()
 	{
 		EditorContext = new();
+		ThemeManager.ApplySavedThemes(EditorContext.Settings.ColourThemes);
 		Task.Run(EditorContext.LoadAsync);
 		Task.Run(LoadDefaultPalette);
 
@@ -148,7 +149,7 @@ public class MainWindowViewModel : ViewModelBase
 		OpenEditorSettingsWindow = new();
 		EditSettingsCommand = ReactiveCommand.CreateFromTask(async () =>
 		{
-			var vm = new EditorSettingsWindowViewModel(EditorContext.Settings);
+			var vm = new EditorSettingsWindowViewModel(EditorContext.Settings, EditorContext.Logger);
 			var result = await OpenEditorSettingsWindow.Handle(vm);
 			EditorContext.Settings.Save(ObjectEditorContext.SettingsFilePathName, EditorContext.Logger);
 		});
@@ -438,8 +439,8 @@ public class MainWindowViewModel : ViewModelBase
 	public static bool IsDarkTheme
 	{
 		get => Application.Current?.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark;
-		set => Application.Current!.RequestedThemeVariant = Application.Current.ActualThemeVariant == Avalonia.Styling.ThemeVariant.Dark
-			? Avalonia.Styling.ThemeVariant.Light
-			: Avalonia.Styling.ThemeVariant.Dark;
+		set => Application.Current!.RequestedThemeVariant = value
+			? Avalonia.Styling.ThemeVariant.Dark
+			: Avalonia.Styling.ThemeVariant.Light;
 	}
 }

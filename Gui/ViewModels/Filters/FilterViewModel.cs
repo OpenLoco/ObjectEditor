@@ -1,4 +1,3 @@
-using Avalonia.Media;
 using Definitions.ObjectModels;
 using DynamicData;
 using Gui.Models;
@@ -25,8 +24,6 @@ public class FilterTypeViewModel : ReactiveObject
 	public required Type Type { get; set; }
 	public required string DisplayName { get; set; }
 	public string IconName { get; set; } = "CircleSmall";
-
-	public IBrush? BackgroundColour { get; set; }
 }
 
 public class FilterViewModel : ReactiveObject, IDisposable

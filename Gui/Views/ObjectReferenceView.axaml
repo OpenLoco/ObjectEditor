@@ -21,7 +21,7 @@
 							BorderThickness="1"
 							CornerRadius="3"
 							Padding="2"
-							BorderBrush="{DynamicResource ButtonBackground}">
+							BorderBrush="{DynamicResource BorderBrush}">
 						<vi:ObjectModelHeaderView DataContext="{Binding Reference}" />
 					</Border>
 				</StackPanel>

@@ -23,7 +23,7 @@
 
 	<UserControl.DataTemplates>
 		<DataTemplate DataType="mo:OnlineAuthorBrowseResult">
-			<Border Margin="0,0,0,8" Background="{DynamicResource ExpanderContentBackground}" Padding="10">
+			<Border Margin="0,0,0,8" Background="{DynamicResource SurfaceBrush}" Padding="10">
 				<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
 					<materialIcons:MaterialIcon Kind="Account" Width="24" Height="24" Margin="2" />
 					<StackPanel Grid.Column="1" Spacing="2">
@@ -35,7 +35,7 @@
 		</DataTemplate>
 
 		<DataTemplate DataType="mo:OnlineTagBrowseResult">
-			<Border Margin="0,0,0,8" Background="{DynamicResource ExpanderContentBackground}" Padding="10">
+			<Border Margin="0,0,0,8" Background="{DynamicResource SurfaceBrush}" Padding="10">
 				<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
 					<materialIcons:MaterialIcon Kind="Tag" Width="24" Height="24" Margin="2" />
 					<StackPanel Grid.Column="1" Spacing="2">
@@ -47,7 +47,7 @@
 		</DataTemplate>
 
 		<DataTemplate DataType="mo:OnlineLicenceBrowseResult">
-			<Border Margin="0,0,0,8" Background="{DynamicResource ExpanderContentBackground}" Padding="10">
+			<Border Margin="0,0,0,8" Background="{DynamicResource SurfaceBrush}" Padding="10">
 				<Expander IsExpanded="True">
 					<Expander.Header>
 						<Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -64,7 +64,7 @@
 		</DataTemplate>
 
 		<DataTemplate DataType="mo:OnlineMissingObjectBrowseResult">
-			<Border Margin="0,0,0,8" Background="{DynamicResource ExpanderContentBackground}" Padding="10">
+			<Border Margin="0,0,0,8" Background="{DynamicResource SurfaceBrush}" Padding="10">
 				<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
 					<materialIcons:MaterialIcon Kind="{Binding ObjectType, Converter={StaticResource EnumToMaterialIconConverter}}" Width="24" Height="24" Margin="2" />
 					<StackPanel Grid.Column="1" Spacing="2">
@@ -80,7 +80,7 @@
 		</DataTemplate>
 
 		<DataTemplate DataType="mo:OnlineGameFileBrowseResult">
-			<Border Margin="0,0,0,8" Background="{DynamicResource ExpanderContentBackground}" Padding="10">
+			<Border Margin="0,0,0,8" Background="{DynamicResource SurfaceBrush}" Padding="10">
 				<Expander IsExpanded="True">
 					<Expander.Header>
 						<Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -104,7 +104,7 @@
 		</DataTemplate>
 
 		<DataTemplate DataType="mo:OnlineItemPackBrowseResult">
-			<Border Background="{DynamicResource ExpanderContentBackground}" Padding="4">
+			<Border Background="{DynamicResource SurfaceBrush}" Padding="4">
 				<Expander IsExpanded="True">
 					<Expander.Header>
 						<Grid ColumnDefinitions="Auto,*,Auto, Auto" ColumnSpacing="8">

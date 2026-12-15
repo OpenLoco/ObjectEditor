@@ -1,0 +1,125 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+        xmlns:vi="using:Gui.Views">
+	<Style Selector="Window">
+		<Setter Property="Background" Value="{DynamicResource BackgroundBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+	</Style>
+	<Style Selector="TabItem">
+		<Setter Property="FontSize" Value="16" />
+		<Setter Property="Margin" Value="0" />
+		<Setter Property="Height" Value="16" />
+		<Setter Property="Padding" Value="8" />
+	</Style>
+	<Style Selector="Border">
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="CornerRadius" Value="4" />
+		<Setter Property="Margin" Value="0" />
+	</Style>
+	<Style Selector="Button.danger">
+		<Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource DangerForegroundBrush}" />
+	</Style>
+	<Style Selector="Button.danger:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource DangerForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.9" />
+	</Style>
+	<Style Selector="Button.danger:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource DangerForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.8" />
+	</Style>
+	<Style Selector="Button.update">
+		<Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
+	</Style>
+	<Style Selector="Button.update:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.9" />
+	</Style>
+	<Style Selector="Button.update:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.8" />
+	</Style>
+	<Style Selector="Button.information">
+		<Setter Property="Background" Value="{DynamicResource InfoBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource InfoForegroundBrush}" />
+	</Style>
+	<Style Selector="Button.information:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource InfoBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource InfoForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.9" />
+	</Style>
+	<Style Selector="Button.information:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource InfoBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource InfoForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.8" />
+	</Style>
+	<Style Selector="Button.validate">
+		<Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+	</Style>
+	<Style Selector="Button.validate:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.9" />
+	</Style>
+	<Style Selector="Button.validate:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.8" />
+	</Style>
+	<Style Selector="Button.validateog">
+		<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+	</Style>
+	<Style Selector="Button.validateog:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.9" />
+	</Style>
+	<Style Selector="Button.validateog:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.8" />
+	</Style>
+	<Style Selector="TextBox">
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+	<!-- These three controls resolve Fluent's baked-in SystemControl* brushes, which cannot be
+	     overridden from application resources, so their themed colours are set explicitly here. -->
+	<Style Selector="ListBox">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+	</Style>
+	<Style Selector="Slider">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+	</Style>
+	<Style Selector="ProgressBar">
+		<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+	</Style>
+	<Style Selector="GridSplitter">
+		<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
+	</Style>
+	<Style Selector="pgc|PropertyGrid">
+		<Setter Property="IsTitleVisible" Value="False" />
+		<Setter Property="IsHeaderVisible" Value="False" />
+		<Setter Property="IsCategoryVisible" Value="False" />
+		<Setter Property="IsQuickFilterVisible" Value="False" />
+		<Setter Property="IsAutoNameWidth" Value="True" />
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+	</Style>
+	<Style Selector="vi|ExtendedPropertyGrid">
+		<Setter Property="IsTitleVisible" Value="False" />
+		<Setter Property="IsHeaderVisible" Value="False" />
+		<Setter Property="IsCategoryVisible" Value="False" />
+		<Setter Property="IsQuickFilterVisible" Value="True" />
+		<Setter Property="IsAutoNameWidth" Value="True" />
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+	</Style>
+</Styles>

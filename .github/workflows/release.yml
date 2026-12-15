@@ -14,9 +14,18 @@ on:
     # from firing on unrelated tags. The version is validated again in the build job.
     tags:
       - '[0-9]*'
+  # Lets a failed release be retried without deleting and re-pushing the tag.
+  # Select the version tag as the ref when dispatching.
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+# Two runs for the same tag would race to create the same release, so serialise
+# them instead of cancelling: a cancelled run would leave a half-built release.
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 env:
   DOTNET_NOLOGO: true
@@ -29,10 +38,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -77,10 +86,10 @@ jobs:
             ext: tar
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -144,7 +153,7 @@ jobs:
           tar -jcf "object-editor-$version-$rid.tar" -C "$publish" .
 
       - name: Upload archive
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: object-editor-${{ matrix.rid }}
           path: object-editor-${{ steps.version.outputs.version }}-${{ matrix.rid }}.${{ matrix.ext }}
@@ -156,13 +165,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
 
+      # Re-running a tag must not silently overwrite a release that has already been
+      # published, so fail loudly instead. A leftover draft is fine to replace.
+      - name: Verify no published release exists for this tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ github.ref_name }}"
+          if ! state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null); then
+            echo "No existing release for $tag."
+            exit 0
+          fi
+          if [[ "$state" == "false" ]]; then
+            echo "::error::Release $tag is already published. Delete it (or bump the version) before re-running this workflow."
+            exit 1
+          fi
+          echo "Existing draft release for $tag will be replaced."
+
       - name: Create draft release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}

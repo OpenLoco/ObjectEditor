@@ -163,10 +163,13 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
 # Deploying
 Releases are built and published by the [`Release` workflow](.github/workflows/release.yml), which runs whenever a version tag is pushed.
 
-1. Create and push the tag, e.g. `./tag.sh 5.14.0` (or `git tag -a 5.14.0 -m "tag 5.14.0" && git push --tags`).
+1. Create and push the tag, e.g. `./tag.sh 5.14.0` (or `git tag -a 5.14.0 -m "tag 5.14.0" && git push origin refs/tags/5.14.0`).
    - Tags must be bare `MAJOR.MINOR.PATCH` versions (no `v` prefix, no prerelease suffix) because the in-app updater parses the tag name as a semantic version.
+   - `tag.sh` refuses to run if the tag already exists locally or on the remote, because pushing an existing tag is a no-op and the release would silently never run.
 2. The workflow runs the tests, builds the editor and updater for `win-x64`, `linux-x64` and `osx-x64`, and creates a **draft** GitHub release with the archives attached.
 3. Fill in the release notes on GitHub and publish the draft.
+
+If a release fails part-way through, re-run the workflow from the Actions tab (`Run workflow`, selecting the version tag as the ref) rather than deleting and re-pushing the tag. The workflow refuses to overwrite a release that has already been published, but will happily replace a leftover draft.
 
 The workflow requires the `SIXLABORS_LICENSE_KEY` and `AVALONIA_LICENSE_KEY` repository secrets (Settings > Secrets and variables > Actions); the build fails with a clear error if either is missing.
 

@@ -172,6 +172,8 @@ jobs:
 
       # Re-running a tag must not silently overwrite a release that has already been
       # published, so fail loudly instead. A leftover draft is fine to replace.
+      # --repo is required because this job does not check out the repository, so gh
+      # cannot infer it from the working directory.
       - name: Verify no published release exists for this tag
         shell: bash
         env:
@@ -179,14 +181,18 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ github.ref_name }}"
-          if ! state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null); then
+          repo="${{ github.repository }}"
+
+          if ! state=$(gh release view "$tag" --repo "$repo" --json isDraft --jq '.isDraft'); then
             echo "No existing release for $tag."
             exit 0
           fi
+
           if [[ "$state" == "false" ]]; then
             echo "::error::Release $tag is already published. Delete it (or bump the version) before re-running this workflow."
             exit 1
           fi
+
           echo "Existing draft release for $tag will be replaced."
 
       - name: Create draft release

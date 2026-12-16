@@ -46,7 +46,11 @@
 			<DockPanel>
 				<Border Classes="toolbar" DockPanel.Dock="Top">
 					<StackPanel Orientation="Horizontal" Spacing="4">
-						<SplitButton Content="{Binding LastGameObjDataFolder, StringFormat='Download missing objects to {0} object folder'}" Command="{Binding DownloadMissingObjectsToGameObjDataCommand}" CommandParameter="{Binding LastGameObjDataFolder}">
+						<SplitButton Classes="split" Command="{Binding DownloadMissingObjectsToGameObjDataCommand}" CommandParameter="{Binding LastGameObjDataFolder}" ToolTip.Tip="Download missing objects to game object folder">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Classes="splitIcon" Kind="Download" Width="16" Height="16"/>
+								<TextBlock Classes="splitText" VerticalAlignment="Center" Text="{Binding LastGameObjDataFolder, StringFormat='Download missing objects to {0} object folder'}"/>
+							</StackPanel>
 							<SplitButton.Flyout>
 								<MenuFlyout Placement="Bottom">
 									<MenuItem Header="Copy to Locomotion (Steam) game folder" Command="{Binding DownloadMissingObjectsToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.LocomotionSteam}"/>

@@ -52,6 +52,7 @@ public class ColourTheme
 	public string SecondaryForeground { get; set; } = "#FF000000";
 	public string Accent { get; set; } = "#FF19AE91";
 	public string AccentForeground { get; set; } = "#FFFFFFFF";
+	public string Category { get; set; } = "#FF4F46E5";
 
 	// Semantic status
 	public string Success { get; set; } = "#FF228B22";
@@ -98,6 +99,7 @@ public class ColourTheme
 		new() { Name = nameof(SecondaryForeground), ResourceKey = "SecondaryForegroundBrush", DisplayName = "Secondary Foreground", Category = "Brand", IsColorResource = false, Get = t => t.SecondaryForeground, Set = (t, v) => t.SecondaryForeground = v },
 		new() { Name = nameof(Accent), ResourceKey = "AccentBrush", DisplayName = "Accent", Category = "Brand", IsColorResource = false, Get = t => t.Accent, Set = (t, v) => t.Accent = v },
 		new() { Name = nameof(AccentForeground), ResourceKey = "AccentForegroundBrush", DisplayName = "Accent Foreground", Category = "Brand", IsColorResource = false, Get = t => t.AccentForeground, Set = (t, v) => t.AccentForeground = v },
+		new() { Name = nameof(Category), ResourceKey = "CategoryBrush", DisplayName = "Category", Category = "Brand", IsColorResource = false, Get = t => t.Category, Set = (t, v) => t.Category = v },
 
 		// Status
 		new() { Name = nameof(Success), ResourceKey = "SuccessBrush", DisplayName = "Success", Category = "Status", IsColorResource = false, Get = t => t.Success, Set = (t, v) => t.Success = v },
@@ -152,6 +154,7 @@ public class ColourTheme
 		SecondaryForeground = "#FF000000",
 		Accent = "#FF19AE91",
 		AccentForeground = "#FFFFFFFF",
+		Category = "#FF4F46E5",
 		Success = "#FF228B22",
 		SuccessForeground = "#FFFFFFFF",
 		Warning = "#FFEEE8AA",
@@ -170,33 +173,34 @@ public class ColourTheme
 	{
 		Name = LocoDarkName,
 		Background = "#FF0F1115",
-		Surface = "#FF14171D",
+		Surface = "#FF161920",
 		SurfaceElevated = "#FF1E222B",
-		SurfaceSunken = "#FF0B0D11",
+		SurfaceSunken = "#FF0F1115",
 		Overlay = "#CC000000",
-		Foreground = "#FFE6EDF3",
-		TextMuted = "#FF93A2B7",
-		TextSubtle = "#FF6B7A8F",
-		IconMuted = "#FF93A2B7",
+		Foreground = "#FFE2E8F0",
+		TextMuted = "#FF94A3B8",
+		TextSubtle = "#FF64748B",
+		IconMuted = "#FF64748B",
 		Border = "#FF2A2F3D",
 		BorderSubtle = "#FF1C2029",
 		BorderStrong = "#FF3A4152",
 		Ring = "#FF22D3EE",
 		Primary = "#FF06B6D4",
-		PrimaryForeground = "#FF0B0D11",
+		PrimaryForeground = "#FF020617",
 		PrimarySubtle = "#FF14303B",
-		Secondary = "#FF1C2028",
-		SecondaryForeground = "#FFE6EDF3",
+		Secondary = "#FF1E222B",
+		SecondaryForeground = "#FFE2E8F0",
 		Accent = "#FF22D3EE",
-		AccentForeground = "#FF0B0D11",
-		Success = "#FF1E8E5A",
-		SuccessForeground = "#FF6DE2A8",
+		AccentForeground = "#FF020617",
+		Category = "#FF818CF8",
+		Success = "#FF16292A",
+		SuccessForeground = "#FF6EE7B7",
 		Warning = "#FF3A2E12",
 		WarningForeground = "#FFFBBF24",
 		Danger = "#FF3A1A22",
 		DangerForeground = "#FFF8A0AB",
-		Info = "#FF14303B",
-		InfoForeground = "#FF61E5EF",
+		Info = "#FF152932",
+		InfoForeground = "#FF67E8F9",
 		PreviewBackground = "#FF1E222B",
 		ImagePreviewBackground = "#FF1E222B",
 		ImagePreviewBorder = "#FF22D3EE",
@@ -230,6 +234,7 @@ public class ColourTheme
 		SecondaryForeground = "#FF586E75",
 		Accent = "#FF2AA198",
 		AccentForeground = "#FFFDF6E3",
+		Category = "#FF6C71C4",
 		Success = "#FF859900",
 		SuccessForeground = "#FFFDF6E3",
 		Warning = "#FFB58900",
@@ -267,6 +272,7 @@ public class ColourTheme
 		SecondaryForeground = "#FF93A1A1",
 		Accent = "#FF2AA198",
 		AccentForeground = "#FF002B36",
+		Category = "#FF6C71C4",
 		Success = "#FF859900",
 		SuccessForeground = "#FF002B36",
 		Warning = "#FFB58900",
@@ -312,6 +318,18 @@ public class ColourTheme
 
 public class ColourThemeSettings
 {
+	/// <summary>
+	/// Bumped whenever the built-in theme defaults change, so saved settings pick up the new
+	/// defaults instead of keeping the previous ones forever.
+	/// </summary>
+	public const int CurrentBuiltInVersion = 2;
+
+	/// <summary>
+	/// Version of the built-in defaults the saved <see cref="BuiltInThemes"/> came from.
+	/// Defaults to 0 so a settings file written before versioning existed is treated as stale.
+	/// </summary>
+	public int BuiltInVersion { get; set; }
+
 	/// <summary>The built-in themes. Editable, but always present and never removable.</summary>
 	public List<ColourTheme> BuiltInThemes { get; set; } = [.. ColourTheme.CreateBuiltInThemes()];
 
@@ -344,8 +362,10 @@ public class ColourThemeSettings
 		CustomThemes ??= [];
 
 		// Built-ins are keyed by name so a saved settings file always has the full set, even if
-		// new built-ins were added since it was written.
+		// new built-ins were added since it was written. When the shipped defaults have changed
+		// since the file was saved, the built-ins are reset to the new defaults.
 		var defaults = ColourTheme.CreateBuiltInThemes();
+		var defaultsChanged = BuiltInVersion != CurrentBuiltInVersion;
 		foreach (var defaultTheme in defaults)
 		{
 			var existing = BuiltInThemes.FirstOrDefault(t => string.Equals(t.Name, defaultTheme.Name, StringComparison.OrdinalIgnoreCase));
@@ -356,8 +376,17 @@ public class ColourThemeSettings
 			}
 
 			existing.Name = defaultTheme.Name;
-			existing.Normalize(defaultTheme);
+			if (defaultsChanged)
+			{
+				existing.CopyFrom(defaultTheme);
+			}
+			else
+			{
+				existing.Normalize(defaultTheme);
+			}
 		}
+
+		BuiltInVersion = CurrentBuiltInVersion;
 
 		for (var i = BuiltInThemes.Count - 1; i >= 0; i--)
 		{

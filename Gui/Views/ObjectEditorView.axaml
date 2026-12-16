@@ -14,39 +14,40 @@
 	x:Class="Gui.Views.ObjectEditorView"
 	x:DataType="vm:ObjectEditorViewModel">
 
-	<DockPanel>
-		<Border Classes="toolbar" DockPanel.Dock="Top">
-			<StackPanel Orientation="Horizontal" Spacing="4">
-				<Button Classes="icon" Command="{Binding ExportUncompressedCommand}" ToolTip.Tip="Export as uncompressed DAT">
-					<materialIcons:MaterialIcon Kind="FileExport" Width="16" Height="16"/>
-				</Button>
-				<SplitButton Content="{Binding LastGameObjDataFolder, StringFormat='Copy to {0} object folder'}" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{Binding LastGameObjDataFolder}" ToolTip.Tip="Copy to game object folder">
-					<SplitButton.Flyout>
-						<MenuFlyout Placement="Bottom">
-							<MenuItem Header="Copy to Locomotion (Steam) game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.LocomotionSteam}"/>
-							<MenuItem Header="Copy to Locomotion (GoG) game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.LocomotionGoG}"/>
-							<MenuItem Header="Copy to AppData game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.AppData}"/>
-							<MenuItem Header="Copy to OpenLoco game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.OpenLoco}"/>
-						</MenuFlyout>
-					</SplitButton.Flyout>
-				</SplitButton>
-				<Button Classes="validate icon" Command="{Binding ValidateObjectCommand}" ToolTip.Tip="Validate (Locomotion)">
-					<materialIcons:MaterialIcon Kind="CheckDecagram" Width="16" Height="16"/>
-				</Button>
-				<Button Classes="validateog icon" Command="{Binding ValidateForOGCommand}" ToolTip.Tip="Validate (OpenGraphics)" IsVisible="{Binding EditorContext.Settings.EnableOGValidation}">
-					<materialIcons:MaterialIcon Kind="CheckDecagramOutline" Width="16" Height="16"/>
-				</Button>
-				<Separator Width="1" Height="NaN" Margin="8,0" />
-				<StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-					<TextBlock Text="Groups:" VerticalAlignment="Center"/>
-					<TextBox Width="180" Text="{Binding NewGroupName}" PlaceholderText="New group name"/>
-					<Button Classes="icon" Command="{Binding AddGroupCommand}" ToolTip.Tip="Add group">
-						<materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"/>
-					</Button>
+	<DockPanel Background="{DynamicResource SurfaceElevatedBrush}">
+		<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="4">
+			<Button Classes="icon" Command="{Binding ExportUncompressedCommand}" ToolTip.Tip="Export as uncompressed DAT">
+				<materialIcons:MaterialIcon Kind="FileExport" Width="16" Height="16"/>
+			</Button>
+			<SplitButton Classes="split" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{Binding LastGameObjDataFolder}" ToolTip.Tip="Copy to game object folder">
+				<StackPanel Orientation="Horizontal" Spacing="6">
+					<materialIcons:MaterialIcon Classes="splitIcon" Kind="ContentCopy" Width="16" Height="16"/>
+					<TextBlock Classes="splitText" VerticalAlignment="Center" Text="{Binding LastGameObjDataFolder, StringFormat='Copy to {0} object folder'}"/>
 				</StackPanel>
+				<SplitButton.Flyout>
+					<MenuFlyout Placement="Bottom">
+						<MenuItem Header="Copy to Locomotion (Steam) game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.LocomotionSteam}"/>
+						<MenuItem Header="Copy to Locomotion (GoG) game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.LocomotionGoG}"/>
+						<MenuItem Header="Copy to AppData game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.AppData}"/>
+						<MenuItem Header="Copy to OpenLoco game folder" Command="{Binding CopyToGameObjDataCommand}" CommandParameter="{x:Static gui:GameObjDataFolder.OpenLoco}"/>
+					</MenuFlyout>
+				</SplitButton.Flyout>
+			</SplitButton>
+			<Button Classes="validate icon" Command="{Binding ValidateObjectCommand}" ToolTip.Tip="Validate (Locomotion)">
+				<materialIcons:MaterialIcon Kind="CheckDecagram" Width="16" Height="16"/>
+			</Button>
+			<Button Classes="validate icon" Command="{Binding ValidateForOGCommand}" ToolTip.Tip="Validate (OpenGraphics)" IsVisible="{Binding EditorContext.Settings.EnableOGValidation}">
+				<materialIcons:MaterialIcon Kind="CheckDecagramOutline" Width="16" Height="16"/>
+			</Button>
+			<Separator Width="1" Height="NaN" Margin="8,0" />
+			<StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+				<TextBlock Text="Groups:" VerticalAlignment="Center"/>
+				<TextBox Width="180" Text="{Binding NewGroupName}" PlaceholderText="New group name"/>
+				<Button Classes="icon" Command="{Binding AddGroupCommand}" ToolTip.Tip="Add group">
+					<materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"/>
+				</Button>
 			</StackPanel>
-		</Border>
-
+		</StackPanel>
 
 		<ItemsControl ItemsSource="{Binding ViewModelGroups}">
 			<ItemsControl.ItemsPanel>

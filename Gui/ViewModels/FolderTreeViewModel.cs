@@ -134,7 +134,7 @@ public class DesignerOnlineBrowseResultsViewModel : FolderTreeViewModel
 {
 	public DesignerOnlineBrowseResultsViewModel()
 	{
-		SelectedTabIndex = 1;
+		IsLocal = false;
 		SelectedOnlineBrowseTarget = new OnlineBrowseTargetOption(OnlineApiEndpointGroup.ObjectPacks, "Object packs", "Object packs", Client.ObjectPacksEndpointGroup);
 
 		CurrentOnlineBrowseResults.Add(new OnlineItemPackBrowseResult(
@@ -259,7 +259,7 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 	public FileSystemItem? CurrentlySelectedObject { get; set; }
 
 	[Reactive]
-	public int IndexOrDownloadProgress { get; set; }
+	public int IndexOrDownloadProgress { get; set; } = 100;
 
 	Progress<float> Progress { get; } = new();
 
@@ -289,19 +289,13 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 	];
 
 	[Reactive]
-	public int SelectedTabIndex { get; set; }
+	public bool IsLocal { get; set; } = true;
 
 	[Reactive]
 	public OnlineBrowseTargetOption SelectedOnlineBrowseTarget { get; set; } = ObjectOnlineBrowseTarget;
 
 	readonly Dictionary<OnlineApiEndpointGroup, IReadOnlyList<FileSystemItem>> onlineDirectoryItemsCache = [];
 	readonly Dictionary<OnlineApiEndpointGroup, IReadOnlyList<object>> onlineBrowseResultsCache = [];
-
-	public bool IsLocal
-	{
-		get => SelectedTabIndex == 0;
-		set => SelectedTabIndex = value ? 0 : 1;
-	}
 
 	public string RecreateText
 		=> IsLocal
@@ -445,7 +439,7 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 			this.RaisePropertyChanged(nameof(CurrentDirectory));
 		}).DisposeWith(_subscriptions);
 
-		_ = this.WhenAnyValue(o => o.SelectedTabIndex).Skip(1).Subscribe(_ => RaiseBrowseModeProperties()).DisposeWith(_subscriptions);
+		_ = this.WhenAnyValue(o => o.IsLocal).Skip(1).Subscribe(_ => RaiseBrowseModeProperties()).DisposeWith(_subscriptions);
 		_ = this.WhenAnyValue(o => o.CurrentDirectory).Skip(1).Subscribe(async _ => await LoadDirectoryAsync(true)).DisposeWith(_subscriptions);
 		_ = this.WhenAnyValue(o => o.CurrentDirectoryItems).Skip(1).Subscribe(_ => UpdateDirectoryItemsView()).DisposeWith(_subscriptions);
 		_ = this.WhenAnyValue(o => o.SelectedOnlineBrowseTarget).Skip(1).Subscribe(async _ =>
@@ -487,6 +481,7 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 		this.RaisePropertyChanged(nameof(CurrentDirectory));
 		this.RaisePropertyChanged(nameof(CurrentItemLabelPlural));
 		this.RaisePropertyChanged(nameof(IsOnline));
+		this.RaisePropertyChanged(nameof(IsLocal));
 		this.RaisePropertyChanged(nameof(UsesTreeDataGrid));
 		this.RaisePropertyChanged(nameof(HasOnlineBrowseResults));
 		this.RaisePropertyChanged(nameof(SupportsFilters));

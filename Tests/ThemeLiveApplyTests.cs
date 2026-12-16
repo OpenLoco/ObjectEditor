@@ -46,20 +46,18 @@ public class ThemeLiveApplyTests
 		Dispatcher.UIThread.RunJobs();
 		Assert.That(app.RequestedThemeVariant, Is.EqualTo(ThemeVariant.Light));
 
-		// Editing the dark-mode theme updates the dark variant only.
+		// Selecting a theme previews it on the active variant.
+		Assert.That((border.Background as ISolidColorBrush)?.Color, Is.EqualTo(Color.Parse(ColourTheme.CreateLocoDark().Surface)));
+
+		// Editing the selected theme updates the active preview live and the variant it is assigned to.
 		var darkEntry = vm.SelectedTheme!.Categories.SelectMany(c => c.Entries).First(e => e.DisplayName == "Surface");
 		darkEntry.Color = Colors.Lime;
 		Dispatcher.UIThread.RunJobs();
-		Assert.That((border.Background as ISolidColorBrush)?.Color, Is.EqualTo(Colors.Fuchsia));
+		Assert.That((border.Background as ISolidColorBrush)?.Color, Is.EqualTo(Colors.Lime));
 
 		app.RequestedThemeVariant = ThemeVariant.Dark;
 		Dispatcher.UIThread.RunJobs();
 		Assert.That((border.Background as ISolidColorBrush)?.Color, Is.EqualTo(Colors.Lime));
-
-		// Light variant keeps its own edited value
-		app.RequestedThemeVariant = ThemeVariant.Light;
-		Dispatcher.UIThread.RunJobs();
-		Assert.That((border.Background as ISolidColorBrush)?.Color, Is.EqualTo(Colors.Fuchsia));
 
 		window.Close();
 	}

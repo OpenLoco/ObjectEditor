@@ -34,6 +34,7 @@
 			<SolidColorBrush x:Key="SecondaryForegroundBrush" Color="#FF000000" />
 			<SolidColorBrush x:Key="AccentBrush" Color="#FF19AE91" />
 			<SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="CategoryBrush" Color="#FF4F46E5" />
 
 			<!-- Semantic status -->
 			<SolidColorBrush x:Key="SuccessBrush" Color="#FF228B22" />
@@ -53,20 +54,25 @@
 
 			<!-- Fluent draws a coloured underline on the selected tab; the rounded tab background is enough. -->
 			<SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="Transparent" />
+
+			<!-- The switch container should show whatever surface it sits on. -->
+			<SolidColorBrush x:Key="ToggleSwitchContainerBackground" Color="Transparent" />
+			<SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPointerOver" Color="Transparent" />
+			<SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPressed" Color="Transparent" />
 		</ResourceDictionary>
 		<ResourceDictionary x:Key="Dark">
 			<!-- Surfaces & containers -->
 			<SolidColorBrush x:Key="BackgroundBrush" Color="#FF0F1115" />
-			<SolidColorBrush x:Key="SurfaceBrush" Color="#FF14171D" />
+			<SolidColorBrush x:Key="SurfaceBrush" Color="#FF161920" />
 			<SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FF1E222B" />
-			<SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#FF0B0D11" />
+			<SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#FF0F1115" />
 			<SolidColorBrush x:Key="OverlayBrush" Color="#CC000000" />
 
 			<!-- Typography & icons -->
-			<SolidColorBrush x:Key="ForegroundBrush" Color="#FFE6EDF3" />
-			<SolidColorBrush x:Key="TextMutedBrush" Color="#FF93A2B7" />
-			<SolidColorBrush x:Key="TextSubtleBrush" Color="#FF6B7A8F" />
-			<SolidColorBrush x:Key="IconMutedBrush" Color="#FF93A2B7" />
+			<SolidColorBrush x:Key="ForegroundBrush" Color="#FFE2E8F0" />
+			<SolidColorBrush x:Key="TextMutedBrush" Color="#FF94A3B8" />
+			<SolidColorBrush x:Key="TextSubtleBrush" Color="#FF64748B" />
+			<SolidColorBrush x:Key="IconMutedBrush" Color="#FF64748B" />
 
 			<!-- Borders & dividers -->
 			<SolidColorBrush x:Key="BorderBrush" Color="#FF2A2F3D" />
@@ -76,22 +82,23 @@
 
 			<!-- Brand & interactive accents -->
 			<SolidColorBrush x:Key="PrimaryBrush" Color="#FF06B6D4" />
-			<SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#FF0B0D11" />
+			<SolidColorBrush x:Key="PrimaryForegroundBrush" Color="#FF020617" />
 			<SolidColorBrush x:Key="PrimarySubtleBrush" Color="#FF14303B" />
-			<SolidColorBrush x:Key="SecondaryBrush" Color="#FF1C2028" />
-			<SolidColorBrush x:Key="SecondaryForegroundBrush" Color="#FFE6EDF3" />
+			<SolidColorBrush x:Key="SecondaryBrush" Color="#FF1E222B" />
+			<SolidColorBrush x:Key="SecondaryForegroundBrush" Color="#FFE2E8F0" />
 			<SolidColorBrush x:Key="AccentBrush" Color="#FF22D3EE" />
-			<SolidColorBrush x:Key="AccentForegroundBrush" Color="#FF0B0D11" />
+			<SolidColorBrush x:Key="AccentForegroundBrush" Color="#FF020617" />
+			<SolidColorBrush x:Key="CategoryBrush" Color="#FF818CF8" />
 
 			<!-- Semantic status -->
-			<SolidColorBrush x:Key="SuccessBrush" Color="#FF1E8E5A" />
-			<SolidColorBrush x:Key="SuccessForegroundBrush" Color="#FF6DE2A8" />
+			<SolidColorBrush x:Key="SuccessBrush" Color="#FF16292A" />
+			<SolidColorBrush x:Key="SuccessForegroundBrush" Color="#FF6EE7B7" />
 			<SolidColorBrush x:Key="WarningBrush" Color="#FF3A2E12" />
 			<SolidColorBrush x:Key="WarningForegroundBrush" Color="#FFFBBF24" />
 			<SolidColorBrush x:Key="DangerBrush" Color="#FF3A1A22" />
 			<SolidColorBrush x:Key="DangerForegroundBrush" Color="#FFF8A0AB" />
-			<SolidColorBrush x:Key="InfoBrush" Color="#FF14303B" />
-			<SolidColorBrush x:Key="InfoForegroundBrush" Color="#FF61E5EF" />
+			<SolidColorBrush x:Key="InfoBrush" Color="#FF152932" />
+			<SolidColorBrush x:Key="InfoForegroundBrush" Color="#FF67E8F9" />
 
 			<!-- Preview -->
 			<SolidColorBrush x:Key="PreviewBackgroundBrush" Color="#FF1E222B" />
@@ -101,6 +108,11 @@
 
 			<!-- Fluent draws a coloured underline on the selected tab; the rounded tab background is enough. -->
 			<SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="Transparent" />
+
+			<!-- The switch container should show whatever surface it sits on. -->
+			<SolidColorBrush x:Key="ToggleSwitchContainerBackground" Color="Transparent" />
+			<SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPointerOver" Color="Transparent" />
+			<SolidColorBrush x:Key="ToggleSwitchContainerBackgroundPressed" Color="Transparent" />
 		</ResourceDictionary>
 	</ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

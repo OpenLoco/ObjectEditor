@@ -229,19 +229,19 @@
 								<Grid>
 									<ContentControl Content="{Binding}"/>
 									<StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0">
-										<Button Classes="toolbar" Command="{Binding ReloadCommand}" HotKey="F5" ToolTip.Tip="{Binding ReloadText}">
+										<Button Classes="warning toolbar" Command="{Binding ReloadCommand}" HotKey="F5" ToolTip.Tip="{Binding ReloadText}">
 											<StackPanel Orientation="Horizontal" Spacing="6">
 												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding ReloadIcon}"/>
 												<TextBlock VerticalAlignment="Center" Text="{Binding ReloadText}"/>
 											</StackPanel>
 										</Button>
-										<Button Classes="toolbar" Command="{Binding SaveCommand}" IsVisible="{Binding SaveIsVisible}" HotKey="Ctrl+S" ToolTip.Tip="{Binding SaveText}">
+										<Button Classes="warning toolbar" Command="{Binding SaveCommand}" IsVisible="{Binding SaveIsVisible}" HotKey="Ctrl+S" ToolTip.Tip="{Binding SaveText}">
 											<StackPanel Orientation="Horizontal" Spacing="6">
 												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveIcon}"/>
 												<TextBlock VerticalAlignment="Center" Text="{Binding SaveText}"/>
 											</StackPanel>
 										</Button>
-										<Button Classes="toolbar" Command="{Binding SaveAsCommand}" IsVisible="{Binding SaveAsIsVisible}" HotKey="Ctrl+Shift+S" ToolTip.Tip="{Binding SaveAsText}">
+										<Button Classes="warning toolbar" Command="{Binding SaveAsCommand}" IsVisible="{Binding SaveAsIsVisible}" HotKey="Ctrl+Shift+S" ToolTip.Tip="{Binding SaveAsText}">
 											<StackPanel Orientation="Horizontal" Spacing="6">
 												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveAsIcon}"/>
 												<TextBlock VerticalAlignment="Center" Text="{Binding SaveAsText}"/>

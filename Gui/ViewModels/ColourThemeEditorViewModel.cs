@@ -251,25 +251,6 @@ public class ColourThemeViewModel : ReactiveObject
 
 	public ColourTheme Model { get; }
 
-	/// <summary>The mode this theme is assigned to, or null when it is not assigned to either mode.</summary>
-	public ThemeVariant? Variant
-	{
-		get
-		{
-			if (string.Equals(settings.LightThemeName, Name, StringComparison.OrdinalIgnoreCase))
-			{
-				return ThemeVariant.Light;
-			}
-
-			if (string.Equals(settings.DarkThemeName, Name, StringComparison.OrdinalIgnoreCase))
-			{
-				return ThemeVariant.Dark;
-			}
-
-			return null;
-		}
-	}
-
 	public bool IsCustom => settings.CustomThemes.Contains(Model);
 	public bool IsBuiltIn => !IsCustom;
 
@@ -328,20 +309,24 @@ public class ColourThemeViewModel : ReactiveObject
 	}
 
 	/// <summary>
-	/// Pushes the edited theme into the live resource dictionaries. A theme assigned to a mode is
-	/// applied to that mode's variant; a theme not assigned to either mode previews on the active variant.
+	/// Pushes the edited theme into the live resource dictionaries for the currently active mode,
+	/// so selecting or editing any theme previews it immediately regardless of which mode it is assigned to.
+	/// A theme assigned to a mode also updates that mode's variant so the edit is kept when switching modes.
 	/// </summary>
 	public void ApplyPreview()
 	{
-		var variant = Variant;
-		if (variant != null)
-		{
-			ThemeManager.ApplyTheme(Model, variant);
-			return;
-		}
-
 		var active = Application.Current?.ActualThemeVariant ?? ThemeVariant.Light;
 		ThemeManager.ApplyTheme(Model, active);
+
+		if (active != ThemeVariant.Light && string.Equals(settings.LightThemeName, Name, StringComparison.OrdinalIgnoreCase))
+		{
+			ThemeManager.ApplyTheme(Model, ThemeVariant.Light);
+		}
+
+		if (active != ThemeVariant.Dark && string.Equals(settings.DarkThemeName, Name, StringComparison.OrdinalIgnoreCase))
+		{
+			ThemeManager.ApplyTheme(Model, ThemeVariant.Dark);
+		}
 	}
 
 	public void Refresh()

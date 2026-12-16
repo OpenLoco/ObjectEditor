@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
         xmlns:vi="using:Gui.Views">
 	<!-- Base surfaces -->
@@ -29,6 +30,14 @@
 		<Setter Property="BorderThickness" Value="0,0,0,1" />
 		<Setter Property="Padding" Value="8,6" />
 	</Style>
+	<!-- Grouped section container used by the folder tree view. -->
+	<Style Selector="Border.group">
+		<Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="2" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="Margin" Value="4" />
+	</Style>
 
 	<!-- Typography -->
 	<Style Selector="TextBlock.muted">
@@ -41,6 +50,14 @@
 		<Setter Property="FontSize" Value="14" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 		<Setter Property="Margin" Value="0,0,0,4" />
+	</Style>
+	<!-- Folder-tree category (parent) nodes get an accent-tinted icon; the label keeps the
+	     standard foreground colour. Leaf-node icons use the muted icon colour. -->
+	<Style Selector="materialIcons|MaterialIcon.muted">
+		<Setter Property="Foreground" Value="{DynamicResource IconMutedBrush}" />
+	</Style>
+	<Style Selector="materialIcons|MaterialIcon.category">
+		<Setter Property="Foreground" Value="{DynamicResource CategoryBrush}" />
 	</Style>
 
 	<!-- Tabs -->
@@ -172,33 +189,55 @@
 		<Setter Property="Foreground" Value="{DynamicResource InfoForegroundBrush}" />
 		<Setter Property="Opacity" Value="0.8" />
 	</Style>
+	<Style Selector="Button.warning">
+		<Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+	</Style>
+	<Style Selector="Button.warning:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.9" />
+	</Style>
+	<Style Selector="Button.warning:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource WarningForegroundBrush}" />
+		<Setter Property="Opacity" Value="0.8" />
+	</Style>
 	<Style Selector="Button.validate">
-		<Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+		<Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
 	</Style>
 	<Style Selector="Button.validate:pointerover /template/ ContentPresenter">
-		<Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+		<Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
 		<Setter Property="Opacity" Value="0.9" />
 	</Style>
 	<Style Selector="Button.validate:pressed /template/ ContentPresenter">
-		<Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryForegroundBrush}" />
+		<Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource SuccessForegroundBrush}" />
 		<Setter Property="Opacity" Value="0.8" />
 	</Style>
-	<Style Selector="Button.validateog">
-		<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
+
+	<!-- Top-level menu items sit on the window background; only dropdown items use the elevated surface. -->
+	<Style Selector="Menu > MenuItem">
+		<Setter Property="Background" Value="Transparent" />
 	</Style>
-	<Style Selector="Button.validateog:pointerover /template/ ContentPresenter">
-		<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-		<Setter Property="Opacity" Value="0.9" />
+	<Style Selector="Menu > MenuItem:pointerover">
+		<Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
 	</Style>
-	<Style Selector="Button.validateog:pressed /template/ ContentPresenter">
-		<Setter Property="Background" Value="{DynamicResource AccentBrush}" />
-		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-		<Setter Property="Opacity" Value="0.8" />
+	<Style Selector="Menu > MenuItem:open">
+		<Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+	</Style>
+
+	<!-- Split buttons that show an icon when closed and their label while the flyout is open. -->
+	<Style Selector="SplitButton.split TextBlock.splitText">
+		<Setter Property="IsVisible" Value="False" />
+	</Style>
+	<Style Selector="SplitButton.split:flyout-open TextBlock.splitText">
+		<Setter Property="IsVisible" Value="True" />
+	</Style>
+	<Style Selector="SplitButton.split:flyout-open materialIcons|MaterialIcon.splitIcon">
+		<Setter Property="IsVisible" Value="False" />
 	</Style>
 
 	<!-- Lists, grids and expanders -->
@@ -242,7 +281,7 @@
 		<Setter Property="VerticalGridLinesBrush" Value="{DynamicResource BorderSubtleBrush}" />
 	</Style>
 	<Style Selector="ProgressBar">
-		<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
+		<Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
 	</Style>
 	<Style Selector="GridSplitter">

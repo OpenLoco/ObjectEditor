@@ -75,6 +75,14 @@ public record FileSystemItem(
 		=> HasChildren ? DisplayName : ObjectSource.ToString();
 
 	[JsonIgnore]
+	public string? OriginIcon
+		=> FileLocation?.ToString();
+
+	[JsonIgnore]
+	public string? SourceIcon
+		=> ObjectSource?.ToString();
+
+	[JsonIgnore]
 	public string NameComputed
 		=> $"{DisplayName}{(SubNodes == null ? string.Empty : $" ({SubNodes.Count})")}"; // nested interpolated string...what have i become
 

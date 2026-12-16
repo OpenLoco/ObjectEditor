@@ -22,24 +22,26 @@ x:DataType="vm:FolderTreeViewModel">
 	</UserControl.Resources>
 
 	<DockPanel>
-		<TabStrip DockPanel.Dock="Top" Margin="2" SelectedIndex="{Binding SelectedTabIndex}" HorizontalAlignment="Center" Name="LocalOnlineTab">
-			<TabItem>
-				<TabItem.Header>
-					<DockPanel>
-						<materialIcons:MaterialIcon Kind="DesktopClassic" Width="24" Height="24" Margin="2" />
-						<TextBlock HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="4" Text="Local" />
-					</DockPanel>
-				</TabItem.Header>
-			</TabItem>
-			<TabItem>
-				<TabItem.Header>
-					<DockPanel>
-						<materialIcons:MaterialIcon Kind="Web" Width="24" Height="24" Margin="2" />
-						<TextBlock HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="4" Text="Online" />
-					</DockPanel>
-				</TabItem.Header>
-			</TabItem>
-		</TabStrip>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<TabStrip SelectedIndex="{Binding SelectedTabIndex}" HorizontalAlignment="Left" Name="LocalOnlineTab">
+				<TabItem>
+					<TabItem.Header>
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Kind="DesktopClassic" Width="16" Height="16" />
+							<TextBlock VerticalAlignment="Center" Text="Local" />
+						</StackPanel>
+					</TabItem.Header>
+				</TabItem>
+				<TabItem>
+					<TabItem.Header>
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Kind="Web" Width="16" Height="16" />
+							<TextBlock VerticalAlignment="Center" Text="Online" />
+						</StackPanel>
+					</TabItem.Header>
+				</TabItem>
+			</TabStrip>
+		</Border>
 		<Grid Background="{DynamicResource SurfaceBrush}">
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto"/>
@@ -47,18 +49,16 @@ x:DataType="vm:FolderTreeViewModel">
 				<RowDefinition Height="Auto"/>
 				<RowDefinition Height="*"/>
 			</Grid.RowDefinitions>
-			<DockPanel Grid.Row="0">
-				<Button Command="{Binding OpenCurrentFolder}" BorderThickness="0" DockPanel.Dock="Right" MinWidth="48" MaxWidth="48" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="2" Padding="2" ToolTip.Tip="Open folder">
-					<materialIcons:MaterialIcon Kind="FolderOpen" Width="24" Height="24" Margin="2" />
+			<DockPanel Grid.Row="0" Margin="8,8,8,4">
+				<Button Classes="icon" Command="{Binding OpenCurrentFolder}" DockPanel.Dock="Right" ToolTip.Tip="Open folder">
+					<materialIcons:MaterialIcon Kind="FolderOpen" Width="16" Height="16" />
 				</Button>
-				<TextBox Text="{Binding CurrentDirectory}" BorderThickness="0" DockPanel.Dock="Right" PlaceholderText="Current directory" UseFloatingPlaceholder="True" IsReadOnly="True" VerticalContentAlignment="Center" Margin="2"/>
+				<TextBox Text="{Binding CurrentDirectory}" DockPanel.Dock="Right" PlaceholderText="Current directory" UseFloatingPlaceholder="True" IsReadOnly="True" Margin="0,0,4,0"/>
 			</DockPanel>
-			<DockPanel Grid.Row="1">
-				<Button Command="{Binding RefreshDirectoryItems}" BorderThickness="0" DockPanel.Dock="Right" MinWidth="48" MaxWidth="48" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="2" Padding="2" ToolTip.Tip="{Binding RecreateText}">
-					<DockPanel>
-						<ProgressBar DockPanel.Dock="Bottom" Minimum="0" Maximum="100" Margin="4" Height="8" Value="{Binding IndexOrDownloadProgress}"/>
-						<materialIcons:MaterialIcon Kind="DatabaseRefresh" Width="24" Height="24" Margin="2" />
-					</DockPanel>
+			<DockPanel Grid.Row="1" Margin="8,0,8,4">
+				<ProgressBar DockPanel.Dock="Bottom" Minimum="0" Maximum="100" Margin="0,4,0,0" Height="4" Value="{Binding IndexOrDownloadProgress}"/>
+				<Button Classes="icon" Command="{Binding RefreshDirectoryItems}" DockPanel.Dock="Right" ToolTip.Tip="{Binding RecreateText}">
+					<materialIcons:MaterialIcon Kind="DatabaseRefresh" Width="16" Height="16" />
 				</Button>
 				<ComboBox ItemsSource="{Binding OnlineBrowseTargets}"
 						  SelectedItem="{Binding SelectedOnlineBrowseTarget}"
@@ -66,93 +66,80 @@ x:DataType="vm:FolderTreeViewModel">
 						  IsVisible="{Binding IsOnline}"
 						  AutomationProperties.Name="Online content type"
 						  ToolTip.Tip="Select the type of online content to browse"
-						  Margin="2"
 						  MinWidth="160"
 						  DockPanel.Dock="Left"
 						  VerticalAlignment="Center"/>
-				<TextBox Text="{Binding DirectoryFileCount}" BorderThickness="0" DockPanel.Dock="Right" IsReadOnly="True" VerticalContentAlignment="Center" Margin="2"/>
+				<TextBlock Classes="muted" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding DirectoryFileCount}"/>
 			</DockPanel>
 			<DockPanel Grid.Row="2">
-				<StackPanel Orientation="Vertical" Margin="4" DockPanel.Dock="Top" Spacing="4" IsVisible="{Binding SupportsFilters}">
+				<StackPanel Orientation="Vertical" Margin="8,0,8,4" DockPanel.Dock="Top" Spacing="4" IsVisible="{Binding SupportsFilters}">
 					<ItemsControl ItemsSource="{Binding Filters}">
-						<ItemsControl.Styles>
-							<Style Selector="ItemsPresenter > ContentPresenter, ItemsControl > ContentPresenter:nth-child(odd)">
-								<Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
-							</Style>
-							<Style Selector="ItemsPresenter > ContentPresenter, ItemsControl > ContentPresenter:nth-child(even)">
-								<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
-							</Style>
-						</ItemsControl.Styles>
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>
-								<DockPanel Margin="4">
-									<Button DockPanel.Dock="Right" ZIndex="1" Margin="2,0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" VerticalContentAlignment="Center" Content="X" Command="{Binding RemoveFilterCommand}" Classes="danger" />
-									<StackPanel Spacing="4">
-										<StackPanel ZIndex="0" Orientation="Horizontal" Spacing="4">
-											<ComboBox ItemsSource="{Binding AvailableFiltersList, Mode=TwoWay}" DockPanel.Dock="Top" SelectedItem="{Binding SelectedObjectType, Mode=TwoWay}" HorizontalAlignment="Stretch" Height="32" MinWidth="128">
-												<ComboBox.ItemContainerTheme>
-													<ControlTheme TargetType="ComboBoxItem">
-														<Setter Property="Padding" Value="0" />
-														<Setter Property="Margin" Value="0" />
-													</ControlTheme>
-												</ComboBox.ItemContainerTheme>
-												<ComboBox.ItemTemplate>
-													<DataTemplate>
-														<Panel Margin="0" Background="{DynamicResource SurfaceSunkenBrush}">
+								<Border Classes="card" Margin="0,0,0,4" Padding="6">
+									<DockPanel>
+										<Button Classes="ghost" DockPanel.Dock="Right" Margin="4,0,0,0" VerticalAlignment="Top" Command="{Binding RemoveFilterCommand}" ToolTip.Tip="Remove filter">
+											<materialIcons:MaterialIcon Kind="Close" Width="14" Height="14" />
+										</Button>
+										<StackPanel Spacing="4">
+											<StackPanel Orientation="Horizontal" Spacing="4">
+												<ComboBox ItemsSource="{Binding AvailableFiltersList, Mode=TwoWay}" SelectedItem="{Binding SelectedObjectType, Mode=TwoWay}" HorizontalAlignment="Stretch" MinWidth="128">
+													<ComboBox.ItemContainerTheme>
+														<ControlTheme TargetType="ComboBoxItem">
+															<Setter Property="Padding" Value="0" />
+															<Setter Property="Margin" Value="0" />
+														</ControlTheme>
+													</ComboBox.ItemContainerTheme>
+													<ComboBox.ItemTemplate>
+														<DataTemplate>
 															<StackPanel Orientation="Horizontal" Margin="4" >
-																<materialIcons:MaterialIcon Kind="{Binding IconName, Converter={StaticResource EnumToMaterialIconConverter}}" Width="24" Height="24" Margin="2"/>
+																<materialIcons:MaterialIcon Kind="{Binding IconName, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2"/>
 																<TextBlock VerticalAlignment="Center" Text="{Binding DisplayName}" />
 															</StackPanel>
-														</Panel>
-													</DataTemplate>
-												</ComboBox.ItemTemplate>
-											</ComboBox>
-											<ComboBox ItemsSource="{Binding AvailableProperties}" SelectedItem="{Binding SelectedProperty}" DisplayMemberBinding="{Binding Name}"/>
-											<ComboBox ItemsSource="{Binding AvailableOperators}" SelectedItem="{Binding SelectedOperator}"/>
+														</DataTemplate>
+													</ComboBox.ItemTemplate>
+												</ComboBox>
+												<ComboBox ItemsSource="{Binding AvailableProperties}" SelectedItem="{Binding SelectedProperty}" DisplayMemberBinding="{Binding Name}"/>
+												<ComboBox ItemsSource="{Binding AvailableOperators}" SelectedItem="{Binding SelectedOperator}"/>
+											</StackPanel>
+											<Grid>
+												<TextBox Text="{Binding TextValue}" PlaceholderText="Value" IsVisible="{Binding IsTextValue}"/>
+												<DatePicker SelectedDate="{Binding DateValue}" IsVisible="{Binding IsDateValue}"/>
+												<ComboBox ItemsSource="{Binding AvailableEnumValues}" SelectedItem="{Binding EnumValue}" IsVisible="{Binding IsEnumValue}"/>
+												<CheckBox IsChecked="{Binding BoolValue}" IsVisible="{Binding IsBoolValue}" />
+											</Grid>
 										</StackPanel>
-										<Grid DockPanel.Dock="Bottom">
-											<TextBox Text="{Binding TextValue}" PlaceholderText="Value" IsVisible="{Binding IsTextValue}"/>
-											<DatePicker SelectedDate="{Binding DateValue}" IsVisible="{Binding IsDateValue}"/>
-											<ComboBox ItemsSource="{Binding AvailableEnumValues}" SelectedItem="{Binding EnumValue}" IsVisible="{Binding IsEnumValue}"/>
-											<CheckBox IsChecked="{Binding BoolValue}" IsVisible="{Binding IsBoolValue}" />
-										</Grid>
-									</StackPanel>
-								</DockPanel>
+									</DockPanel>
+								</Border>
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>
 					<DockPanel>
-						<TextBlock DockPanel.Dock="Left" Margin="4" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" />
-						<Button Command="{Binding ExpandAllCommand}" ToolTip.Tip="Expand all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
-							<materialIcons:MaterialIcon Kind="ExpandAll" Width="24" Height="24" Margin="2" />
+						<TextBlock Classes="muted" DockPanel.Dock="Left" Margin="4" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" />
+						<Button Classes="icon" Command="{Binding ExpandAllCommand}" ToolTip.Tip="Expand all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
+							<materialIcons:MaterialIcon Kind="ExpandAll" Width="16" Height="16" />
 						</Button>
-						<Button Command="{Binding CollapseAllCommand}" ToolTip.Tip="Collapse all catagories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
-							<materialIcons:MaterialIcon Kind="CollapseAll" Width="24" Height="24" Margin="2" />
+						<Button Classes="icon" Command="{Binding CollapseAllCommand}" ToolTip.Tip="Collapse all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
+							<materialIcons:MaterialIcon Kind="CollapseAll" Width="16" Height="16" />
 						</Button>
-						<Button Command="{Binding AddFilterCommand}" ToolTip.Tip="Add a search filter" DockPanel.Dock="Right" HorizontalAlignment="Right" IsVisible="{Binding SupportsFilters}">
-							<materialIcons:MaterialIcon Kind="Plus" Width="24" Height="24" Margin="2" />
+						<Button Classes="icon" Command="{Binding AddFilterCommand}" ToolTip.Tip="Add a search filter" DockPanel.Dock="Right" HorizontalAlignment="Right" IsVisible="{Binding SupportsFilters}">
+							<materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16" />
 						</Button>
 					</DockPanel>
 				</StackPanel>
-				<DockPanel DockPanel.Dock="Top" Margin="4" IsVisible="{Binding HasOnlineBrowseResults}">
-					<TextBlock DockPanel.Dock="Left" Margin="4" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" />
+				<DockPanel DockPanel.Dock="Top" Margin="8,0,8,4" IsVisible="{Binding HasOnlineBrowseResults}">
+					<TextBlock Classes="muted" DockPanel.Dock="Left" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" />
 				</DockPanel>
 			</DockPanel>
-			<DockPanel Grid.Row="3">
-				<TreeDataGrid Source="{Binding TreeDataGridSource}" CanUserResizeColumns="True" CanUserSortColumns="True" IsVisible="{Binding UsesTreeDataGrid}">
-					<TreeDataGrid.Styles>
-						<Style Selector="TreeDataGrid TreeDataGridRow">
-							<Setter Property="Height" Value="32"/>
-						</Style>
-						<Style Selector="TreeDataGrid TreeDataGridRow:nth-child(even)">
-							<Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}"/>
-						</Style>
-					</TreeDataGrid.Styles>
+			<Grid Grid.Row="3">
+				<TreeDataGrid Source="{Binding TreeDataGridSource}" CanUserResizeColumns="True" CanUserSortColumns="True" IsVisible="{Binding UsesTreeDataGrid}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
 					<TreeDataGrid.Resources>
 						<!-- Template for Name column cells -->
 						<DataTemplate x:Key="Object" DataType="mo:FileSystemItem">
 							<StackPanel Orientation="Horizontal" >
-								<materialIcons:MaterialIcon Kind="{Binding DisplayIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="24" Height="24" Margin="2"/>
+								<materialIcons:MaterialIcon Kind="{Binding DisplayIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" IsVisible="{Binding !IsLeafNode}"/>
+								<materialIcons:MaterialIcon Kind="{Binding SourceIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" IsVisible="{Binding IsLeafNode}" ToolTip.Tip="{Binding NiceObjectSource}"/>
+								<materialIcons:MaterialIcon Kind="{Binding OriginIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" IsVisible="{Binding IsLeafNode}" ToolTip.Tip="{Binding FileLocation}"/>
 								<TextBlock VerticalAlignment="Center" Text="{Binding NameComputed}"/>
 								<StackPanel.ContextMenu>
 									<ContextMenu IsVisible="{Binding HasContextActions}" IsEnabled="{Binding HasContextActions}">
@@ -165,7 +152,9 @@ x:DataType="vm:FolderTreeViewModel">
 						<!-- Edit template for Name column cells -->
 						<DataTemplate x:Key="Edit" DataType="mo:FileSystemItem">
 							<StackPanel Orientation="Horizontal" >
-								<materialIcons:MaterialIcon Kind="{Binding DisplayIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="24" Height="24" Margin="2" />
+								<materialIcons:MaterialIcon Kind="{Binding DisplayIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" IsVisible="{Binding !IsLeafNode}"/>
+								<materialIcons:MaterialIcon Kind="{Binding SourceIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" IsVisible="{Binding IsLeafNode}" ToolTip.Tip="{Binding NiceObjectSource}"/>
+								<materialIcons:MaterialIcon Kind="{Binding OriginIcon, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" IsVisible="{Binding IsLeafNode}" ToolTip.Tip="{Binding FileLocation}"/>
 								<TextBlock VerticalAlignment="Center" Text="{Binding NameComputed}"/>
 								<StackPanel.ContextMenu>
 									<ContextMenu IsVisible="{Binding HasContextActions}" IsEnabled="{Binding HasContextActions}">
@@ -178,7 +167,7 @@ x:DataType="vm:FolderTreeViewModel">
 					</TreeDataGrid.Resources>
 				</TreeDataGrid>
 				<vi:OnlineBrowseResultsView IsVisible="{Binding HasOnlineBrowseResults}" />
-			</DockPanel>
+			</Grid>
 		</Grid>
 	</DockPanel>
 </UserControl>

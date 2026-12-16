@@ -59,6 +59,8 @@ public class EnumToMaterialIconConverter : IValueConverter
 	{
 		{ nameof(ObjectIndexEntry), "ViewList" },
 		{ nameof(ObjectMetadata), "ViewListOutline" },
+		{ nameof(FileLocation.Local), "Folder" },
+		{ nameof(FileLocation.Online), "Cloud" },
 	};
 
 	static readonly Dictionary<ObjectType, string> ObjectMapping = new()

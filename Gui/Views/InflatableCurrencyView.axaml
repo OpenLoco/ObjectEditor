@@ -1,8 +1,8 @@
 <Styles
-xmlns="https://github.com/avaloniaui"
-xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-xmlns:vi="using:Gui.Views"
-xmlns:vm="using:Gui.ViewModels">
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:vi="using:Gui.Views"
+	xmlns:vm="using:Gui.ViewModels">
 	<Design.PreviewWith>
 		<vi:InflatableCurrencyView />
 	</Design.PreviewWith>
@@ -22,12 +22,11 @@ xmlns:vm="using:Gui.ViewModels">
 								   FormatString="F0"
 								   ParsingNumberStyle="Integer">
 					</NumericUpDown>
-					<Border Background="{DynamicResource SurfaceBrush}">
-						<StackPanel Orientation="Horizontal" Spacing="4" Margin="4" >
+					<Border Classes="card" Padding="6">
+						<StackPanel Orientation="Horizontal" Spacing="6" >
 							<!-- Year Input -->
 							<TextBlock Text="Year:" VerticalAlignment="Center" ToolTip.Tip="The year for the inflation calculation."/>
 							<NumericUpDown Value="{Binding Year}"
-										   Background="{DynamicResource SurfaceElevatedBrush}"
 										   ShowButtonSpinner="True"
 										   Minimum="1800"
 										   Maximum="2100"
@@ -39,7 +38,6 @@ xmlns:vm="using:Gui.ViewModels">
 							<!-- Divisor Display -->
 							<TextBlock Text="Div:" VerticalAlignment="Center" ToolTip.Tip="The divisor for the inflation calculation. This is not editable because it is hardcoded in OpenLoco." />
 							<TextBox Text="{Binding Divisor, StringFormat='{}{0}'}"
-									 Background="{DynamicResource SurfaceElevatedBrush}"
 									 VerticalAlignment="Center"
 									 Width="48"
 									 IsReadOnly="True"
@@ -48,7 +46,6 @@ xmlns:vm="using:Gui.ViewModels">
 							<!-- Exchange Rate Input -->
 							<TextBlock Text="Rate:" VerticalAlignment="Center" ToolTip.Tip="The exchange rate for the inflation calculation." />
 							<NumericUpDown Value="{Binding ExchangeRate}"
-										   Background="{DynamicResource SurfaceElevatedBrush}"
 										   ShowButtonSpinner="True"
 										   Minimum="0"
 										   Width="96"
@@ -60,7 +57,8 @@ xmlns:vm="using:Gui.ViewModels">
 							<!-- Effective Cost Display -->
 							<TextBlock Text="→" VerticalAlignment="Center" ToolTip.Tip="The inflation-adjusted cost that you should see in-game." />
 							<TextBox Text="{Binding InflationAdjustedCost}"
-									 Background="{DynamicResource SuccessBrush}" 
+									 Background="{DynamicResource SuccessBrush}"
+									 Foreground="{DynamicResource SuccessForegroundBrush}"
 									 VerticalAlignment="Center"
 									 FontWeight="Bold"
 									 Width="64"

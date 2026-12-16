@@ -5,56 +5,57 @@ xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 xmlns:vm="using:Gui.ViewModels"
 xmlns:gui="using:Gui"
+xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
 mc:Ignorable="d"
 x:Class="Gui.Views.ViewModelGroupView"
 x:DataType="vm:ViewModelGroup">
 
-	<Border BorderThickness="1" Margin="4">
-		<DockPanel Margin="4">
-			<StackPanel Orientation="Horizontal" Spacing="6" DockPanel.Dock="Top" Margin="0,0,0,6">
-				<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-				<Button Content="✕"
-						Padding="4,0"
-						Command="{Binding RemoveGroupCommand}"
-						IsEnabled="{Binding CanRemoveGroup}"
-						ToolTip.Tip="Remove this group"
-						VerticalAlignment="Center"/>
-				<Button Content="+"
-						ToolTip.Tip="Add view to this group"
-						VerticalAlignment="Center">
-					<Button.Flyout>
-						<Flyout Placement="Bottom">
-							<ItemsControl ItemsSource="{Binding AllViewModels}">
-								<ItemsControl.ItemTemplate>
-									<DataTemplate>
-										<Button Content="{Binding DisplayName}"
-												Command="{Binding $parent[ItemsControl].((vm:ViewModelGroup)DataContext).AddViewModelFromParameterCommand}"
-												CommandParameter="{Binding}"
-												HorizontalAlignment="Stretch"
-												HorizontalContentAlignment="Left"
-												Margin="2"/>
-									</DataTemplate>
-								</ItemsControl.ItemTemplate>
-							</ItemsControl>
-						</Flyout>
-					</Button.Flyout>
-				</Button>
-			</StackPanel>
+	<Border Classes="panel" Margin="4">
+		<DockPanel>
+			<Border Classes="toolbar" DockPanel.Dock="Top">
+				<StackPanel Orientation="Horizontal" Spacing="6">
+					<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+					<Button Classes="ghost"
+							Command="{Binding RemoveGroupCommand}"
+							IsEnabled="{Binding CanRemoveGroup}"
+							ToolTip.Tip="Remove this group"
+							VerticalAlignment="Center">
+						<materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
+					</Button>
+					<Button Classes="ghost"
+							ToolTip.Tip="Add view to this group"
+							VerticalAlignment="Center">
+						<materialIcons:MaterialIcon Kind="Plus" Width="14" Height="14"/>
+						<Button.Flyout>
+							<Flyout Placement="Bottom">
+								<ItemsControl ItemsSource="{Binding AllViewModels}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate>
+											<Button Content="{Binding DisplayName}"
+													Command="{Binding $parent[ItemsControl].((vm:ViewModelGroup)DataContext).AddViewModelFromParameterCommand}"
+													CommandParameter="{Binding}"
+													HorizontalAlignment="Stretch"
+													HorizontalContentAlignment="Left"
+													Margin="2"/>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</Flyout>
+						</Button.Flyout>
+					</Button>
+				</StackPanel>
+			</Border>
 			<TabControl ItemsSource="{Binding ViewModels}">
-				<TabControl.Styles>
-					<Style Selector="TabItem">
-						<Setter Property="Padding" Value="2, 0, 2, 0"/>
-					</Style>
-				</TabControl.Styles>
 				<TabControl.ItemTemplate>
 					<DataTemplate>
-						<StackPanel Orientation="Horizontal" Spacing="4">
+						<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
 							<TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" />
-							<Button Content="✕"
-									Padding="4,0"
+							<Button Classes="ghost"
 									Command="{Binding $parent[TabControl].((vm:ViewModelGroup)DataContext).RemoveViewModelCommand}"
 									CommandParameter="{Binding}"
-									ToolTip.Tip="Close this view" />
+									ToolTip.Tip="Close this view">
+								<materialIcons:MaterialIcon Kind="Close" Width="12" Height="12"/>
+							</Button>
 						</StackPanel>
 					</DataTemplate>
 				</TabControl.ItemTemplate>

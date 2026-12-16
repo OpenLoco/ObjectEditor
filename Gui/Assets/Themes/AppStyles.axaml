@@ -2,20 +2,133 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
         xmlns:vi="using:Gui.Views">
+	<!-- Base surfaces -->
 	<Style Selector="Window">
 		<Setter Property="Background" Value="{DynamicResource BackgroundBrush}" />
 		<Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
 	</Style>
-	<Style Selector="TabItem">
-		<Setter Property="FontSize" Value="16" />
-		<Setter Property="Margin" Value="0" />
-		<Setter Property="Height" Value="16" />
-		<Setter Property="Padding" Value="8" />
-	</Style>
 	<Style Selector="Border">
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-		<Setter Property="CornerRadius" Value="4" />
-		<Setter Property="Margin" Value="0" />
+	</Style>
+	<Style Selector="Border.card">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="Padding" Value="8" />
+	</Style>
+	<Style Selector="Border.panel">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+	</Style>
+	<Style Selector="Border.toolbar">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="0,0,0,1" />
+		<Setter Property="Padding" Value="8,6" />
+	</Style>
+
+	<!-- Typography -->
+	<Style Selector="TextBlock.muted">
+		<Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+	</Style>
+	<Style Selector="TextBlock.subtle">
+		<Setter Property="Foreground" Value="{DynamicResource TextSubtleBrush}" />
+	</Style>
+	<Style Selector="TextBlock.section">
+		<Setter Property="FontSize" Value="14" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Margin" Value="0,0,0,4" />
+	</Style>
+
+	<!-- Tabs -->
+	<Style Selector="TabControl">
+		<Setter Property="Padding" Value="0" />
+		<Setter Property="CornerRadius" Value="6" />
+	</Style>
+	<Style Selector="TabItem">
+		<Setter Property="FontSize" Value="14" />
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="Padding" Value="12,6" />
+		<Setter Property="Margin" Value="0,0,2,0" />
+		<Setter Property="CornerRadius" Value="6,6,0,0" />
+	</Style>
+	<Style Selector="TabStripItem">
+		<Setter Property="FontSize" Value="14" />
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="Padding" Value="12,6" />
+		<Setter Property="Margin" Value="0,0,2,0" />
+		<Setter Property="CornerRadius" Value="6,6,0,0" />
+	</Style>
+	<!-- Fluent draws a coloured underline on the selected tab; the rounded tab background is enough. -->
+	<Style Selector="TabItem /template/ Border#PART_SelectedPipe">
+		<Setter Property="IsVisible" Value="False" />
+	</Style>
+	<Style Selector="TabStripItem /template/ Border#PART_SelectedPipe">
+		<Setter Property="IsVisible" Value="False" />
+	</Style>
+
+	<!-- Inputs -->
+	<Style Selector="TextBox">
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="Padding" Value="8,4" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+	<Style Selector="ComboBox">
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="Padding" Value="8,4" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+	<Style Selector="NumericUpDown">
+		<Setter Property="MinHeight" Value="32" />
+	</Style>
+	<Style Selector="DatePicker">
+		<Setter Property="MinHeight" Value="32" />
+	</Style>
+	<Style Selector="CheckBox">
+		<Setter Property="MinHeight" Value="28" />
+	</Style>
+	<Style Selector="ToggleSwitch">
+		<Setter Property="MinHeight" Value="32" />
+	</Style>
+	<Style Selector="Slider">
+		<Setter Property="MinHeight" Value="24" />
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+	</Style>
+
+	<!-- Buttons -->
+	<Style Selector="Button">
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="Padding" Value="10,4" />
+		<Setter Property="HorizontalContentAlignment" Value="Center" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+	<Style Selector="Button.toolbar">
+		<Setter Property="Padding" Value="8,4" />
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="Margin" Value="0,0,4,0" />
+	</Style>
+	<Style Selector="Button.icon">
+		<Setter Property="Padding" Value="6" />
+		<Setter Property="MinWidth" Value="32" />
+		<Setter Property="MinHeight" Value="32" />
+		<Setter Property="HorizontalContentAlignment" Value="Center" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+	<Style Selector="Button.ghost">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="Padding" Value="4" />
+		<Setter Property="MinWidth" Value="24" />
+		<Setter Property="MinHeight" Value="24" />
+	</Style>
+	<Style Selector="Button.ghost:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+	</Style>
+	<Style Selector="Button.ghost:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource BorderStrongBrush}" />
 	</Style>
 	<Style Selector="Button.danger">
 		<Setter Property="Background" Value="{DynamicResource DangerBrush}" />
@@ -87,17 +200,46 @@
 		<Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
 		<Setter Property="Opacity" Value="0.8" />
 	</Style>
-	<Style Selector="TextBox">
-		<Setter Property="VerticalContentAlignment" Value="Center" />
-	</Style>
-	<!-- These three controls resolve Fluent's baked-in SystemControl* brushes, which cannot be
-	     overridden from application resources, so their themed colours are set explicitly here. -->
+
+	<!-- Lists, grids and expanders -->
 	<Style Selector="ListBox">
 		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="4" />
 	</Style>
-	<Style Selector="Slider">
+	<Style Selector="Expander">
 		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="Padding" Value="0" />
+		<Setter Property="Margin" Value="0,0,0,8" />
+	</Style>
+	<Style Selector="TreeDataGrid">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="0" />
+	</Style>
+	<Style Selector="TreeDataGrid TreeDataGridRow">
+		<Setter Property="MinHeight" Value="30" />
+	</Style>
+	<Style Selector="TreeDataGrid TreeDataGridRow:nth-child(even)">
+		<Setter Property="Background" Value="{DynamicResource SurfaceSunkenBrush}" />
+	</Style>
+	<Style Selector="TreeDataGrid TreeDataGridRow:pointerover">
+		<Setter Property="Background" Value="{DynamicResource SecondaryBrush}" />
+	</Style>
+	<Style Selector="TreeDataGrid TreeDataGridRow:selected">
+		<Setter Property="Background" Value="{DynamicResource PrimarySubtleBrush}" />
+	</Style>
+	<Style Selector="DataGrid">
+		<Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="RowBackground" Value="{DynamicResource SurfaceBrush}" />
+		<Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderSubtleBrush}" />
+		<Setter Property="VerticalGridLinesBrush" Value="{DynamicResource BorderSubtleBrush}" />
 	</Style>
 	<Style Selector="ProgressBar">
 		<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
@@ -106,6 +248,8 @@
 	<Style Selector="GridSplitter">
 		<Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
 	</Style>
+
+	<!-- Property grids -->
 	<Style Selector="pgc|PropertyGrid">
 		<Setter Property="IsTitleVisible" Value="False" />
 		<Setter Property="IsHeaderVisible" Value="False" />

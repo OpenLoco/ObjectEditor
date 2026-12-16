@@ -15,18 +15,16 @@
 	</Design.DataContext>
 
 	<DockPanel>
-		<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4" Spacing="4">
-			<Button
-				Padding="8,4"
-				Command="{Binding ImportJsonCommand}">
-				Import JSON
-			</Button>
-			<Button
-				Padding="8,4"
-				Command="{Binding ExportJsonCommand}">
-				Export JSON
-			</Button>
-		</StackPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Orientation="Horizontal" Spacing="4">
+				<Button Classes="toolbar" Command="{Binding ImportJsonCommand}">
+					Import JSON
+				</Button>
+				<Button Classes="toolbar" Command="{Binding ExportJsonCommand}">
+					Export JSON
+				</Button>
+			</StackPanel>
+		</Border>
 		<ScrollViewer>
 			<pgc:PropertyGrid
 				DataContext="{Binding}"

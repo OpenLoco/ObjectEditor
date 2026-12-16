@@ -623,18 +623,15 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 						string.Empty, // the column name. it looks better with no name
 						"Object",
 						"Edit",
-						new GridLength(1, GridUnitType.Auto),
+						new GridLength(1, GridUnitType.Star),
 						new()
 						{
 							IsTextSearchEnabled = true,
 							TextSearchValueSelector = x => x.ToString()
 						}),
 					x => x.SubNodes),
-				new TextColumn<FileSystemItem, string?>("Source", x => GetNiceObjectSource(x.ObjectSource)),
-				new TextColumn<FileSystemItem, FileLocation?>("Origin", x => x.FileLocation),
 				new TextColumn<FileSystemItem, DateOnly?>("Created", x => x.CreatedDate),
 				new TextColumn<FileSystemItem, DateOnly?>("Modified", x => x.ModifiedDate),
-				new TextColumn<FileSystemItem, ObjectType?>("Type", x => x.ObjectType),
 			},
 		};
 
@@ -648,17 +645,6 @@ public class FolderTreeViewModel : ReactiveObject, IDisposable
 
 		this.RaisePropertyChanged(nameof(TreeDataGridSource));
 	}
-
-	static string GetNiceObjectSource(ObjectSource? os)
-		=> os switch
-		{
-			ObjectSource.Custom => "Custom",
-			ObjectSource.LocomotionSteam => "Steam",
-			ObjectSource.LocomotionGoG => "GoG",
-			ObjectSource.OpenLoco => "OpenLoco",
-			null => string.Empty,
-			_ => throw new NotImplementedException($"Unsupported object source: {os}"),
-		};
 
 	public static FileSystemItem IndexEntryToFileSystemItem(ObjectIndexEntry x, string baseDirectory, FileLocation fileLocation)
 	{

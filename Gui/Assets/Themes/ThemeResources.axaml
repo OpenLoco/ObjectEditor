@@ -50,6 +50,9 @@
 			<Color x:Key="ImagePreviewBackgroundColor">#FF4682B4</Color>
 			<Color x:Key="ImagePreviewBorderColor">#FFFFD700</Color>
 			<Color x:Key="ImagePreviewOriginColor">#FFFF0000</Color>
+
+			<!-- Fluent draws a coloured underline on the selected tab; the rounded tab background is enough. -->
+			<SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="Transparent" />
 		</ResourceDictionary>
 		<ResourceDictionary x:Key="Dark">
 			<!-- Surfaces & containers -->
@@ -95,6 +98,9 @@
 			<Color x:Key="ImagePreviewBackgroundColor">#FF1E222B</Color>
 			<Color x:Key="ImagePreviewBorderColor">#FF22D3EE</Color>
 			<Color x:Key="ImagePreviewOriginColor">#FFF8A0AB</Color>
+
+			<!-- Fluent draws a coloured underline on the selected tab; the rounded tab background is enough. -->
+			<SolidColorBrush x:Key="TabItemHeaderSelectedPipeFill" Color="Transparent" />
 		</ResourceDictionary>
 	</ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

@@ -9,37 +9,37 @@
 	x:DataType="vm:RequiredObjectsListViewModel">
 
 	<DockPanel>
-		<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="4">
-			<Button Command="{Binding AddItemCommand}"
-					ToolTip.Tip="Select and add an object from the current folder to the list">
-				Add object
-			</Button>
-			<Button Command="{Binding RemoveSelectedItemCommand}"
-					Classes="danger"
-					ToolTip.Tip="Remove the currently selected object from the list (Delete)">
-				Remove selected
-			</Button>
-			<Separator Width="8" />
-			<Button Command="{Binding PopulateFromFolderCommand}"
-					ToolTip.Tip="Clear the list and populate it with all objects from a selected folder">
-				Populate from folder
-			</Button>
-			<Button Command="{Binding CopyCommand}"
-					ToolTip.Tip="Copy the required objects list to clipboard as JSON">
-				Copy list
-			</Button>
-			<Button Command="{Binding PasteCommand}"
-					ToolTip.Tip="Replace the required objects list with objects from clipboard (JSON format)">
-				Paste list
-			</Button>
-			<Button Command="{Binding ClearCommand}"
-					Classes="danger"
-					ToolTip.Tip="Remove all required objects from the list">
-				Clear
-			</Button>
-			<TextBlock VerticalAlignment="Center"
-					   Text="{Binding Items.Count, StringFormat='({0} items)'}" />
-		</StackPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Orientation="Horizontal" Spacing="4">
+				<Button Classes="toolbar" Command="{Binding AddItemCommand}"
+						ToolTip.Tip="Select and add an object from the current folder to the list">
+					Add object
+				</Button>
+				<Button Classes="danger toolbar" Command="{Binding RemoveSelectedItemCommand}"
+						ToolTip.Tip="Remove the currently selected object from the list (Delete)">
+					Remove selected
+				</Button>
+				<Separator Width="1" Height="NaN" Margin="4,0" />
+				<Button Classes="toolbar" Command="{Binding PopulateFromFolderCommand}"
+						ToolTip.Tip="Clear the list and populate it with all objects from a selected folder">
+					Populate from folder
+				</Button>
+				<Button Classes="toolbar" Command="{Binding CopyCommand}"
+						ToolTip.Tip="Copy the required objects list to clipboard as JSON">
+					Copy list
+				</Button>
+				<Button Classes="toolbar" Command="{Binding PasteCommand}"
+						ToolTip.Tip="Replace the required objects list with objects from clipboard (JSON format)">
+					Paste list
+				</Button>
+				<Button Classes="danger toolbar" Command="{Binding ClearCommand}"
+						ToolTip.Tip="Remove all required objects from the list">
+					Clear
+				</Button>
+				<TextBlock Classes="muted" VerticalAlignment="Center" Margin="4,0"
+						   Text="{Binding Items.Count, StringFormat='({0} items)'}" />
+			</StackPanel>
+		</Border>
 		<DataGrid
 			ItemsSource="{Binding Items}"
 			SelectedItem="{Binding SelectedItem}"

@@ -1,0 +1,21 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="700"
+	x:Class="Gui.Views.VehicleView2"
+	x:DataType="vm:VehicleViewModel2">
+
+	<!-- Only the simple scalar properties live on VehicleViewModel2; the components, cargo, dependencies
+	     and sounds each have their own view model and view, shown as their own tabs. -->
+	<ScrollViewer>
+		<vi:ExtendedPropertyGrid DataContext="{Binding}"
+								 IsHeaderVisible="True"
+								 IsCategoryVisible="False"
+								 IsAutoNameWidth="True"
+								 IsQuickFilterVisible="True" />
+	</ScrollViewer>
+</UserControl>

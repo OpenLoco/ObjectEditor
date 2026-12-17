@@ -1,0 +1,144 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:gvm="using:Gui.ViewModels"
+	xmlns:domv="using:Definitions.ObjectModels.Objects.Vehicle"
+	xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+	x:Class="Gui.Views.VehicleSoundsView"
+	x:DataType="vm:VehicleSoundsViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="4">
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Driving sound" FontWeight="SemiBold" />
+					<ComboBox ItemsSource="{Binding Source={x:Static vm:VehicleSoundsViewModel.DrivingSoundTypes}}"
+							  SelectedItem="{Binding DrivingSoundType, Mode=TwoWay}"
+							  HorizontalAlignment="Left"
+							  MinWidth="200" />
+					<StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsDrivingSoundTypeSet}">
+						<TextBlock Text="Sound object:" VerticalAlignment="Center" />
+						<TextBlock Text="{Binding DrivingSoundName}" VerticalAlignment="Center" MinWidth="160" />
+						<Button Content="Pick…" Command="{Binding PickDrivingSoundCommand}" ToolTip.Tip="Select the sound object used for the driving sound" />
+						<Button Content="✕" Classes="danger" Command="{Binding ClearDrivingSoundCommand}" ToolTip.Tip="Clear the driving sound object reference" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4" IsVisible="{Binding IsFrictionSound}">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Friction sound" FontWeight="SemiBold" />
+					<pgc:PropertyGrid DataContext="{Binding FrictionSound}" IsCategoryVisible="False" />
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4" IsVisible="{Binding IsSimpleMotorSound}">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Simple motor sound" FontWeight="SemiBold" />
+					<pgc:PropertyGrid DataContext="{Binding SimpleMotorSound}" IsCategoryVisible="False" />
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4" IsVisible="{Binding IsGearboxMotorSound}">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Gearbox motor sound" FontWeight="SemiBold" />
+					<pgc:PropertyGrid DataContext="{Binding GearboxMotorSound}" IsCategoryVisible="False" />
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Start sounds (horn)" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddStartSoundCommand}" ToolTip.Tip="Select a sound the vehicle can make when starting" />
+						<TextBlock Text="{Binding StartSoundsSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding StartSounds}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:SoundReferenceViewModel">
+								<StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+									<TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="160" />
+									<TextBlock Text="{Binding ObjectSource}" VerticalAlignment="Center" Opacity="0.7" />
+									<Button Content="✕"
+											Classes="danger"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveStartSoundCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this start sound" />
+								</StackPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Crossing sounds (whistle)" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddCrossingSoundCommand}" ToolTip.Tip="Select the sound the vehicle makes at a rail crossing" />
+						<TextBlock Text="{Binding CrossingSoundsSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding CrossingSounds}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:SoundReferenceViewModel">
+								<StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+									<TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="160" />
+									<TextBlock Text="{Binding ObjectSource}" VerticalAlignment="Center" Opacity="0.7" />
+									<Button Content="✕"
+											Classes="danger"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveCrossingSoundCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this crossing sound" />
+								</StackPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Particle emitters" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddParticleEmitterCommand}" />
+						<TextBlock Text="{Binding ParticleEmittersSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding ParticleEmitters}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="domv:EmitterAnimation">
+								<Border BorderThickness="1" Margin="0,2" Padding="4">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveParticleEmitterCommand}"
+												CommandParameter="{Binding}" />
+										<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Ship wake" FontWeight="SemiBold" />
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<TextBlock Text="Wake spacing:" VerticalAlignment="Center" />
+						<NumericUpDown Value="{Binding ShipWakeSpacing}" Minimum="0" Maximum="255" Width="120" FormatString="F0" ParsingNumberStyle="Integer" />
+						<TextBlock Text="0 = single wake, &gt; 0 = two wakes offset by this value" VerticalAlignment="Center" Opacity="0.7" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

@@ -8,11 +8,13 @@ using Definitions.ObjectModels;
 using Definitions.ObjectModels.Objects.Common;
 using Definitions.ObjectModels.Objects.Sound;
 using Definitions.ObjectModels.Types;
+using Gui.Attributes;
 using Gui.Models;
 using Gui.Models.Audio;
 using Gui.ViewModels.Graphics;
 using Gui.ViewModels.Loco.Objects.Building;
 using Gui.ViewModels.Loco.Objects.TownNames;
+using Gui.ViewModels.Loco.Objects.Vehicle;
 using Gui.Views;
 using Microsoft.Extensions.Logging;
 using MsBox.Avalonia;
@@ -199,21 +201,29 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Type?> StructToViewModelTypeCache = new();
 
-	public IViewModel? GetViewModelFromStruct(LocoObject locoObject)
-	{
-		var locoStruct = locoObject.Object;
-		var structType = locoStruct.GetType();
-
-		var vmType = StructToViewModelTypeCache.GetOrAdd(structType, t =>
+	/// <summary>
+	/// Finds the view model type for an object model type. More than one view model may exist for an
+	/// object type while a replacement is being trialled, in which case the one marked with
+	/// <see cref="PreferredObjectViewModelAttribute"/> wins.
+	/// </summary>
+	public static Type? FindViewModelType(Type structType)
+		=> StructToViewModelTypeCache.GetOrAdd(structType, t =>
 			Assembly
 				.GetExecutingAssembly()
 				.GetTypes()
-				.SingleOrDefault(type
+				.Where(type
 					=> type.IsClass
 					&& !type.IsAbstract
 					&& type.BaseType?.IsGenericType == true
 					&& type.BaseType.GetGenericTypeDefinition() == typeof(BaseViewModel<>)
-					&& type.BaseType.GenericTypeArguments.Single() == t));
+					&& type.BaseType.GenericTypeArguments.Single() == t)
+				.OrderByDescending(type => type.GetCustomAttribute<PreferredObjectViewModelAttribute>() != null)
+				.FirstOrDefault());
+
+	public IViewModel? GetViewModelFromStruct(LocoObject locoObject)
+	{
+		var locoStruct = locoObject.Object;
+		var vmType = FindViewModelType(locoStruct.GetType());
 
 		if (vmType == null)
 		{
@@ -279,8 +289,19 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 		if (Model?.LocoObject != null)
 		{
-			AddViewModelToGroup(GetViewModelFromStruct(Model.LocoObject), objectGroup);
+			var objectViewModel = GetViewModelFromStruct(Model.LocoObject);
+			AddViewModelToGroup(objectViewModel, objectGroup);
 			AddViewModelToGroup(new StringTableViewModel(Model.LocoObject.StringTable), objectGroup);
+
+			// The vehicle object is too complex for a single property grid, so its editor is split into
+			// focused sub view models that each get their own tab.
+			if (objectViewModel is VehicleViewModel2 vehicleViewModel)
+			{
+				AddViewModelToGroup(vehicleViewModel.Components, objectGroup);
+				AddViewModelToGroup(vehicleViewModel.Cargo, objectGroup);
+				AddViewModelToGroup(vehicleViewModel.Dependencies, objectGroup);
+				AddViewModelToGroup(vehicleViewModel.Sounds, objectGroup);
+			}
 
 			var mediaGroup = AddViewModelGroup("Media");
 

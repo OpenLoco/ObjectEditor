@@ -11,6 +11,7 @@
 			<SolidColorBrush x:Key="BackgroundBrush" Color="#FFF2F2F2" />
 			<SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFFFF" />
 			<SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FFFFFFFF" />
+			<SolidColorBrush x:Key="SurfaceHoverBrush" Color="#FFE6E6E6" />
 			<SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#FFF2F2F2" />
 			<SolidColorBrush x:Key="OverlayBrush" Color="#66000000" />
 
@@ -65,6 +66,7 @@
 			<SolidColorBrush x:Key="BackgroundBrush" Color="#FF0F1115" />
 			<SolidColorBrush x:Key="SurfaceBrush" Color="#FF161920" />
 			<SolidColorBrush x:Key="SurfaceElevatedBrush" Color="#FF1E222B" />
+			<SolidColorBrush x:Key="SurfaceHoverBrush" Color="#FF2F3545" />
 			<SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#FF0F1115" />
 			<SolidColorBrush x:Key="OverlayBrush" Color="#CC000000" />
 

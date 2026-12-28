@@ -445,6 +445,9 @@ public static class FluentThemeBridge
 		["GroupBoxBackground"] = nameof(ColourTheme.Surface),
 		["HyperlinkButtonBackground"] = nameof(ColourTheme.Surface),
 		["MenuFlyoutItemBackground"] = nameof(ColourTheme.SurfaceElevated),
+		// Flyout items sit on MenuFlyoutPresenterBackground (SurfaceElevated), so the hover/selected
+		// background must be a distinct token or the highlight is invisible in both themes.
+		["MenuFlyoutItemBackgroundPointerOver"] = nameof(ColourTheme.SurfaceHover),
 		["MenuFlyoutPresenterBackground"] = nameof(ColourTheme.SurfaceElevated),
 		["RadioButtonBackground"] = nameof(ColourTheme.Surface),
 		["RadioButtonOuterEllipseCheckedFill"] = nameof(ColourTheme.Primary),

@@ -1,0 +1,219 @@
+@page "/licences"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Licences - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Reference data</p>
+        <h1>Licences</h1>
+        <p class="lead">People and groups credited for objects, packs and other catalogue files.</p>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load licences right now.</div>
+}
+else if (_licences is null)
+{
+    <p class="muted">Loading licences...</p>
+}
+else
+{
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (!_isAuthenticated)
+    {
+        <div class="alert alert--info">Log in to create or manage licences.</div>
+    }
+    else if (_isReadOnly)
+    {
+        <div class="alert alert--warning">The server is in read-only mode. Licences cannot be changed right now.</div>
+    }
+
+    @if (CanCurate)
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Create a licence</h2>
+            </div>
+            <EditForm Model="CreateInput" FormName="licence-create" method="post" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="newLicenceName">Name</label>
+                        <InputText @bind-Value="CreateInput.Name" id="newLicenceName" class="field-input" />
+                        <ValidationMessage For="() => CreateInput.Name" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="newLicenceText">Terms</label>
+                        <InputText @bind-Value="CreateInput.Text" id="newLicenceText" class="field-input" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Create licence</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_licences.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No licences have been created yet.</p>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Terms</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var licence in _licences)
+                        {
+                            <tr>
+                                <td><a href="@($"/licences/{licence.Id}")">@licence.Name</a></td>
+                                <td class="cell-wrap">@(string.IsNullOrWhiteSpace(licence.Text) ? "-" : licence.Text)</td>
+                                <td class="col-actions">
+                                    <a class="btn btn--secondary btn--sm" href="@($"/licences/{licence.Id}")">View</a>
+                                    @if (CanCurate)
+                                    {
+                                        <EditForm Model="DeleteInput" FormName="licence-delete" method="post" OnValidSubmit="DeleteAsync">
+                                            <input type="hidden" name="DeleteInput.Id" value="@licence.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete licence '@licence.Name'?">Delete</button>
+                                        </EditForm>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "licence-create")] private CreateModel CreateInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "licence-delete")] private DeleteModel DeleteInput { get; set; } = new();
+
+    private List<DtoLicenceEntry>? _licences;
+    private ClaimsPrincipal? _user;
+    private bool _isAuthenticated;
+    private bool _isReadOnly = true;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    private bool CanCurate => _isAuthenticated && !_isReadOnly && _user.CanCurate();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _licences = (await ApiClient.ListLicencesAsync())
+                .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+
+        if (DeleteInput?.Id > 0 && CanCurate)
+        {
+            await DeleteAsync();
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        var name = CreateInput.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        try
+        {
+            var created = await ApiClient.CreateLicenceAsync(new DtoLicenceEntry(0, name, CreateInput.Text?.Trim() ?? string.Empty));
+            RedirectManager.RedirectToWithStatus("/licences", $"Licence '{created.Name}' created.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to create licence.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (DeleteInput is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApiClient.DeleteLicenceAsync(DeleteInput.Id);
+            RedirectManager.RedirectToWithStatus("/licences", "Licence deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete licence.";
+        }
+    }
+
+    public sealed class CreateModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+
+        public string? Text { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

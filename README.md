@@ -136,6 +136,7 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
   - Reloads the just-saved version of the file
   - Checks that the reloaded file is the same as the originally-loaded file, byte for byte. This is a byte comparison of the *decoded and decompressed* bytes, not the *on-disk* bytes
 - Some tests read the original Locomotion game data from a local path (see `tests/Shared/TestConstants.cs`). These are tagged `RequiresGameData` and are excluded from CI with `dotnet test tests/Desktop.Tests/Desktop.Tests.csproj --filter "TestCategory!=RequiresGameData"` and `dotnet test tests/ObjectService.Tests/ObjectService.Tests.csproj --filter "TestCategory!=RequiresGameData"`; run the suites without the filter locally to include them.
+- Frontend logic tests live in `tests/ObjectService.Web.Tests` and run with `dotnet test tests/ObjectService.Web.Tests/ObjectService.Web.Tests.csproj --filter "TestCategory!=RequiresGameData"` (they have no game-data dependent tests).
 
 # Future Plans/Features
 - [x] Better flag editing support
@@ -166,12 +167,13 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
 - `src/Core`: shared libraries used by both applications (`Common`, `Dat`, `Definitions`, `Index`, `Shared`)
 - `src/Editor`: desktop applications and tools (`Gui`, `GuiUpdater`, `Cli`, `DatabaseTools`, `PaletteGenerator`)
 - `src/Service`: the object service and its .NET Aspire projects (`ObjectService.AppHost`, `ObjectService.Api`, `ObjectService.Web`, `ObjectService.ServiceDefaults`, `ObjectService.Client`)
-- `tests`: unit tests, split into `Desktop.Tests` and `ObjectService.Tests`
+- `tests`: unit tests, split into `Desktop.Tests`, `ObjectService.Tests` and `ObjectService.Web.Tests`
 
 ## Running the Object Service
 The object service is orchestrated with .NET Aspire. From the repository root:
 - `dotnet run --project src/Service/ObjectService.AppHost` (or `aspire run`) starts the API (`objectservice-api`) and the Blazor frontend (`objectservice-web`) and opens the Aspire dashboard
-- See `src/Service/ObjectService.Api/README.md` for service configuration and user-secrets
+- The Blazor frontend talks to the API through Aspire service discovery and keeps API tokens server-side behind an HttpOnly BFF session cookie
+- See `src/Service/ObjectService.Api/README.md` for service configuration, user-secrets and frontend details
 
 # Deploying
 Releases are built and published by the [`Release` workflow](.github/workflows/release.yml), which runs whenever a version tag is pushed.

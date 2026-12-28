@@ -1,0 +1,93 @@
+@page "/scenarios"
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>Scenarios - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Catalogue</p>
+        <h1>Scenarios</h1>
+        <p class="lead">Saved games and scenarios submitted to the catalogue.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/scenariopacks">Browse scenario packs</a>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load scenarios right now.</div>
+}
+else if (_scenarios is null)
+{
+    <p class="muted">Loading scenarios...</p>
+}
+else if (_scenarios.Count == 0)
+{
+    <div class="panel empty-state">
+        <p>No scenarios have been uploaded yet.</p>
+    </div>
+}
+else
+{
+    <section class="panel">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Uploaded</th>
+                        <th scope="col">Source</th>
+                        <th scope="col">Availability</th>
+                        <th scope="col">Authors</th>
+                        <th scope="col">Tags</th>
+                        <th scope="col">Licence</th>
+                        <th scope="col">Packs</th>
+                        <th scope="col" class="col-actions">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var scenario in _scenarios)
+                    {
+                        <tr>
+                            <td><a href="@($"/scenarios/{scenario.Id}")">@scenario.Name</a></td>
+                            <td class="cell-wrap">@(string.IsNullOrWhiteSpace(scenario.Description) ? "-" : scenario.Description)</td>
+                            <td class="nowrap">@DisplayFormat.Date(scenario.UploadedDate)</td>
+                            <td>@DisplayFormat.EnumLabel(scenario.ObjectSource)</td>
+                            <td><span class="@DisplayFormat.AvailabilityClass(scenario.Availability)">@DisplayFormat.EnumLabel(scenario.Availability)</span></td>
+                            <td>@scenario.AuthorCount</td>
+                            <td>@scenario.TagCount</td>
+                            <td>@(scenario.Licence?.Name ?? "None")</td>
+                            <td>@scenario.PackCount</td>
+                            <td class="col-actions">
+                                <a class="btn btn--secondary btn--sm" href="@($"/scenarios/{scenario.Id}")">View</a>
+                                <a class="btn btn--secondary btn--sm" href="@($"/files/scenarios/{scenario.Id}/file")">Download</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    private List<DtoScenarioListEntry>? _scenarios;
+    private bool _loadFailed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _scenarios = (await ApiClient.ListScenariosAsync())
+                .OrderByDescending(s => s.UploadedDate)
+                .ThenBy(s => s.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+}

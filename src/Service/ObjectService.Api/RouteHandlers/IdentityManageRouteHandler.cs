@@ -1,5 +1,8 @@
+using Definitions.Database;
 using Definitions.DTO.Identity;
+using Definitions.Identity;
 using Definitions.Web;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using ObjectService.Services;
 using System.Security.Claims;
@@ -25,8 +28,42 @@ public static class IdentityManageRouteHandler
 			.MapGroup(Routes.Manage)
 			.RequireAuthorization();
 
+		_ = manage.MapGet(Routes.Me, GetCurrentUserAsync);
 		_ = manage.MapPut(Routes.Profile, UpdateDisplayNameAsync);
 		_ = manage.MapDelete(Routes.Account, DeleteAccountAsync);
+	}
+
+	static async Task<IResult> GetCurrentUserAsync(HttpContext httpContext, [FromServices] UserManager<TblUser> userManager)
+	{
+		var userId = GetCurrentUserId(httpContext);
+		if (!userId.HasValue)
+		{
+			return Results.Unauthorized();
+		}
+
+		var user = await userManager.FindByIdAsync(userId.Value.ToString());
+		if (user is null)
+		{
+			return Results.NotFound();
+		}
+
+		var roles = (await userManager.GetRolesAsync(user))
+			.OrderBy(r => r, StringComparer.Ordinal)
+			.ToArray();
+		var permissions = (await userManager.GetClaimsAsync(user))
+			.Where(c => c.Type == LocoPermissions.ClaimType)
+			.Select(c => c.Value)
+			.Distinct(StringComparer.Ordinal)
+			.OrderBy(v => v, StringComparer.Ordinal)
+			.ToArray();
+
+		return Results.Ok(new DtoCurrentUser(
+			user.Id,
+			user.UserName ?? string.Empty,
+			user.Email ?? string.Empty,
+			user.EmailConfirmed,
+			roles,
+			permissions));
 	}
 
 	static async Task<IResult> UpdateDisplayNameAsync(HttpContext httpContext, [FromBody] DtoUserEntry request, [FromServices] IUserService svc, CancellationToken ct)

@@ -1,0 +1,273 @@
+@page "/tags/{Id:long}"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Tag - OpenLoco Object Service</PageTitle>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/tags">Tags</a>
+    <span aria-hidden="true">/</span>
+    <span>@(_tag is null ? Id.ToString(CultureInfo.InvariantCulture) : _tag.Name)</span>
+</nav>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">Tag not found</p>
+        <h1>We could not find that tag</h1>
+        <a class="btn btn--primary" href="/tags">Back to tags</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+    <a class="btn btn--secondary" href="/tags">Back to tags</a>
+}
+else if (_tag is null)
+{
+    <p class="muted">Loading tag...</p>
+}
+else
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">Tag</p>
+            <h1>@_tag.Name</h1>
+        </div>
+    </div>
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (_canEdit && Input is not null)
+    {
+        <EditForm Model="Input" FormName="tag-edit" method="post" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <div class="edit-layout">
+                <div class="stack stack--xl">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Details</h2>
+                        </div>
+                        <ValidationSummary class="validation-summary" />
+                        <div class="form-grid">
+                            <div class="field field--full">
+                                <label class="field-label" for="tagName">Name</label>
+                                <InputText @bind-Value="Input.Name" id="tagName" class="field-input" />
+                                <ValidationMessage For="() => Input.Name" />
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <aside class="edit-aside">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Save changes</h2>
+                        </div>
+                        <p class="muted">Changes take effect immediately in the public API and catalogue.</p>
+                        <div class="edit-actions">
+                            <button class="btn btn--primary" type="submit">Save changes</button>
+                            <a class="btn btn--secondary" href="@($"/tags/{_tag.Id}")">Cancel</a>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Referenced by</h2>
+            </div>
+            <div class="relation-grid">
+                <div class="relation-column">
+                    <p class="sidebar-title">Objects (@_tag.Objects.Count)</p>
+                    <ItemRefList Items="_tag.Objects.ToList()" BasePath="/objects" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Object packs (@_tag.ObjectPacks.Count)</p>
+                    <ItemRefList Items="_tag.ObjectPacks.ToList()" BasePath="/objectpacks" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Scenarios (@_tag.Scenarios.Count)</p>
+                    <ItemRefList Items="_tag.Scenarios.ToList()" BasePath="/scenarios" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Scenario packs (@_tag.ScenarioPacks.Count)</p>
+                    <ItemRefList Items="_tag.ScenarioPacks.ToList()" BasePath="/scenariopacks" />
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (_canDelete)
+    {
+        <section class="panel panel--danger stack" style="margin-top: 1.5rem">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete tag</h2>
+            </div>
+            <p>Deleting this tag removes it from all catalogue entries that reference it.</p>
+            <form method="post" @formname="tag-delete">
+                <AntiforgeryToken />
+                <input type="hidden" name="DeleteInput.Id" value="@_tag.Id.ToString(CultureInfo.InvariantCulture)" />
+                <button class="btn btn--danger" type="submit" data-confirm="Delete tag '@_tag.Name'?">Delete tag</button>
+            </form>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    [SupplyParameterFromForm(FormName = "tag-edit")] private EditModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "tag-delete")] private DeleteModel? DeleteInput { get; set; }
+
+    private DtoTagDescriptor? _tag;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool _isReadOnly = true;
+    private bool _isAuthenticated;
+    private bool _canEdit;
+    private bool _canDelete;
+    private ClaimsPrincipal _user = new();
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _tag = await ApiClient.GetTagDescriptorAsync((UniqueObjectId)Id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : "Unable to load this tag right now.";
+            return;
+        }
+
+        if (_tag is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _canEdit = _isAuthenticated && !_isReadOnly && _user.CanCurate();
+        _canDelete = _canEdit;
+
+        if (DeleteInput is not null && _canDelete)
+        {
+            await DeleteAsync();
+            return;
+        }
+
+        if (!_canEdit)
+        {
+            return;
+        }
+
+        Input ??= new EditModel { Name = _tag.Name };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Input is null || _tag is null)
+        {
+            return;
+        }
+
+        var name = Input.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Tag name is required.";
+            return;
+        }
+
+        try
+        {
+            var updated = await ApiClient.UpdateTagAsync(_tag.Id, new DtoTagEntry(_tag.Id, name));
+            if (updated is null)
+            {
+                _notFound = true;
+                _errorMessage = "Tag not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"/tags/{_tag.Id}", $"Tag '{updated.Name}' updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update tag. Please try again later.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (DeleteInput is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteTagAsync(DeleteInput.Id);
+            if (!deleted)
+            {
+                _errorMessage = "Tag not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/tags", $"Tag '{_tag?.Name}' deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete tag.";
+        }
+    }
+
+    public sealed class EditModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

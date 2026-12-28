@@ -1,0 +1,293 @@
+@page "/objects/{Id:long}"
+@inject ObjectServiceApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>@(_view?.Title ?? "Object") - OpenLoco Object Service</PageTitle>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">Object not found</p>
+        <h1>We could not find that object</h1>
+        <p class="muted">The object may have been removed, or the identifier is incorrect.</p>
+        <a class="btn btn--primary" href="/objects">Back to objects</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load this object right now.</div>
+    <a class="btn btn--secondary" href="/objects">Back to objects</a>
+}
+else if (_object is null || _view is null)
+{
+    <p class="muted">Loading object...</p>
+}
+else
+{
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/objects">Objects</a>
+        <span aria-hidden="true">/</span>
+        <span>@_view.Title</span>
+    </nav>
+
+    <header class="detail-hero">
+        <div class="detail-hero__top row row--wrap row--between">
+            <p class="eyebrow">@_object.ObjectType@(_object.VehicleType is { } vehicleType ? $" / {vehicleType}" : string.Empty) / @DisplayFormat.EnumLabel(_object.ObjectSource)</p>
+            <span class="@DisplayFormat.AvailabilityClass(_object.Availability)">@_object.Availability</span>
+        </div>
+        <h1 class="detail-hero__title">@_view.Title</h1>
+        <p class="detail-hero__internal">Internal name: @_object.Name</p>
+        @if (!string.IsNullOrWhiteSpace(_object.Description))
+        {
+            <p class="detail-hero__description">@_object.Description</p>
+        }
+        else
+        {
+            <p class="muted">No description is stored for this object yet.</p>
+        }
+        <div class="detail-actions">
+            @if (_view.IsDownloadable)
+            {
+                <a class="btn btn--primary" href="@($"/files/objects/{_object.Id}/file")">Download DAT</a>
+                @if (_view.Images.Count > 0)
+                {
+                    <a class="btn btn--secondary" href="@($"/files/objects/{_object.Id}/images.zip")">Download images</a>
+                }
+            }
+            <a class="btn btn--secondary" href="@($"/v2/objects/{_object.Id}")?includeDatBytes=false" target="_blank" rel="noopener">Open JSON</a>
+            <a class="btn btn--secondary" href="/api">API documentation</a>
+            @if (IsAdmin)
+            {
+                <a class="btn btn--secondary" href="@($"/objects/{_object.Id}/edit")">Edit object</a>
+            }
+        </div>
+    </header>
+
+    <section class="panel">
+        <div class="panel__header">
+            <h2 class="panel__title">Overview</h2>
+        </div>
+        <MetaGrid>
+            <MetaCell Label="Primary DAT"><span class="mono">@_view.PrimaryDatName</span></MetaCell>
+            <MetaCell Label="Created">@DisplayFormat.Date(_object.CreatedDate)</MetaCell>
+            <MetaCell Label="Modified">@DisplayFormat.Date(_object.ModifiedDate)</MetaCell>
+            <MetaCell Label="Uploaded">@DisplayFormat.Date(_object.UploadedDate)</MetaCell>
+            <MetaCell Label="Licence">
+                @if (_object.Licence is { } licence)
+                {
+                    <a href="@($"/licences/{licence.Id}")">@licence.Name</a>
+                }
+                else
+                {
+                    <span class="muted">-</span>
+                }
+            </MetaCell>
+            <MetaCell Label="Status">@(_view.IsDownloadable ? "Available through public API" : "Unavailable through public API")</MetaCell>
+        </MetaGrid>
+        @if (_object.Licence is { } licenceInfo && !string.IsNullOrWhiteSpace(licenceInfo.Text))
+        {
+            <div class="note-block">
+                <span class="note-block__label">Licence - @licenceInfo.Name</span>
+                <p>@licenceInfo.Text</p>
+            </div>
+        }
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Relationships</h2>
+        </div>
+        <div class="relation-grid">
+            <div class="relation-column">
+                <h3>Authors</h3>
+                <ItemRefList Items="_object.Authors.Select(a => new DtoItemRef(a.Id, a.Name)).ToList()" BasePath="/authors" />
+            </div>
+            <div class="relation-column">
+                <h3>Tags</h3>
+                <ItemRefList Items="_object.Tags.Select(t => new DtoItemRef(t.Id, t.Name)).ToList()" BasePath="/tags" />
+            </div>
+            <div class="relation-column">
+                <h3>Object packs</h3>
+                <ItemRefList Items="_object.ObjectPacks.Select(p => new DtoItemRef(p.Id, p.Name)).ToList()" BasePath="/objectpacks" />
+            </div>
+        </div>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Images</h2>
+        </div>
+        @if (_view.Images.Count == 0)
+        {
+            <p class="muted">@_view.ImagesEmptyMessage</p>
+        }
+        else
+        {
+            <div class="gallery-grid">
+                @foreach (var frame in _view.Images)
+                {
+                    <figure class="image-card">
+                        <div class="image-card__frame">
+                            <img src="@frame.ImageUrl" alt="Object image frame @frame.Index" loading="lazy" decoding="async" />
+                        </div>
+                        <figcaption class="image-card__caption">
+                            <span>Frame @frame.Index</span>
+                            <span>@frame.Width x @frame.Height</span>
+                        </figcaption>
+                    </figure>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Associated DAT objects</h2>
+        </div>
+        @if (_view.Files.Count == 0)
+        {
+            <p class="muted">No DAT files are recorded for this object.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">DAT name</th>
+                            <th scope="col">Checksum</th>
+                            <th scope="col">xxHash3</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var file in _view.Files)
+                        {
+                            <tr>
+                                <td class="mono">@file.DatName</td>
+                                <td class="mono">@DisplayFormat.Checksum(file.DatChecksum)</td>
+                                <td class="mono">@DisplayFormat.Hash(file.XxHash3)</td>
+                                <td>
+                                    @if (file.CanDownload)
+                                    {
+                                        <span class="badge badge--success">Available</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--neutral">Unavailable</span>
+                                    }
+                                </td>
+                                <td class="col-actions">
+                                    @if (file.CanDownload)
+                                    {
+                                        <a class="btn btn--secondary btn--sm" href="@file.DownloadUrl">Download</a>
+                                    }
+                                    <a class="btn btn--secondary btn--sm" href="@($"/v2/objects/{_object.Id}")?includeDatBytes=false" target="_blank" rel="noopener">API</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">String table</h2>
+        </div>
+        @if (_view.StringGroups.Count == 0)
+        {
+            <p class="muted">No string table is stored for this object.</p>
+        }
+        else
+        {
+            <div class="string-table">
+                @foreach (var group in _view.StringGroups)
+                {
+                    <div class="string-row">
+                        <span class="string-row__key">@group.Key</span>
+                        <div class="string-translations">
+                            @foreach (var translation in group.Translations)
+                            {
+                                <div class="string-translation">
+                                    <span class="string-translation__lang">@translation.LanguageLabel</span>
+                                    <span>@translation.Text</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Object properties</h2>
+        </div>
+        @if (_object.SubObject is null)
+        {
+            <p class="muted">No sub-object data is stored for this object.</p>
+        }
+        else
+        {
+            <pre class="json-view mono">@_view.SubObjectJson</pre>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    private DtoObjectPostResponse? _object;
+    private ObjectDetailView? _view;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool IsAdmin { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            IsAdmin = (await AuthTask).User.IsAdmin();
+        }
+
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        var id = (UniqueObjectId)Id;
+        try
+        {
+            _object = await ApiClient.GetObjectAsync(id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            return;
+        }
+
+        if (_object is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        DtoObjectImageMetadata? metadata = null;
+        try
+        {
+            metadata = await ApiClient.GetObjectImageMetadataAsync(id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            metadata = null;
+        }
+
+        _view = ObjectDetailBuilder.Build(_object, metadata);
+    }
+}

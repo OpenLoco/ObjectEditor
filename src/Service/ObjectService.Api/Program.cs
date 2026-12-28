@@ -1,11 +1,15 @@
 using Definitions.Database;
+using Definitions.DTO;
 using Definitions.ObjectModels.Graphics;
 using Definitions.Web;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using ObjectService;
 using ObjectService.Identity;
 using ObjectService.Services;
@@ -149,6 +153,77 @@ _ = identityEndpoints.MapLocoIdentityApi<TblUser>();
 // Self-service account routes (display name, delete own account) live next to Identity's own manage
 // endpoints rather than under the admin-only /v2/users record area.
 IdentityManageRouteHandler.MapRoutes(identityEndpoints);
+
+if (app.Environment.IsDevelopment())
+{
+	// Development-only quick login: completes a real Identity bearer sign-in for the bootstrapped
+	// admin without ever disclosing the configured or throwaway password to the browser.
+	_ = identityEndpoints
+		.MapPost("/dev-login", async Task<Results<EmptyHttpResult, ProblemHttpResult>> (IServiceProvider sp) =>
+		{
+			var settings = sp.GetRequiredService<AdminUserProvider>().Settings;
+			if (settings is null)
+			{
+				return TypedResults.Problem("Development admin account is not configured.", statusCode: StatusCodes.Status404NotFound);
+			}
+
+			var userManager = sp.GetRequiredService<UserManager<TblUser>>();
+			var signInManager = sp.GetRequiredService<SignInManager<TblUser>>();
+			var admin = await userManager.FindByNameAsync(settings.UserName)
+				?? await userManager.FindByEmailAsync(settings.Email);
+			if (admin is null)
+			{
+				return TypedResults.Problem("Development admin account was not found.", statusCode: StatusCodes.Status404NotFound);
+			}
+
+			signInManager.AuthenticationScheme = IdentityConstants.BearerScheme;
+			var result = await signInManager.PasswordSignInAsync(admin, settings.Password, isPersistent: false, lockoutOnFailure: false);
+			if (!result.Succeeded)
+			{
+				return TypedResults.Problem("Development quick login failed.", statusCode: StatusCodes.Status401Unauthorized);
+			}
+
+			return TypedResults.Empty;
+		})
+		.AllowAnonymous();
+
+	// Development-only, admin-only diagnostics for the Blazor developer panel.
+	_ = app
+		.MapGet($"{Routes.Prefix}{Routes.ServerDiagnostics}", async Task<Ok<DtoServerDiagnostics>> (
+			HealthCheckService healthChecks,
+			IConfiguration config,
+			IHostEnvironment environment) =>
+		{
+			var report = await healthChecks.CheckHealthAsync();
+			var checks = report.Entries
+				.Select(e => new DtoHealthCheckEntry(e.Key, e.Value.Status.ToString(), e.Value.Description))
+				.ToArray();
+
+			// Report only the SQLite data source, never the raw connection string or secrets.
+			string? dataSource = null;
+			var connectionString = config.GetConnectionString("SQLiteConnection");
+			if (!string.IsNullOrEmpty(connectionString))
+			{
+				try
+				{
+					dataSource = new SqliteConnectionStringBuilder(connectionString).DataSource;
+				}
+				catch (ArgumentException)
+				{
+					dataSource = null;
+				}
+			}
+
+			return TypedResults.Ok(new DtoServerDiagnostics(
+				environment.EnvironmentName,
+				"SQLite",
+				dataSource,
+				report.Status.ToString(),
+				report.Entries.Values.Select(e => e.Description).FirstOrDefault(d => !string.IsNullOrWhiteSpace(d)),
+				checks));
+		})
+		.RequireAuthorization("AdminOnly");
+}
 
 // Mapped unconditionally (not just in Development) so deployments and Aspire can probe readiness;
 // /alive only runs the liveness ("live") checks, matching the Aspire default endpoints.

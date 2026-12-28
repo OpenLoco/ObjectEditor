@@ -1,0 +1,7 @@
+@page "/tutorials/{Id:long}"
+
+<GameDataDetails Category="GameDataCatalog.Tutorials" Id="Id" />
+
+@code {
+    [Parameter] public long Id { get; set; }
+}

@@ -1,0 +1,64 @@
+@page "/account/confirm-email"
+@inject BffAccountService AccountService
+@attribute [AllowAnonymous]
+
+<PageTitle>Confirm email - OpenLoco Object Service</PageTitle>
+
+<section class="auth-shell">
+    <div class="auth-card stack">
+        <div class="auth-card__header">
+            <p class="eyebrow">Account</p>
+            <h1>Confirm email</h1>
+        </div>
+
+        @if (_confirmed)
+        {
+            <div class="alert alert--success" role="status">Your email has been confirmed.</div>
+        }
+        else if (_errorMessage is not null)
+        {
+            <div class="alert alert--error" role="alert">@_errorMessage</div>
+        }
+        else
+        {
+            <p class="muted">Confirming your email address...</p>
+        }
+
+        <div class="auth-links">
+            <a href="/account/login">Go to log in</a>
+            <a href="/">Return to the explorer</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "userId")] public string? UserId { get; set; }
+    [SupplyParameterFromQuery(Name = "code")] public string? Code { get; set; }
+    [SupplyParameterFromQuery(Name = "changedEmail")] public string? ChangedEmail { get; set; }
+
+    private bool _confirmed;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Code))
+        {
+            _errorMessage = "The confirmation link is missing required information.";
+            return;
+        }
+
+        try
+        {
+            await AccountService.ConfirmEmailAsync(UserId, Code, ChangedEmail);
+            _confirmed = true;
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to confirm your email address." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Unable to reach the Object Service API. Please try again later.";
+        }
+    }
+}

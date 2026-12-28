@@ -42,13 +42,21 @@ public static class Routes
 	public const string IdentityRegister = Identity + "/register";
 	public const string IdentityLogin = Identity + "/login";
 	public const string IdentityLogout = Identity + "/logout";
+	public const string IdentityRefresh = Identity + "/refresh";
+	public const string IdentityConfirmEmail = Identity + "/confirmEmail";
+	public const string IdentityResendConfirmationEmail = Identity + "/resendConfirmationEmail";
+	public const string IdentityForgotPassword = Identity + "/forgotPassword";
+	public const string IdentityResetPassword = Identity + "/resetPassword";
 	public const string Manage = "/manage";
 	public const string Profile = "/profile";
 	public const string Account = "/account";
 	public const string IdentityManage = Identity + Manage;
 	public const string IdentityManageInfo = IdentityManage + "/info";
+	public const string IdentityManageMe = IdentityManage + "/me";
 	public const string IdentityManageProfile = IdentityManage + Profile;
 	public const string IdentityManageAccount = IdentityManage + Account;
+	public const string IdentityDevLogin = Identity + "/dev-login";
+	public const string Me = "/me";
 
 	// system
 	public const string Prefix = "/v2";
@@ -56,5 +64,7 @@ public static class Routes
 	public const string Descriptor = "/descriptor";
 	public const string Server = "/server";
 	public const string Status = "/status";
+	public const string Diagnostics = "/diagnostics";
+	public const string ServerDiagnostics = Server + Diagnostics;
 
 }

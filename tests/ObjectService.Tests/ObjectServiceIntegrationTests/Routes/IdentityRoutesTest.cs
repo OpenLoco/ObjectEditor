@@ -133,7 +133,7 @@ public class IdentityRoutesTest : BaseRouteHandlerTestFixture
 	}
 
 	[Test]
-	public async Task Login_WithInvalidCredentials_ShouldFail()
+	public async Task Login_WithUnknownUser_ShouldReturnUnauthorized()
 	{
 		// arrange
 		var loginRequest = new
@@ -146,7 +146,31 @@ public class IdentityRoutesTest : BaseRouteHandlerTestFixture
 		var response = await HttpClient!.PostAsJsonAsync($"{Definitions.Web.Routes.Prefix}{Definitions.Web.Routes.IdentityLogin}?useCookies=false", loginRequest);
 
 		// assert
-		Assert.That(response.IsSuccessStatusCode, Is.False);
+		Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+	}
+
+	[Test]
+	public async Task Login_WithWrongPassword_ShouldReturnUnauthorized()
+	{
+		// arrange
+		var registerRequest = new DtoRegisterRequest(
+			Email: "wrongpass@example.com",
+			UserName: "wrongpassuser",
+			Password: "TestPassword123!"
+		);
+		_ = await HttpClient!.PostAsJsonAsync($"{Definitions.Web.Routes.Prefix}{Definitions.Web.Routes.IdentityRegister}", registerRequest);
+
+		var loginRequest = new
+		{
+			Email = "wrongpass@example.com",
+			Password = "WrongPassword123!"
+		};
+
+		// act
+		var response = await HttpClient!.PostAsJsonAsync($"{Definitions.Web.Routes.Prefix}{Definitions.Web.Routes.IdentityLogin}?useCookies=false", loginRequest);
+
+		// assert
+		Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
 	}
 
 	[Test]

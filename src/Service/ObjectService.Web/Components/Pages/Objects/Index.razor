@@ -1,0 +1,228 @@
+@page "/objects"
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>Objects - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Catalogue</p>
+        <h1>Objects</h1>
+        <p class="lead">Browse every object known to the service and filter by type, source, vehicle type or availability.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/api">API documentation</a>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load objects right now. Please try again later.</div>
+}
+else if (_objects is null || _result is null)
+{
+    <p class="muted">Loading objects...</p>
+}
+else
+{
+    <div class="master-detail">
+        <aside class="master-sidebar">
+            <div class="sidebar-group">
+                <h2 class="sidebar-title">Object type</h2>
+                <ul class="stack stack--sm" style="list-style: none; padding: 0; margin: 0;">
+                    <li>
+                        <a class="object-type-link @(ObjectTypeFilter is null ? "active" : string.Empty)" href="@BuildUrl(null, 1)">
+                            All types
+                            <span class="object-type-link__count">@_objects.Count</span>
+                        </a>
+                    </li>
+                    @foreach (var type in ObjectTypeChoices)
+                    {
+                        var count = _typeCounts.TryGetValue(type, out var value) ? value : 0;
+                        <li>
+                            <a class="object-type-link @(ObjectTypeFilter == type ? "active" : string.Empty)" href="@BuildUrl(type.ToString(), 1)">
+                                @DisplayFormat.EnumLabel(type)
+                                <span class="object-type-link__count">@count</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </aside>
+
+        <div class="master-content stack stack--xl">
+            <section class="explorer-toolbar stack">
+                <div class="explorer-summary">
+                    <div class="stat-card">
+                        <span class="stat-card__label">Matching filters</span>
+                        <span class="stat-card__value">@_result.FilteredCount</span>
+                        <span class="stat-card__hint">of @_result.TotalCount objects</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-card__label">Current page</span>
+                        <span class="stat-card__value">@_result.Page / @_result.TotalPages</span>
+                        <span class="stat-card__hint">@_result.PageSize per page</span>
+                    </div>
+                </div>
+
+                <form method="get" action="/objects" class="explorer-filters">
+                    <input type="hidden" name="p" value="1" />
+                    @if (PageSizeParam is not null)
+                    {
+                        <input type="hidden" name="pageSize" value="@_result.PageSize" />
+                    }
+
+                    <div class="field">
+                        <label class="field-label" for="search">Search</label>
+                        <input class="field-input" id="search" name="Search" type="search" value="@Search" placeholder="Name or description" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="objectType">Object type</label>
+                        <select class="field-select" id="objectType" name="ObjectType">
+                            <option value="">Any type</option>
+                            @foreach (var type in ObjectTypeChoices)
+                            {
+                                <option value="@type" selected="@(ObjectTypeFilter == type)">@DisplayFormat.EnumLabel(type)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="objectSource">Source</label>
+                        <select class="field-select" id="objectSource" name="ObjectSource">
+                            <option value="">Any source</option>
+                            @foreach (var source in Enum.GetValues<ObjectSource>())
+                            {
+                                <option value="@source" selected="@(ObjectSourceFilter == source)">@DisplayFormat.EnumLabel(source)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="canDownload">Availability</label>
+                        <select class="field-select" id="canDownload" name="CanDownload">
+                            <option value="">Any</option>
+                            <option value="true" selected="@(CanDownloadFilter == true)">Downloadable</option>
+                            <option value="false" selected="@(CanDownloadFilter == false)">Not downloadable</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="vehicleType">Vehicle type</label>
+                        <select class="field-select" id="vehicleType" name="VehicleType">
+                            <option value="">Any vehicle</option>
+                            @foreach (var vehicleType in Enum.GetValues<VehicleType>())
+                            {
+                                <option value="@vehicleType" selected="@(VehicleTypeFilter == vehicleType)">@DisplayFormat.EnumLabel(vehicleType)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="explorer-filters__actions">
+                        <button class="btn btn--primary" type="submit">Apply filters</button>
+                        <a class="btn btn--secondary" href="/objects">Reset</a>
+                    </div>
+                </form>
+            </section>
+
+            <section class="explorer-results">
+                <p class="explorer-results__count">Showing @_result.Items.Count of @_result.FilteredCount matching objects</p>
+
+                @if (_result.Items.Count == 0)
+                {
+                    <div class="panel empty-state">
+                        <p>No objects matched the current query.</p>
+                        <a class="btn btn--secondary" href="/objects">Reset filters</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="explorer-grid">
+                        @foreach (var item in _result.Items)
+                        {
+                            <ObjectCard Object="item" />
+                        }
+                    </div>
+                }
+
+                <Pager Page="_result.Page" TotalPages="_result.TotalPages" UrlFor="page => BuildUrl(ObjectTypeParam, page)" />
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "Search")] public string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "ObjectType")] public string? ObjectTypeParam { get; set; }
+    [SupplyParameterFromQuery(Name = "ObjectSource")] public string? ObjectSourceParam { get; set; }
+    [SupplyParameterFromQuery(Name = "CanDownload")] public string? CanDownloadParam { get; set; }
+    [SupplyParameterFromQuery(Name = "VehicleType")] public string? VehicleTypeParam { get; set; }
+    [SupplyParameterFromQuery(Name = "p")] public int? PageNumber { get; set; }
+    [SupplyParameterFromQuery(Name = "pageSize")] public int? PageSizeParam { get; set; }
+
+    private static readonly IReadOnlyList<ObjectType> ObjectTypeChoices = Enum.GetValues<ObjectType>().OrderBy(t => t.ToString(), StringComparer.OrdinalIgnoreCase).ToList();
+
+    private IReadOnlyList<DtoObjectEntry>? _objects;
+    private IReadOnlyDictionary<ObjectType, int> _typeCounts = new Dictionary<ObjectType, int>();
+    private ObjectBrowseResult? _result;
+    private bool _loadFailed;
+
+    private ObjectType? ObjectTypeFilter => ParseEnum<ObjectType>(ObjectTypeParam);
+    private ObjectSource? ObjectSourceFilter => ParseEnum<ObjectSource>(ObjectSourceParam);
+    private VehicleType? VehicleTypeFilter => ParseEnum<VehicleType>(VehicleTypeParam);
+
+    private bool? CanDownloadFilter => bool.TryParse(CanDownloadParam, out var value) ? value : null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _objects = await ApiClient.ListObjectsAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            return;
+        }
+
+        _typeCounts = ObjectBrowseService.CountByType(_objects);
+        _result = ObjectBrowseService.Browse(_objects, new ObjectBrowseQuery
+        {
+            Search = Search,
+            ObjectType = ObjectTypeFilter,
+            ObjectSource = ObjectSourceFilter,
+            CanDownloadOnly = CanDownloadFilter == true,
+            VehicleType = VehicleTypeFilter,
+            Page = PageNumber ?? 1,
+            PageSize = PageSizeParam ?? ObjectBrowseService.DefaultPageSize,
+        });
+    }
+
+    private string BuildUrl(string? objectType, int page)
+    {
+        var query = new List<string>();
+
+        void Add(string key, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                query.Add($"{key}={Uri.EscapeDataString(value)}");
+            }
+        }
+
+        Add("Search", Search);
+        Add("ObjectType", objectType);
+        Add("ObjectSource", ObjectSourceParam);
+        Add("CanDownload", CanDownloadFilter is null ? null : CanDownloadFilter.Value ? "true" : "false");
+        Add("VehicleType", VehicleTypeParam);
+        if (page > 1)
+        {
+            Add("p", page.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (PageSizeParam is not null)
+        {
+            Add("pageSize", ObjectBrowseService.ClampPageSize(PageSizeParam.Value).ToString(CultureInfo.InvariantCulture));
+        }
+
+        return query.Count == 0 ? "/objects" : "/objects?" + string.Join("&", query);
+    }
+
+    private static TEnum? ParseEnum<TEnum>(string? value) where TEnum : struct, Enum
+        => Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
+}

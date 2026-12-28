@@ -1,0 +1,256 @@
+@page "/objects/missing"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Missing objects - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Catalogue</p>
+        <h1>Missing objects</h1>
+        <p class="lead">Objects that are referenced by scenarios or packs but have not been uploaded to the service yet.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/objects">Back to objects</a>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load missing objects right now.</div>
+}
+else if (_items is null)
+{
+    <p class="muted">Loading missing objects...</p>
+}
+else
+{
+    @if (!_isAuthenticated)
+    {
+        <div class="alert alert--info">
+            Sign in to add, edit or delete missing objects.
+            <a href="/account/login?returnUrl=%2Fobjects%2Fmissing">Log in</a>
+        </div>
+    }
+    else if (_isReadOnly)
+    {
+        <div class="alert alert--warning">The server is in read-only mode. Missing objects cannot be changed right now.</div>
+    }
+
+    @if (CanEdit)
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Add a missing object</h2>
+            </div>
+            @if (_errorMessage is not null)
+            {
+                <div class="alert alert--error" role="status">@_errorMessage</div>
+            }
+            <EditForm Model="Input" FormName="missing-create" method="post" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="datName">DAT name</label>
+                        <InputText @bind-Value="Input.DatName" id="datName" class="field-input" />
+                        <ValidationMessage For="() => Input.DatName" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="datChecksum">DAT checksum</label>
+                        <InputNumber @bind-Value="Input.DatChecksum" id="datChecksum" class="field-input" />
+                        <ValidationMessage For="() => Input.DatChecksum" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="objectType">Object type</label>
+                        <InputSelect @bind-Value="Input.ObjectType" id="objectType" class="field-select">
+                            @foreach (var type in ObjectTypeChoices)
+                            {
+                                <option value="@type">@DisplayFormat.EnumLabel(type)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Add missing object</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_items.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No missing objects are recorded.</p>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">DAT name</th>
+                            <th scope="col">Checksum</th>
+                            <th scope="col">Object type</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _items)
+                        {
+                            <tr>
+                                <td><a href="@($"/objects/missing/{item.Id}")">@item.DatName</a></td>
+                                <td class="mono">@DisplayFormat.Checksum(item.DatChecksum)</td>
+                                <td>@DisplayFormat.EnumLabel(item.ObjectType)</td>
+                                <td class="col-actions">
+                                    <a class="btn btn--secondary btn--sm" href="@($"/objects/missing/{item.Id}")">@(CanEdit ? "Edit" : "View")</a>
+                                    @if (CanEdit)
+                                    {
+                                        <EditForm Model="DeleteInput" FormName="missing-delete" method="post" OnValidSubmit="DeleteAsync">
+                                            <input type="hidden" name="DeleteInput.Id" value="@item.Id" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete missing object '@item.DatName'?">Delete</button>
+                                        </EditForm>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "missing-create")] private CreateModel Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "missing-delete")] private DeleteModel DeleteInput { get; set; } = new();
+
+    private static readonly IReadOnlyList<ObjectType> ObjectTypeChoices = Enum.GetValues<ObjectType>().OrderBy(t => t.ToString(), StringComparer.OrdinalIgnoreCase).ToList();
+
+    private List<DtoObjectMissingEntry>? _items;
+    private bool _loadFailed;
+    private bool _isAuthenticated;
+    private bool _isReadOnly;
+    private string? _errorMessage;
+    private UniqueObjectId? _pendingDeleteNameCheck;
+
+    private bool CanEdit => _isAuthenticated && !_isReadOnly;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            _isAuthenticated = (await AuthTask).User.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status.IsReadOnly;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var items = await ApiClient.ListMissingObjectsAsync();
+            _items = items
+                .OrderBy(m => m.DatName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(m => m.DatChecksum)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (Input is null)
+        {
+            return;
+        }
+
+        var name = Input.DatName?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "DAT name is required.";
+            return;
+        }
+
+        try
+        {
+            var created = await ApiClient.CreateMissingObjectAsync(new DtoObjectMissingEntry(0, name, Input.DatChecksum ?? 0, Input.ObjectType));
+            RedirectManager.RedirectToWithStatus("/objects/missing", $"Missing object '{created.DatName}' created.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to create missing object.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        var id = DeleteInput.Id;
+        if (id == 0)
+        {
+            _errorMessage = "Failed to delete missing object.";
+            return;
+        }
+
+        var name = _items?.FirstOrDefault(m => m.Id == id)?.DatName ?? id.ToString(CultureInfo.InvariantCulture);
+        try
+        {
+            var deleted = await ApiClient.DeleteMissingObjectAsync(id);
+            if (!deleted)
+            {
+                _errorMessage = "Failed to delete missing object.";
+                await LoadAsync();
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/objects/missing", "Missing object deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete missing object.";
+            await LoadAsync();
+        }
+    }
+
+    public sealed class CreateModel
+    {
+        [Required(ErrorMessage = "DAT name is required.")]
+        public string? DatName { get; set; }
+
+        public uint? DatChecksum { get; set; }
+        public ObjectType ObjectType { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

@@ -1,0 +1,55 @@
+@if (Visible)
+{
+    <section class="dev-panel" id="dev-panel" hidden>
+        <div class="dev-panel__header">
+            <p class="eyebrow">Developer mode</p>
+            <span class="chip">@(Diagnostics?.Environment ?? "Development")</span>
+            <span class="spacer"></span>
+            <a class="btn btn--secondary btn--sm" href="/manage/users">Manage users &amp; roles</a>
+        </div>
+        @if (Error)
+        {
+            <div class="alert alert--error" role="status">Unable to load server diagnostics from the API.</div>
+        }
+        else if (Diagnostics is not null)
+        {
+            <dl class="meta-grid">
+                <div class="meta-cell">
+                    <dt class="meta-cell__label">Database provider</dt>
+                    <dd class="meta-cell__value">@Diagnostics.DatabaseProvider</dd>
+                </div>
+                <div class="meta-cell">
+                    <dt class="meta-cell__label">Data source</dt>
+                    <dd class="meta-cell__value">@(Diagnostics.DatabaseDataSource ?? "-")</dd>
+                </div>
+                <div class="meta-cell">
+                    <dt class="meta-cell__label">Health status</dt>
+                    <dd class="meta-cell__value">@Diagnostics.HealthStatus</dd>
+                </div>
+                <div class="meta-cell">
+                    <dt class="meta-cell__label">Health description</dt>
+                    <dd class="meta-cell__value">@(Diagnostics.HealthDescription ?? "-")</dd>
+                </div>
+            </dl>
+            <ul class="dev-panel__checks">
+                @foreach (var check in Diagnostics.Checks)
+                {
+                    <li class="dev-panel__check">
+                        <span class="badge @(string.Equals(check.Status, "Healthy", StringComparison.OrdinalIgnoreCase) ? "badge--success" : "badge--error")">@check.Status</span>
+                        <strong>@check.Name</strong>
+                        @if (!string.IsNullOrWhiteSpace(check.Description))
+                        {
+                            <span class="muted">@check.Description</span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public DtoServerDiagnostics? Diagnostics { get; set; }
+    [Parameter] public bool Error { get; set; }
+}

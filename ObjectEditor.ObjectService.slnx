@@ -29,5 +29,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ObjectService.Tests/ObjectService.Tests.csproj" />
+    <Project Path="tests/ObjectService.Web.Tests/ObjectService.Web.Tests.csproj" />
   </Folder>
 </Solution>

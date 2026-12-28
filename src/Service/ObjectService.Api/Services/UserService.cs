@@ -1,5 +1,6 @@
 using Definitions.Database;
 using Definitions.DTO.Identity;
+using Definitions.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ObjectService.Identity;

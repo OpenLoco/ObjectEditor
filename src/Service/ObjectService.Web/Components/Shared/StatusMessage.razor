@@ -1,0 +1,13 @@
+@if (Message is not null)
+{
+    <div class="alert @(Message.IsError ? "alert--error" : "alert--success")" role="status">@Message.Message</div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [Parameter] public FlashMessage? Message { get; set; }
+
+    protected override void OnInitialized()
+        => Message ??= IdentityRedirectManager.ReadStatus(HttpContext);
+}

@@ -1,11 +1,142 @@
 @inherits LayoutComponentBase
+@inject ObjectServiceApiClient ApiClient
+@inject IHostEnvironment Environment
 
-<div class="page">
-    <header class="top-row">
-        <a class="brand" href="/">OpenLoco Object Service</a>
+<div class="site-shell">
+    <header class="site-header">
+        <a class="brand" href="/">
+            <span class="brand__mark" aria-hidden="true">OL</span>
+            OpenLoco Object Service
+        </a>
+
+        <nav class="site-nav" aria-label="Primary">
+            <NavLink class="nav-link" href="/objects" Match="NavLinkMatch.Prefix">Objects</NavLink>
+            <NavLink class="nav-link" href="/objectpacks" Match="NavLinkMatch.Prefix">Object Packs</NavLink>
+            <NavLink class="nav-link" href="/objects/missing" Match="NavLinkMatch.Prefix">Missing</NavLink>
+            <NavLink class="nav-link" href="/scenarios" Match="NavLinkMatch.Prefix">Scenarios</NavLink>
+            <NavLink class="nav-link" href="/scenariopacks" Match="NavLinkMatch.Prefix">Scenario Packs</NavLink>
+            <NavLink class="nav-link" href="/music" Match="NavLinkMatch.Prefix">Music</NavLink>
+            <NavLink class="nav-link" href="/soundeffects" Match="NavLinkMatch.Prefix">Sound Effects</NavLink>
+            <NavLink class="nav-link" href="/tutorials" Match="NavLinkMatch.Prefix">Tutorials</NavLink>
+            <NavLink class="nav-link" href="/graphics" Match="NavLinkMatch.Prefix">Graphics</NavLink>
+            <NavLink class="nav-link" href="/authors" Match="NavLinkMatch.Prefix">Authors</NavLink>
+            <NavLink class="nav-link" href="/tags" Match="NavLinkMatch.Prefix">Tags</NavLink>
+            <NavLink class="nav-link" href="/licences" Match="NavLinkMatch.Prefix">Licences</NavLink>
+            @if (_user.IsAdmin())
+            {
+                <NavLink class="nav-link" href="/manage/users" Match="NavLinkMatch.Prefix">Users</NavLink>
+            }
+            <a class="nav-link" href="/api">API</a>
+        </nav>
+
+        <div class="site-header__actions">
+            <HealthIndicator State="_healthState" Title="Object Service API health" />
+
+            @if (_status?.IsReadOnly == true)
+            {
+                <span class="chip chip--muted" title="The server is in read-only mode - browsing and downloads are available, but logins and account features are disabled.">Read-only</span>
+            }
+
+            <ThemeToggle />
+
+            @if (_status?.FrontendReadOnly != true)
+            {
+                <div class="account-area">
+                    @if (_isAuthenticated)
+                    {
+                        <a class="account-area__name" href="/account/manage" title="Manage your account">@_userName</a>
+                        <form method="post" action="/bff/logout">
+                            <AntiforgeryToken />
+                            <button class="btn btn--secondary btn--sm" type="submit">Log out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="btn btn--secondary btn--sm" href="/account/login">Log in</a>
+                        <a class="btn btn--primary btn--sm" href="/account/register">Register</a>
+                    }
+                </div>
+            }
+
+            @if (_isDevelopment && !_isAuthenticated)
+            {
+                <a class="btn btn--secondary btn--sm" href="/dev/quick-login">Dev Login</a>
+            }
+
+            @if (_showDevPanel)
+            {
+                <button class="btn btn--secondary btn--sm" type="button" data-dev-panel-toggle aria-expanded="false" aria-controls="dev-panel">Developer</button>
+            }
+        </div>
     </header>
 
-    <main class="content">
+    <StatusMessage />
+
+    <DevPanel Visible="_showDevPanel" Diagnostics="_diagnostics" Error="_devError" />
+
+    <main class="site-main">
         @Body
     </main>
+
+    <footer class="site-footer">
+        <span>OpenLoco Object Service - browse and share Chris Sawyer's Locomotion content.</span>
+        <span class="row row--wrap">
+            <a href="/api">API documentation</a>
+            <a href="/bff/health">Health</a>
+            <a href="/v2/server/status">Server status</a>
+        </span>
+    </footer>
 </div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    private HealthIndicator.HealthState? _healthState;
+    private DtoServerStatus? _status;
+    private bool _isAuthenticated;
+    private bool _isDevelopment;
+    private bool _showDevPanel;
+    private bool _devError;
+    private string? _userName;
+    private ClaimsPrincipal? _user;
+    private DtoServerDiagnostics? _diagnostics;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isDevelopment = Environment.IsDevelopment();
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+            _userName = _user.Identity?.Name;
+        }
+
+        _showDevPanel = _isDevelopment && _user.IsAdmin();
+
+        var healthy = await ApiClient.IsHealthyAsync();
+        _healthState = healthy ? HealthIndicator.HealthState.Healthy : HealthIndicator.HealthState.Unhealthy;
+
+        try
+        {
+            _status = await ApiClient.GetServerStatusAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _status = null;
+        }
+
+        if (_showDevPanel)
+        {
+            try
+            {
+                _diagnostics = await ApiClient.GetServerDiagnosticsAsync();
+            }
+            catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+            {
+                _devError = true;
+            }
+        }
+    }
+}

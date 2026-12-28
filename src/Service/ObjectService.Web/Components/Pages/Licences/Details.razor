@@ -1,0 +1,289 @@
+@page "/licences/{Id:long}"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Licence - OpenLoco Object Service</PageTitle>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/licences">Licences</a>
+    <span aria-hidden="true">/</span>
+    <span>@(_licence is null ? Id.ToString(CultureInfo.InvariantCulture) : _licence.Name)</span>
+</nav>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">Licence not found</p>
+        <h1>We could not find that licence</h1>
+        <a class="btn btn--primary" href="/licences">Back to licences</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+    <a class="btn btn--secondary" href="/licences">Back to licences</a>
+}
+else if (_licence is null)
+{
+    <p class="muted">Loading licence...</p>
+}
+else
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">Licence</p>
+            <h1>@_licence.Name</h1>
+        </div>
+    </div>
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (_canEdit && Input is not null)
+    {
+        <EditForm Model="Input" FormName="licence-edit" method="post" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <div class="edit-layout">
+                <div class="stack stack--xl">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Details</h2>
+                        </div>
+                        <ValidationSummary class="validation-summary" />
+                        <div class="form-grid">
+                            <div class="field field--full">
+                                <label class="field-label" for="licenceName">Name</label>
+                                <InputText @bind-Value="Input.Name" id="licenceName" class="field-input" />
+                                <ValidationMessage For="() => Input.Name" />
+                            </div>
+                            <div class="field field--full">
+                                <label class="field-label" for="licenceText">Terms</label>
+                                <InputTextArea @bind-Value="Input.Text" id="licenceText" class="field-textarea" rows="6" />
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <aside class="edit-aside">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Save changes</h2>
+                        </div>
+                        <p class="muted">Changes take effect immediately in the public API and catalogue.</p>
+                        <div class="edit-actions">
+                            <button class="btn btn--primary" type="submit">Save changes</button>
+                            <a class="btn btn--secondary" href="@($"/licences/{_licence.Id}")">Cancel</a>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(_licence.Text))
+        {
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Licence terms</h2>
+                </div>
+                <p>@_licence.Text</p>
+            </section>
+        }
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Referenced by</h2>
+            </div>
+            <div class="relation-grid">
+                <div class="relation-column">
+                    <p class="sidebar-title">Objects (@_licence.Objects.Count)</p>
+                    <ItemRefList Items="_licence.Objects.ToList()" BasePath="/objects" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Object packs (@_licence.ObjectPacks.Count)</p>
+                    <ItemRefList Items="_licence.ObjectPacks.ToList()" BasePath="/objectpacks" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Scenarios (@_licence.Scenarios.Count)</p>
+                    <ItemRefList Items="_licence.Scenarios.ToList()" BasePath="/scenarios" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Scenario packs (@_licence.ScenarioPacks.Count)</p>
+                    <ItemRefList Items="_licence.ScenarioPacks.ToList()" BasePath="/scenariopacks" />
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (_canDelete)
+    {
+        <section class="panel panel--danger stack" style="margin-top: 1.5rem">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete licence</h2>
+            </div>
+            <p>Deleting this licence removes it from all catalogue entries that reference it.</p>
+            <form method="post" @formname="licence-delete">
+                <AntiforgeryToken />
+                <input type="hidden" name="DeleteInput.Id" value="@_licence.Id.ToString(CultureInfo.InvariantCulture)" />
+                <button class="btn btn--danger" type="submit" data-confirm="Delete licence '@_licence.Name'?">Delete licence</button>
+            </form>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    [SupplyParameterFromForm(FormName = "licence-edit")] private EditModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "licence-delete")] private DeleteModel? DeleteInput { get; set; }
+
+    private DtoLicenceDescriptor? _licence;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool _isReadOnly = true;
+    private bool _isAuthenticated;
+    private bool _canEdit;
+    private bool _canDelete;
+    private ClaimsPrincipal _user = new();
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _licence = await ApiClient.GetLicenceDescriptorAsync((UniqueObjectId)Id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : "Unable to load this licence right now.";
+            return;
+        }
+
+        if (_licence is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _canEdit = _isAuthenticated && !_isReadOnly && _user.CanCurate();
+        _canDelete = _canEdit;
+
+        if (DeleteInput is not null && _canDelete)
+        {
+            await DeleteAsync();
+            return;
+        }
+
+        if (!_canEdit)
+        {
+            return;
+        }
+
+        Input ??= new EditModel { Name = _licence.Name, Text = _licence.Text };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Input is null || _licence is null)
+        {
+            return;
+        }
+
+        var name = Input.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Licence name is required.";
+            return;
+        }
+
+        try
+        {
+            var updated = await ApiClient.UpdateLicenceAsync(_licence.Id, new DtoLicenceEntry(_licence.Id, name, Input.Text?.Trim() ?? string.Empty));
+            if (updated is null)
+            {
+                _notFound = true;
+                _errorMessage = "Licence not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"/licences/{_licence.Id}", $"Licence '{updated.Name}' updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update licence. Please try again later.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (DeleteInput is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteLicenceAsync(DeleteInput.Id);
+            if (!deleted)
+            {
+                _errorMessage = "Licence not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/licences", $"Licence '{_licence?.Name}' deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete licence.";
+        }
+    }
+
+    public sealed class EditModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+
+        public string? Text { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

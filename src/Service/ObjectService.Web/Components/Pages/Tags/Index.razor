@@ -1,0 +1,211 @@
+@page "/tags"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Tags - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Reference data</p>
+        <h1>Tags</h1>
+        <p class="lead">People and groups credited for objects, packs and other catalogue files.</p>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load tags right now.</div>
+}
+else if (_tags is null)
+{
+    <p class="muted">Loading tags...</p>
+}
+else
+{
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (!_isAuthenticated)
+    {
+        <div class="alert alert--info">Log in to create or manage tags.</div>
+    }
+    else if (_isReadOnly)
+    {
+        <div class="alert alert--warning">The server is in read-only mode. Tags cannot be changed right now.</div>
+    }
+
+    @if (CanCurate)
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Create an tag</h2>
+            </div>
+            <EditForm Model="CreateInput" FormName="tag-create" method="post" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="newTagName">Name</label>
+                        <InputText @bind-Value="CreateInput.Name" id="newTagName" class="field-input" />
+                        <ValidationMessage For="() => CreateInput.Name" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Create tag</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_tags.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No tags have been created yet.</p>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var tag in _tags)
+                        {
+                            <tr>
+                                <td><a href="@($"/tags/{tag.Id}")">@tag.Name</a></td>
+                                <td class="col-actions">
+                                    <a class="btn btn--secondary btn--sm" href="@($"/tags/{tag.Id}")">View</a>
+                                    @if (CanCurate)
+                                    {
+                                        <EditForm Model="DeleteInput" FormName="tag-delete" method="post" OnValidSubmit="DeleteAsync">
+                                            <input type="hidden" name="DeleteInput.Id" value="@tag.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete tag '@tag.Name'?">Delete</button>
+                                        </EditForm>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "tag-create")] private CreateModel CreateInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "tag-delete")] private DeleteModel DeleteInput { get; set; } = new();
+
+    private List<DtoTagEntry>? _tags;
+    private ClaimsPrincipal? _user;
+    private bool _isAuthenticated;
+    private bool _isReadOnly = true;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    private bool CanCurate => _isAuthenticated && !_isReadOnly && _user.CanCurate();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _tags = (await ApiClient.ListTagsAsync())
+                .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+
+        if (DeleteInput?.Id > 0 && CanCurate)
+        {
+            await DeleteAsync();
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        var name = CreateInput.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        try
+        {
+            var created = await ApiClient.CreateTagAsync(new DtoTagEntry(0, name));
+            RedirectManager.RedirectToWithStatus("/tags", $"Tag '{created.Name}' created.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to create tag.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (DeleteInput is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApiClient.DeleteTagAsync(DeleteInput.Id);
+            RedirectManager.RedirectToWithStatus("/tags", "Tag deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete tag.";
+        }
+    }
+
+    public sealed class CreateModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

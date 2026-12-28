@@ -30,6 +30,15 @@ public record DtoUserDetailDescriptor(
 	UniqueObjectId? AssociatedAuthorId,
 	string? AssociatedAuthorName) : IHasId;
 
+/// <summary>The signed-in user's identity and granted permissions, used by BFF frontends.</summary>
+public record DtoCurrentUser(
+	UniqueObjectId Id,
+	string UserName,
+	string Email,
+	bool EmailIsConfirmed,
+	ICollection<string> Roles,
+	ICollection<string> Permissions) : IHasId;
+
 /// <summary>Request body for toggling a user's membership of a role.</summary>
 public record DtoUserRoleRequest(string Role);
 

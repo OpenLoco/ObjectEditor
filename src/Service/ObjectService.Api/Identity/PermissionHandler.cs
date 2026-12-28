@@ -1,3 +1,4 @@
+using Definitions.Identity;
 using Microsoft.AspNetCore.Authorization;
 
 namespace ObjectService.Identity;

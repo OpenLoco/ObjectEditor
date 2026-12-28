@@ -11,6 +11,30 @@ The service is orchestrated by the .NET Aspire AppHost. From the repository root
 - The API project is `src/Service/ObjectService.Api/ObjectService.Api.csproj`; standalone `dotnet run --project src/Service/ObjectService.Api` also works (see `Properties/launchSettings.json` for ports)
 - Shared service defaults live in `src/Service/ObjectService.ServiceDefaults`, and the client shared with the Object Editor is `src/Service/ObjectService.Client`
 
+## Web frontend (`ObjectService.Web`)
+A Blazor Web App (interactive server rendering) that calls the API only through its `/v2` endpoints over Aspire service discovery (`https+http://objectservice-api`). It replaces the old Razor Pages frontend and was written from scratch; the API's [`DESIGN.md`](DESIGN.md) is the styling source of truth (CSS custom properties and a light/dark theme persisted in `localStorage` with a pre-paint script so the initial render does not flash).
+
+### Pages
+- `/` - landing page with server status, health indicator and navigation
+- Objects: `/objects` (filter by object type, source, downloadability and vehicle type; case-insensitive text search; sorted downloadable first, then newest, then name; paged 12..100, default 48), `/objects/{id}` (file entries, download links, image gallery, string tables grouped by language, sub-object JSON, API URL), `/objects/{id}/edit` (admin only), `/objects/missing` and `/objects/missing/{id}`
+- Catalogue indexes and detail/edit/delete pages: `/objectpacks`, `/scenariopacks`, `/scenarios`, `/music`, `/soundeffects`, `/tutorials`, `/graphics`, `/authors`, `/tags`, `/licences`
+- Account: `/account/login`, `/account/register`, `/account/manage`, `/account/forgot-password`, `/account/reset-password`, `/account/confirm-email`, `/account/resend-confirmation`, `/account/access-denied`
+- Admin: `/manage/users` and `/manage/users/{id}` (admin only)
+- Development only: `/dev/quick-login` and the developer diagnostics panel (backed by `/bff/diagnostics`, admin only)
+
+### Authentication (BFF)
+The Web host is a separate process from the API, so it acts as a backend-for-frontend:
+- Login, registration, password reset, email confirmation and profile management call the API's `/v2/identity/*` endpoints server-side.
+- API bearer tokens stay server-side in an in-memory session store; the browser only receives the opaque `objectservice.session` cookie (`HttpOnly`, `SameSite=Lax`, `Secure` over HTTPS, 7-day lifetime). Restarting the Web host signs everyone out.
+- The session authentication scheme forwards the bearer token on API calls and refreshes it once through `/v2/identity/refresh` when a call returns `401`.
+- Mutating forms and `/bff/*` POST endpoints validate antiforgery tokens. Protected pages redirect anonymous users to `/account/login?returnUrl=...`; authenticated users lacking a role are redirected to `/account/access-denied`.
+- `/bff/health` and `/bff/status` expose API health and `DtoServerStatus` (`FrontendReadOnly`/`BackendReadOnly`) to the shell. `/bff/logout` clears the session and cookie.
+- In Development, `/dev/quick-login` posts to `/bff/dev-login`, which signs in as the system admin through the standard Identity login flow. The developer diagnostics panel (admin-only) calls `/bff/diagnostics`, which is only mapped in Development and returns the safe `DtoServerDiagnostics` DTO.
+- Anonymous GET passthroughs proxy API Scalar (`/api`, `/openapi/*`), `/v2/*` JSON links and `/files/*` downloads (including object images) so links work directly in the browser. They never accept mutations.
+
+### Frontend tests
+`dotnet test tests/ObjectService.Web.Tests/ObjectService.Web.Tests.csproj --filter "TestCategory!=RequiresGameData"` covers object filtering/sorting/paging, detail display-name and string-table language ordering, BFF session/token handling, authentication policies, client error handling and catalog edit models.
+
 ## Terminology
 - dat file - the actual byte[] of a dat file
 - object - a wrapper object around a dat file containing metadata such as tags, authors, dates, etc.

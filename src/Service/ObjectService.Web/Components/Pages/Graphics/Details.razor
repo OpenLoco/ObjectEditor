@@ -1,0 +1,7 @@
+@page "/graphics/{Id:long}"
+
+<GameDataDetails Category="GameDataCatalog.Graphics" Id="Id" />
+
+@code {
+    [Parameter] public long Id { get; set; }
+}

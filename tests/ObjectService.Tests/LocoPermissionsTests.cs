@@ -1,6 +1,6 @@
 using System.Reflection;
 using NUnit.Framework;
-using ObjectService.Identity;
+using Definitions.Identity;
 
 namespace Tests;
 

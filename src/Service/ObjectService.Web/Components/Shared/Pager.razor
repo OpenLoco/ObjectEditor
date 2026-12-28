@@ -1,0 +1,20 @@
+@if (TotalPages > 1)
+{
+    <nav class="pager" aria-label="Pagination">
+        @if (Page > 1)
+        {
+            <a class="btn btn--secondary btn--sm" href="@UrlFor(Page - 1)" rel="prev">Previous</a>
+        }
+        <span class="pager__label">Page @Page of @TotalPages</span>
+        @if (Page < TotalPages)
+        {
+            <a class="btn btn--secondary btn--sm" href="@UrlFor(Page + 1)" rel="next">Next</a>
+        }
+    </nav>
+}
+
+@code {
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int TotalPages { get; set; } = 1;
+    [Parameter, EditorRequired] public Func<int, string> UrlFor { get; set; } = default!;
+}

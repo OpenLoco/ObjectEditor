@@ -1,0 +1,30 @@
+@if (State is not null)
+{
+    <span class="health-pill @CssClass" title="@Title">@Label</span>
+}
+
+@code {
+    public enum HealthState
+    {
+        Healthy,
+        Degraded,
+        Unhealthy,
+    }
+
+    [Parameter] public HealthState? State { get; set; }
+    [Parameter] public string? Title { get; set; }
+
+    private string CssClass => State switch
+    {
+        HealthState.Healthy => "health-pill--healthy",
+        HealthState.Degraded => "health-pill--degraded",
+        _ => "health-pill--unhealthy",
+    };
+
+    private string Label => State switch
+    {
+        HealthState.Healthy => "API healthy",
+        HealthState.Degraded => "API degraded",
+        _ => "API unavailable",
+    };
+}

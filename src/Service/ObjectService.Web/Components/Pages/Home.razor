@@ -4,45 +4,110 @@
 <PageTitle>OpenLoco Object Service</PageTitle>
 
 <section class="hero">
-    <h1>OpenLoco Object Service</h1>
-    <p class="lead">Browse, share and manage Chris Sawyer's Locomotion objects, scenarios and object packs.</p>
+    <p class="eyebrow">OpenLoco</p>
+    <h1 class="hero__title">OpenLoco Object Service</h1>
+    <p class="hero__lead">Browse, share and manage Chris Sawyer's Locomotion objects, scenarios, packs and game data.</p>
+    <div class="hero__actions">
+        <a class="btn btn--primary" href="/objects">Browse objects</a>
+        <a class="btn btn--secondary" href="/api">API documentation</a>
+    </div>
 </section>
 
 <section class="panel">
-    <h2>Service status</h2>
+    <div class="panel__header">
+        <h2 class="panel__title">Service status</h2>
+        <HealthIndicator State="_healthState" Title="Object Service API health" />
+    </div>
 
     @if (_loadFailed)
     {
-        <p class="status status-error">Unable to reach the Object Service API.</p>
+        <div class="alert alert--error" role="status">Unable to reach the Object Service API. Some features may be unavailable.</div>
     }
-    else
+
+    <dl class="meta-grid">
+        <MetaCell Label="API health">@(_healthState == HealthIndicator.HealthState.Healthy ? "Healthy" : "Unavailable")</MetaCell>
+        <MetaCell Label="Read-only mode">@(_status is null ? "Unknown" : _status.IsReadOnly ? "Enabled" : "Disabled")</MetaCell>
+        <MetaCell Label="Frontend read-only">@(_status is null ? "Unknown" : _status.FrontendReadOnly ? "Yes" : "No")</MetaCell>
+        <MetaCell Label="Backend read-only">@(_status is null ? "Unknown" : _status.BackendReadOnly ? "Yes" : "No")</MetaCell>
+    </dl>
+
+    @if (_status?.IsReadOnly == true)
     {
-        <dl class="status-list">
-            <dt>API health</dt>
-            <dd class="status @(_isHealthy ? "status-ok" : "status-error")">
-                @(_isHealthy ? "Healthy" : "Unavailable")
-            </dd>
-            <dt>Read-only mode</dt>
-            <dd>@(_status is null ? "Unknown" : _status.IsReadOnly ? "Enabled" : "Disabled")</dd>
-        </dl>
+        <p class="note-block">The server is in read-only mode. Browsing and downloads are available, but uploads and write actions are disabled.</p>
     }
 </section>
 
+<section class="stack">
+    <h2>Explore the catalogue</h2>
+    <div class="grid-auto">
+        <a class="quick-link" href="/objects">
+            <span class="quick-link__title">Objects</span>
+            <span class="quick-link__description">Browse objects, filter by type and source, and inspect DAT files, images and strings.</span>
+        </a>
+        <a class="quick-link" href="/objectpacks">
+            <span class="quick-link__title">Object packs</span>
+            <span class="quick-link__description">Collections of objects grouped for download.</span>
+        </a>
+        <a class="quick-link" href="/scenarios">
+            <span class="quick-link__title">Scenarios</span>
+            <span class="quick-link__description">Locomotion scenario files with their authors, tags and packs.</span>
+        </a>
+        <a class="quick-link" href="/scenariopacks">
+            <span class="quick-link__title">Scenario packs</span>
+            <span class="quick-link__description">Scenario pack archives ready to download.</span>
+        </a>
+        <a class="quick-link" href="/music">
+            <span class="quick-link__title">Music</span>
+            <span class="quick-link__description">Custom music files available to the game.</span>
+        </a>
+        <a class="quick-link" href="/soundeffects">
+            <span class="quick-link__title">Sound effects</span>
+            <span class="quick-link__description">Custom sound effect files available to the game.</span>
+        </a>
+        <a class="quick-link" href="/tutorials">
+            <span class="quick-link__title">Tutorials</span>
+            <span class="quick-link__description">Tutorial files for players.</span>
+        </a>
+        <a class="quick-link" href="/graphics">
+            <span class="quick-link__title">Graphics</span>
+            <span class="quick-link__description">Custom graphics files available to the game.</span>
+        </a>
+        <a class="quick-link" href="/authors">
+            <span class="quick-link__title">Authors</span>
+            <span class="quick-link__description">Creators of objects, packs and scenarios.</span>
+        </a>
+        <a class="quick-link" href="/tags">
+            <span class="quick-link__title">Tags</span>
+            <span class="quick-link__description">Categories used to classify content.</span>
+        </a>
+        <a class="quick-link" href="/licences">
+            <span class="quick-link__title">Licences</span>
+            <span class="quick-link__description">Licence terms attached to shared content.</span>
+        </a>
+        <a class="quick-link" href="/objects/missing">
+            <span class="quick-link__title">Missing objects</span>
+            <span class="quick-link__description">Objects referenced by scenarios but not yet uploaded.</span>
+        </a>
+    </div>
+</section>
+
 @code {
-    private bool _isHealthy;
-    private bool _loadFailed;
+    private HealthIndicator.HealthState? _healthState;
     private DtoServerStatus? _status;
+    private bool _loadFailed;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
-            _isHealthy = await ApiClient.IsHealthyAsync();
+            var healthy = await ApiClient.IsHealthyAsync();
+            _healthState = healthy ? HealthIndicator.HealthState.Healthy : HealthIndicator.HealthState.Unhealthy;
             _status = await ApiClient.GetServerStatusAsync();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
         {
             _loadFailed = true;
+            _status = null;
         }
     }
 }

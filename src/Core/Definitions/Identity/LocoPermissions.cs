@@ -1,4 +1,4 @@
-namespace ObjectService.Identity;
+namespace Definitions.Identity;
 
 /// <summary>
 /// Well-known permission values stored as claims of type "permission"

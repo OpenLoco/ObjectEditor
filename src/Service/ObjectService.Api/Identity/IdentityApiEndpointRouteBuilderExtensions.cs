@@ -118,7 +118,7 @@ public static class LocoIdentityApiEndpointRouteBuilderExtensions
                 ?? await userManager.FindByEmailAsync(login.Email);
             if (signInUser is null)
             {
-                return TypedResults.Problem();
+                return TypedResults.Problem("Invalid email or password.", statusCode: StatusCodes.Status401Unauthorized);
             }
 
             var result = await signInManager.PasswordSignInAsync(signInUser, login.Password, isPersistent, lockoutOnFailure: true);
@@ -137,7 +137,10 @@ public static class LocoIdentityApiEndpointRouteBuilderExtensions
 
             if (!result.Succeeded)
             {
-                return TypedResults.Problem(result.ToString(), statusCode: StatusCodes.Status401Unauthorized);
+                var message = result.IsLockedOut
+                    ? "Account is locked out."
+                    : "Invalid email or password.";
+                return TypedResults.Problem(message, statusCode: StatusCodes.Status401Unauthorized);
             }
 
             // The signInManager already produced the needed response in the form of a cookie or bearer token.

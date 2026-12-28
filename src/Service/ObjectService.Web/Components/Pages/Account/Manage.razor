@@ -1,0 +1,351 @@
+@page "/account/manage"
+@attribute [Authorize]
+@inject BffAccountService AccountService
+@inject IdentityRedirectManager RedirectManager
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>My account - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Account</p>
+        <h1>My account</h1>
+        <p class="lead">Manage your profile, sign-in details and uploaded objects.</p>
+    </div>
+</div>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert--error" role="alert">@_loadError</div>
+}
+else if (_info is null)
+{
+    <p class="muted">Loading your account...</p>
+}
+else
+{
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="alert">@_errorMessage</div>
+    }
+
+    <div class="account-sections">
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Account overview</h2>
+            </div>
+            <div class="meta-grid">
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Username</span>
+                    <span class="meta-cell__value">@_username</span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Email</span>
+                    <span class="meta-cell__value">@_info.Email</span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Email confirmed</span>
+                    <span class="meta-cell__value">
+                        <span class="badge @(_info.IsEmailConfirmed ? "badge--success" : "badge--warning")">@(_info.IsEmailConfirmed ? "Yes" : "No")</span>
+                    </span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Objects owned</span>
+                    <span class="meta-cell__value">@_ownedObjects.Count</span>
+                </div>
+            </div>
+
+            @if (!_info.IsEmailConfirmed)
+            {
+                <div class="alert alert--warning row row--between row--wrap">
+                    <span>Your email address has not been confirmed yet.</span>
+                    <EditForm Model="EmptyInput" FormName="account-resend" method="post" OnValidSubmit="ResendAsync">
+                        <button class="btn btn--secondary btn--sm" type="submit">Resend confirmation email</button>
+                    </EditForm>
+                </div>
+            }
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Display name</h2>
+            </div>
+            <p class="hint">This is the name shown across the Object Service.</p>
+            <EditForm Model="DisplayNameInput" FormName="account-display-name" method="post" OnValidSubmit="UpdateDisplayNameAsync">
+                <DataAnnotationsValidator />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="accountDisplayName">Display name</label>
+                        <InputText @bind-Value="DisplayNameInput.DisplayName" id="accountDisplayName" class="field-input" autocomplete="username" />
+                        <ValidationMessage For="() => DisplayNameInput.DisplayName" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Update display name</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Change email or password</h2>
+            </div>
+            <p class="hint">Leave a field blank to keep it unchanged. Setting a new password requires your current password.</p>
+            <EditForm Model="ChangeInfoInput" FormName="account-change-info" method="post" OnValidSubmit="ChangeInfoAsync">
+                <DataAnnotationsValidator />
+                <div class="form-grid">
+                    <div class="field field--full">
+                        <label class="field-label" for="accountNewEmail">New email</label>
+                        <InputText @bind-Value="ChangeInfoInput.NewEmail" id="accountNewEmail" class="field-input" autocomplete="email" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="accountOldPassword">Current password</label>
+                        <InputText @bind-Value="ChangeInfoInput.OldPassword" id="accountOldPassword" type="password" class="field-input" autocomplete="current-password" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="accountNewPassword">New password</label>
+                        <InputText @bind-Value="ChangeInfoInput.NewPassword" id="accountNewPassword" type="password" class="field-input" autocomplete="new-password" />
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn--primary" type="submit">Update account details</button>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Your objects</h2>
+            </div>
+            @if (_ownedObjects.Count == 0)
+            {
+                <p class="muted">You have not uploaded any objects yet.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Uploaded</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var obj in _ownedObjects)
+                            {
+                                var title = string.IsNullOrWhiteSpace(obj.DisplayName) ? obj.InternalName : obj.DisplayName;
+                                <tr>
+                                    <td><a href="@($"/objects/{obj.Id}")">@title</a></td>
+                                    <td>@obj.ObjectType</td>
+                                    <td>@obj.ObjectSource</td>
+                                    <td class="nowrap">@DisplayFormat.Date(obj.UploadedDate)</td>
+                                    <td class="col-actions">
+                                        <a class="btn btn--secondary btn--sm" href="@($"/objects/{obj.Id}")">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="row row--between row--wrap">
+                <div>
+                    <h2 class="section-heading">Sign out</h2>
+                    <p class="hint">End your session on this device.</p>
+                </div>
+                <form method="post" action="/bff/logout">
+                    <AntiforgeryToken />
+                    <button class="btn btn--secondary" type="submit">Log out</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel panel--danger stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete account</h2>
+            </div>
+            <p class="hint">This action cannot be undone. Your uploaded objects will remain but will no longer be associated with your account.</p>
+            <EditForm Model="EmptyInput" FormName="account-delete" method="post" OnValidSubmit="DeleteAccountAsync">
+                <button class="btn btn--danger" type="submit" data-confirm="Are you sure you want to delete your account? This cannot be undone.">Delete my account</button>
+            </EditForm>
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "account-resend")] private EmptyModel EmptyInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-display-name")] private DisplayNameModel DisplayNameInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-change-info")] private ChangeInfoModel ChangeInfoInput { get; set; } = new();
+
+    private InfoResponse? _info;
+    private string _username = string.Empty;
+    private List<DtoObjectEntry> _ownedObjects = [];
+    private string? _loadError;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _username = state.User.Identity?.Name ?? string.Empty;
+        }
+
+        try
+        {
+            _info = await AccountService.GetInfoAsync();
+        }
+        catch (ApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            RedirectManager.RedirectTo("/account/login?returnUrl=%2Faccount%2Fmanage");
+            return;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = "Unable to load your account right now.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DisplayNameInput.DisplayName))
+        {
+            DisplayNameInput.DisplayName = _username;
+        }
+
+        try
+        {
+            _ownedObjects = [.. (await ApiClient.ListMineObjectsAsync()).OrderByDescending(o => o.UploadedDate)];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _ownedObjects = [];
+        }
+    }
+
+    private async Task UpdateDisplayNameAsync()
+    {
+        var name = DisplayNameInput.DisplayName?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Display name cannot be empty.";
+            return;
+        }
+
+        try
+        {
+            var updated = await AccountService.UpdateDisplayNameAsync(name);
+            RedirectManager.RedirectToWithStatus("/account/manage", $"Display name updated to \"{updated}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update display name." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update display name.";
+        }
+    }
+
+    private async Task ChangeInfoAsync()
+    {
+        var newEmail = string.IsNullOrWhiteSpace(ChangeInfoInput.NewEmail) ? null : ChangeInfoInput.NewEmail.Trim();
+        var oldPassword = string.IsNullOrWhiteSpace(ChangeInfoInput.OldPassword) ? null : ChangeInfoInput.OldPassword;
+        var newPassword = string.IsNullOrWhiteSpace(ChangeInfoInput.NewPassword) ? null : ChangeInfoInput.NewPassword;
+
+        if (newEmail is null && newPassword is null)
+        {
+            _errorMessage = "Enter a new email address or a new password.";
+            return;
+        }
+
+        if (newPassword is not null && oldPassword is null)
+        {
+            _errorMessage = "Enter your current password to set a new password.";
+            return;
+        }
+
+        try
+        {
+            var previousEmail = _info?.Email;
+            var result = await AccountService.ChangeInfoAsync(new InfoRequest(newEmail, oldPassword, newPassword));
+            var message = newEmail is not null && !string.Equals(result.Email, previousEmail, StringComparison.OrdinalIgnoreCase)
+                ? "Account details updated. Please check your email to confirm your new address."
+                : "Account details updated.";
+            RedirectManager.RedirectToWithStatus("/account/manage", message, HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update account details." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update account details.";
+        }
+    }
+
+    private async Task ResendAsync()
+    {
+        try
+        {
+            await AccountService.ResendConfirmationAsync(_info?.Email ?? string.Empty);
+            RedirectManager.RedirectToWithStatus("/account/manage", "Confirmation email sent.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to resend the confirmation email." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to resend the confirmation email.";
+        }
+    }
+
+    private async Task DeleteAccountAsync()
+    {
+        try
+        {
+            await AccountService.DeleteOwnAccountAsync();
+            RedirectManager.RedirectToWithStatus("/", "Your account has been deleted. Thank you for using OpenLoco Object Service.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete your account." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete your account.";
+        }
+    }
+
+    public sealed class EmptyModel
+    {
+    }
+
+    public sealed class DisplayNameModel
+    {
+        [Required(ErrorMessage = "Display name cannot be empty.")]
+        [MaxLength(256, ErrorMessage = "Display name must be at most 256 characters.")]
+        public string? DisplayName { get; set; }
+    }
+
+    public sealed class ChangeInfoModel
+    {
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        public string? NewEmail { get; set; }
+
+        [DataType(DataType.Password)]
+        public string? OldPassword { get; set; }
+
+        [DataType(DataType.Password)]
+        public string? NewPassword { get; set; }
+    }
+}

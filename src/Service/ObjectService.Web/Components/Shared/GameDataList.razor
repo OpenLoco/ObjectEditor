@@ -1,0 +1,87 @@
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>@Category.Title - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Game content</p>
+        <h1>@Category.Title</h1>
+        <p class="lead">Browse @Category.Singular.ToLowerInvariant() files in the catalogue.</p>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+}
+else if (_rows is null)
+{
+    <p class="muted">Loading @Category.Title.ToLowerInvariant()...</p>
+}
+else if (_rows.Count == 0)
+{
+    <div class="panel empty-state">
+        <p>No @Category.Title.ToLowerInvariant() files have been catalogued yet.</p>
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Description</th>
+                    <th scope="col">Uploaded</th>
+                    <th scope="col">Source</th>
+                    <th scope="col">Availability</th>
+                    <th scope="col">Licence</th>
+                    <th scope="col">Authors</th>
+                    <th scope="col">Tags</th>
+                    <th scope="col" class="col-actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _rows)
+                {
+                    <tr>
+                        <td><a href="@($"{Category.Route}/{row.Id}")">@row.Name</a></td>
+                        <td class="cell-wrap">@row.Description</td>
+                        <td class="nowrap">@DisplayFormat.Date(row.UploadedDate)</td>
+                        <td>@DisplayFormat.EnumLabel(row.ObjectSource)</td>
+                        <td><span class="@DisplayFormat.AvailabilityClass(row.Availability)">@DisplayFormat.EnumLabel(row.Availability)</span></td>
+                        <td>@(row.Licence is null ? "-" : row.Licence.Name)</td>
+                        <td>@row.AuthorCount</td>
+                        <td>@row.TagCount</td>
+                        <td class="col-actions nowrap">
+                            <a class="btn btn--secondary btn--sm" href="@($"{Category.Route}/{row.Id}")">View</a>
+                            <a class="btn btn--secondary btn--sm" href="@($"/files/{Category.FileSegment}/{row.Id}/file")">Download</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public GameDataCategory Category { get; set; } = default!;
+
+    private List<GameDataRow>? _rows;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var rows = await Category.ListAsync(ApiClient, CancellationToken.None);
+            _rows = rows.OrderByDescending(r => r.UploadedDate).ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : $"Unable to load {Category.Title.ToLowerInvariant()} right now.";
+        }
+    }
+}

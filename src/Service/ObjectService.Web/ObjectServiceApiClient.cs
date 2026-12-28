@@ -306,6 +306,125 @@ public sealed class ObjectServiceApiClient(
 	public Task<IReadOnlyList<DtoRoleEntry>> ListRolesAsync(CancellationToken cancellationToken = default)
 		=> GetListAsync<DtoRoleEntry>(V2 + Routes.Roles, cancellationToken);
 
+	// ---- external sign-in (OAuth2) and account management ----
+
+	public Task<IReadOnlyList<DtoExternalProviderDescriptor>> GetExternalProvidersAsync(CancellationToken cancellationToken = default)
+		=> GetListAsync<DtoExternalProviderDescriptor>(V2 + Routes.IdentityExternalProviders, cancellationToken);
+
+	public async Task<DtoExternalLinkChallenge> CreateExternalLinkChallengeAsync(string provider, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Post, $"{V2}{Routes.IdentityExternal}/{Uri.EscapeDataString(provider)}{Routes.Link}"),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoExternalLinkChallenge>(response, cancellationToken);
+	}
+
+	public async Task<DtoAccountProviders> GetAccountProvidersAsync(CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Get, V2 + Routes.IdentityManageProviders),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoAccountProviders>(response, cancellationToken);
+	}
+
+	public async Task<bool> UnlinkExternalProviderAsync(string provider, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Delete, $"{V2}{Routes.IdentityManageProviders}/{Uri.EscapeDataString(provider)}"),
+			requiresSession: true,
+			cancellationToken);
+		if (response.StatusCode == HttpStatusCode.NotFound)
+		{
+			return false;
+		}
+
+		await EnsureSuccessAsync(response, cancellationToken);
+		return true;
+	}
+
+	/// <summary>Downloads the signed-in user's GDPR export. The caller owns and must dispose the response.</summary>
+	public Task<HttpResponseMessage> GetAccountExportAsync(CancellationToken cancellationToken = default)
+		=> SendAsync(
+			() => JsonRequest(HttpMethod.Get, V2 + Routes.IdentityManageExport),
+			requiresSession: true,
+			cancellationToken);
+
+	public async Task<DtoCurrentUser> GetCurrentUserAsync(CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Get, V2 + Routes.IdentityManageMe),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoCurrentUser>(response, cancellationToken);
+	}
+
+	public async Task<DtoUserDetailDescriptor> LinkUserAuthorAsync(UniqueObjectId userId, UniqueObjectId authorId, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Post, $"{V2}{Routes.Users}/{userId}{Routes.Authors}/{authorId}"),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoUserDetailDescriptor>(response, cancellationToken);
+	}
+
+	public async Task<DtoUserDetailDescriptor> UnlinkUserAuthorAsync(UniqueObjectId userId, UniqueObjectId authorId, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Delete, $"{V2}{Routes.Users}/{userId}{Routes.Authors}/{authorId}"),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoUserDetailDescriptor>(response, cancellationToken);
+	}
+
+	// ---- likes and the signed-in user's own packs ----
+
+	public async Task<DtoObjectLikeState> LikeObjectAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Put, $"{V2}{Routes.Objects}/{id}{Routes.Like}"),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoObjectLikeState>(response, cancellationToken);
+	}
+
+	public async Task<DtoObjectLikeState> UnlikeObjectAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Delete, $"{V2}{Routes.Objects}/{id}{Routes.Like}"),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoObjectLikeState>(response, cancellationToken);
+	}
+
+	public async Task<IReadOnlyList<DtoObjectEntry>> ListLikedObjectsAsync(CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Get, V2 + Routes.MeLikes),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadListAsync<DtoObjectEntry>(response, cancellationToken);
+	}
+
+	public async Task<IReadOnlyList<DtoObjectPackListEntry>> ListMyObjectPacksAsync(CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Get, V2 + Routes.MeObjectPacks),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadListAsync<DtoObjectPackListEntry>(response, cancellationToken);
+	}
+
+	public async Task<IReadOnlyList<DtoScenarioPackListEntry>> ListMyScenarioPacksAsync(CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Get, V2 + Routes.MeScenarioPacks),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadListAsync<DtoScenarioPackListEntry>(response, cancellationToken);
+	}
+
 	// ---- raw downloads (used by the same-origin proxy endpoints) ----
 
 	public Task<HttpResponseMessage> GetRawAsync(string pathAndQuery, string? ifNoneMatch, CancellationToken cancellationToken = default)

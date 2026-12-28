@@ -91,6 +91,9 @@ public class DatabaseMigrationTests
 				Assert.That(tables, Does.Contain("SoundEffects"));
 				Assert.That(tables, Does.Contain("Tutorials"));
 				Assert.That(tables, Does.Contain("Graphics"));
+				Assert.That(tables, Does.Contain("UserAuthors"));
+				Assert.That(tables, Does.Contain("UserObjectLikes"));
+				Assert.That(tables, Does.Contain("IdentityHandoffCodes"));
 				Assert.That(tables, Does.Contain(MigrationInitializer.HistoryTableName));
 				Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
 			}
@@ -197,6 +200,55 @@ public class DatabaseMigrationTests
 			await MigrationInitializer.EnsureBaselineHistoryAsync(db, NullLogger.Instance);
 
 			Assert.That(await GetHistoryRowsAsync(db), Is.EqualTo(before));
+		}
+		finally
+		{
+			CleanUp(dbPath);
+		}
+	}
+
+	[Test]
+	public async Task Migrate_CopiesAssociatedAuthorIdIntoUserAuthors_AndDropsOldColumn()
+	{
+		var dbPath = CreateTempDbPath();
+		try
+		{
+			const string preMigration = "20261005013708_GameDataFileAvailability";
+			await using (var pre = CreateContext(dbPath))
+			{
+				await pre.Database.GetService<IMigrator>().MigrateAsync(preMigration);
+				await pre.Database.ExecuteSqlRawAsync("INSERT INTO \"Authors\" (\"Id\", \"Name\") VALUES (42, 'Old Author')");
+				await pre.Database.ExecuteSqlRawAsync(
+					"""
+					INSERT INTO "AspNetUsers"
+						("Id", "UserName", "NormalizedUserName", "Email", "NormalizedEmail", "EmailConfirmed",
+						 "PasswordHash", "SecurityStamp", "ConcurrencyStamp", "PhoneNumber", "PhoneNumberConfirmed",
+						 "TwoFactorEnabled", "LockoutEnd", "LockoutEnabled", "AccessFailedCount", "AssociatedAuthorId")
+					VALUES (7, 'olduser', 'OLDUSER', NULL, NULL, 0, NULL, 'stamp', 'concurrency', NULL, 0, 0, NULL, 0, 0, 42)
+					""");
+			}
+
+			await using var db = CreateContext(dbPath);
+			await db.Database.MigrateAsync();
+
+			var linkedAuthors = await db.Database
+				.SqlQueryRaw<ulong>("SELECT \"AuthorId\" AS \"Value\" FROM \"UserAuthors\" WHERE \"UserId\" = 7")
+				.ToListAsync();
+			var linkedUsers = await db.Database
+				.SqlQueryRaw<ulong>("SELECT \"UserId\" AS \"Value\" FROM \"UserAuthors\" WHERE \"AuthorId\" = 42")
+				.ToListAsync();
+			var columns = await db.Database
+				.SqlQueryRaw<string>("SELECT name AS \"Value\" FROM pragma_table_info('AspNetUsers')")
+				.ToListAsync();
+
+			using (Assert.EnterMultipleScope())
+			{
+				Assert.That(linkedAuthors, Is.EqualTo(new ulong[] { 42 }));
+				Assert.That(linkedUsers, Is.EqualTo(new ulong[] { 7 }));
+				Assert.That(columns, Does.Not.Contain("AssociatedAuthorId"));
+				Assert.That(await db.UserAuthors.CountAsync(), Is.EqualTo(1));
+				Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
+			}
 		}
 		finally
 		{

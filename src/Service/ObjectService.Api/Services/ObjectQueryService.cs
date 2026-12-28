@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ObjectService.RouteHandlers;
 using System.IO.Hashing;
+using System.Security.Claims;
 
 namespace ObjectService.Services;
 
@@ -92,15 +93,21 @@ public record ObjectFileResult(ObjectResourceOutcome Outcome, string? FilePath =
 
 public interface IObjectQueryService
 {
-	Task<IEnumerable<DtoObjectEntry>> ListAsync(CancellationToken ct);
+	/// <summary>
+	/// Lists all objects. <paramref name="callerUserId"/> is the authenticated caller (when any) used to
+	/// populate the per-caller <c>LikedByMe</c> flag; anonymous callers get <see langword="null"/>.
+	/// </summary>
+	Task<IEnumerable<DtoObjectEntry>> ListAsync(UniqueObjectId? callerUserId, CancellationToken ct);
 	Task<IEnumerable<DtoObjectEntry>> ListMineAsync(UniqueObjectId ownerUserId, CancellationToken ct);
 
 	/// <summary>
 	/// The object descriptor. When <paramref name="includeDatBytes"/> is <see langword="true"/> the raw DAT
 	/// bytes are base64-attached to each DatObject (a full file read + base64 encode); callers that only
 	/// need metadata (e.g. the web frontend) should pass <see langword="false"/>.
+	/// <paramref name="callerUserId"/> is the authenticated caller (when any) used to populate
+	/// <c>LikedByMe</c>.
 	/// </summary>
-	Task<DtoObjectPostResponse?> GetByIdAsync(UniqueObjectId id, bool includeDatBytes, CancellationToken ct);
+	Task<DtoObjectPostResponse?> GetByIdAsync(UniqueObjectId id, bool includeDatBytes, UniqueObjectId? callerUserId, CancellationToken ct);
 
 	Task<UploadResult> UploadDatAsync(DtoObjectPost request, CancellationToken ct);
 	Task<ObjectUpdateResult> UpdateAsync(UniqueObjectId id, DtoObjectPostResponse request, CancellationToken ct);
@@ -138,17 +145,35 @@ public class ObjectQueryService : IObjectQueryService
 		_imageCache = imageCache;
 	}
 
-	public async Task<IEnumerable<DtoObjectEntry>> ListAsync(CancellationToken ct) => await _db.Objects.AsNoTracking().Include(x => x.DatObjects).Select(x => x.ToDtoEntry()).ToListAsync(ct);
+	public async Task<IEnumerable<DtoObjectEntry>> ListAsync(UniqueObjectId? callerUserId, CancellationToken ct)
+	{
+		var objects = await _db.Objects.AsNoTracking().Include(x => x.DatObjects).ToListAsync(ct);
+		return await WithLikesAsync(objects, callerUserId, ct);
+	}
 
 	public async Task<IEnumerable<DtoObjectEntry>> ListMineAsync(UniqueObjectId ownerUserId, CancellationToken ct)
-		=> await _db.Objects
+	{
+		var objects = await _db.Objects
 			.AsNoTracking()
 			.Where(x => x.OwnerUserId == ownerUserId)
 			.Include(x => x.DatObjects)
-			.Select(x => x.ToDtoEntry())
 			.ToListAsync(ct);
+		return await WithLikesAsync(objects, ownerUserId, ct);
+	}
 
-	public async Task<DtoObjectPostResponse?> GetByIdAsync(UniqueObjectId id, bool includeDatBytes, CancellationToken ct)
+	async Task<IEnumerable<DtoObjectEntry>> WithLikesAsync(IReadOnlyCollection<TblObject> objects, UniqueObjectId? callerUserId, CancellationToken ct)
+	{
+		var ids = objects.Select(x => x.Id).ToList();
+		var counts = await ObjectLikeLookup.GetCountsAsync(_db, ids, ct);
+		var liked = callerUserId is { } uid ? await ObjectLikeLookup.GetLikedIdsAsync(_db, uid, ids, ct) : null;
+		return [.. objects.Select(x => x.ToDtoEntry() with
+		{
+			LikeCount = counts.GetValueOrDefault(x.Id),
+			LikedByMe = liked?.Contains(x.Id),
+		})];
+	}
+
+	public async Task<DtoObjectPostResponse?> GetByIdAsync(UniqueObjectId id, bool includeDatBytes, UniqueObjectId? callerUserId, CancellationToken ct)
 	{
 		var eObj = await _db.Objects.Where(x => x.Id == id).Include(x => x.Licence).Include(x => x.DatObjects).Include(x => x.StringTable).Select(x => new ExpandedTbl<TblObject, TblObjectPack>(x, x.Authors, x.Tags, x.ObjectPacks)).SingleOrDefaultAsync(ct);
 		if (eObj == null)
@@ -157,7 +182,11 @@ public class ObjectQueryService : IObjectQueryService
 		}
 
 		var subObject = DbSubObjectHelper.GetDbSubForType(_db, eObj.Object.ObjectType, eObj.Object.Id);
-		var descriptor = eObj.ToDtoDescriptor(subObject);
+		var descriptor = eObj.ToDtoDescriptor(subObject) with
+		{
+			LikeCount = await _db.UserObjectLikes.AsNoTracking().CountAsync(l => l.ObjectId == id, ct),
+			LikedByMe = callerUserId is { } uid && await _db.UserObjectLikes.AsNoTracking().AnyAsync(l => l.UserId == uid && l.ObjectId == id, ct),
+		};
 		if (includeDatBytes)
 		{
 			await PopulateDatFileBytesAsync(descriptor, ct);
@@ -349,7 +378,12 @@ public class ObjectQueryService : IObjectQueryService
 
 		var expandedObj = new ExpandedTbl<TblObject, TblObjectPack>(obj, obj.Authors, obj.Tags, obj.ObjectPacks);
 		var subObject = DbSubObjectHelper.GetDbSubForType(_db, obj.ObjectType, obj.Id);
-		return new(ObjectUpdateOutcome.Updated, expandedObj.ToDtoDescriptor(subObject));
+		var descriptor = expandedObj.ToDtoDescriptor(subObject) with
+		{
+			LikeCount = await _db.UserObjectLikes.AsNoTracking().CountAsync(l => l.ObjectId == id, ct),
+			LikedByMe = await GetCallerLikedAsync(id, ct),
+		};
+		return new(ObjectUpdateOutcome.Updated, descriptor);
 	}
 
 	/// <summary>
@@ -562,6 +596,17 @@ public class ObjectQueryService : IObjectQueryService
 		var subObject = DbSubObjectHelper.GetDbSubForType(_db, tblObject.ObjectType, tblObject.Id);
 		var response = new ExpandedTbl<TblObject, TblObjectPack>(tblObject, [], [], []).ToDtoDescriptor(subObject);
 		return new UploadResult(true, response, null, 201);
+	}
+
+	async Task<bool?> GetCallerLikedAsync(UniqueObjectId objectId, CancellationToken ct)
+	{
+		var claim = _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+		if (string.IsNullOrEmpty(claim) || !ulong.TryParse(claim, out var userId))
+		{
+			return null;
+		}
+
+		return await _db.UserObjectLikes.AsNoTracking().AnyAsync(l => l.UserId == userId && l.ObjectId == objectId, ct);
 	}
 
 	/// <summary>

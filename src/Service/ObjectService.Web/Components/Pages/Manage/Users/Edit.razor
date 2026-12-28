@@ -58,13 +58,19 @@ else
                         <span class="badge @(_detail.IsLockedOut ? "badge--error" : "badge--success")">@(_detail.IsLockedOut ? "Locked" : "Active")</span>
                     </span>
                 </div>
-                @if (_detail.AssociatedAuthorId is not null)
-                {
-                    <div class="meta-cell">
-                        <span class="meta-cell__label">Associated author</span>
-                        <span class="meta-cell__value">@_detail.AssociatedAuthorName (@_detail.AssociatedAuthorId)</span>
-                    </div>
-                }
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Linked authors</span>
+                    <span class="meta-cell__value">
+                        @if (_detail.LinkedAuthors.Count == 0)
+                        {
+                            <span class="muted">None</span>
+                        }
+                        else
+                        {
+                            @string.Join(", ", _detail.LinkedAuthors.Select(a => a.Name))
+                        }
+                    </span>
+                </div>
             </div>
         </section>
 
@@ -86,6 +92,60 @@ else
                     </div>
                 </div>
             </EditForm>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Linked authors</h2>
+            </div>
+            <p class="hint">Author pseudonyms linked to this account. Linked authors may edit objects attributed to them. Users cannot claim authors for themselves.</p>
+            @if (_detail.LinkedAuthors.Count == 0)
+            {
+                <p class="muted">No author pseudonyms are linked to this user.</p>
+            }
+            else
+            {
+                <div class="row row--wrap">
+                    @foreach (var author in _detail.LinkedAuthors)
+                    {
+                        var authorId = author.Id;
+                        <EditForm Model="UnlinkAuthorInput" FormName="user-author-unlink" method="post" OnValidSubmit="UnlinkAuthorAsync">
+                            <input type="hidden" name="UnlinkAuthorInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                            <input type="hidden" name="UnlinkAuthorInput.AuthorId" value="@authorId.ToString(CultureInfo.InvariantCulture)" />
+                            <span class="row">
+                                <a href="@($"/authors/{authorId}")">@author.Name</a>
+                                <button class="btn btn--secondary btn--sm" type="submit" data-confirm="Unlink author '@author.Name' from this user?">Unlink</button>
+                            </span>
+                        </EditForm>
+                    }
+                </div>
+            }
+
+            @if (AvailableAuthors.Count > 0)
+            {
+                <EditForm Model="LinkAuthorInput" FormName="user-author-link" method="post" OnValidSubmit="LinkAuthorAsync">
+                    <input type="hidden" name="LinkAuthorInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                    <div class="inline-control-row">
+                        <div class="field">
+                            <label class="field-label" for="linkAuthorSelect">Link an author pseudonym</label>
+                            <InputSelect @bind-Value="LinkAuthorInput.AuthorId" id="linkAuthorSelect" class="field-select">
+                                <option value="">Select an author...</option>
+                                @foreach (var author in AvailableAuthors)
+                                {
+                                    <option value="@author.Id.ToString(CultureInfo.InvariantCulture)">@author.Name</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="field" style="flex: 0 0 auto;">
+                            <button class="btn btn--primary" type="submit">Link author</button>
+                        </div>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <p class="muted">No other authors are available to link.</p>
+            }
         </section>
 
         <section class="panel stack">
@@ -194,9 +254,12 @@ else
     [SupplyParameterFromForm(FormName = "user-toggle-email")] private UserActionForm ToggleEmailInput { get; set; } = new();
     [SupplyParameterFromForm(FormName = "user-toggle-lockout")] private UserActionForm ToggleLockoutInput { get; set; } = new();
     [SupplyParameterFromForm(FormName = "user-delete")] private UserActionForm DeleteInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-author-link")] private LinkAuthorForm LinkAuthorInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-author-unlink")] private AuthorActionForm UnlinkAuthorInput { get; set; } = new();
 
     private DtoUserDetailDescriptor? _detail;
     private List<DtoRoleEntry> _roles = [];
+    private List<DtoAuthorEntry> _authors = [];
     private string[] _permissions = [];
     private string? _currentUserId;
     private string? _errorMessage;
@@ -205,6 +268,9 @@ else
 
     private UniqueObjectId UserId => (UniqueObjectId)Id;
     private bool IsSelf => _currentUserId is not null && string.Equals(_currentUserId, Id.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    private IReadOnlyList<DtoAuthorEntry> AvailableAuthors => _detail is null
+        ? []
+        : [.. _authors.Where(a => _detail.LinkedAuthors.All(l => l.Id != a.Id))];
 
     protected override async Task OnInitializedAsync()
     {
@@ -226,6 +292,7 @@ else
             }
 
             _roles = [.. (await ApiClient.ListRolesAsync()).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)];
+            _authors = [.. (await ApiClient.ListAuthorsAsync()).OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)];
         }
         catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
         {
@@ -267,6 +334,58 @@ else
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             _errorMessage = "Failed to update display name.";
+        }
+    }
+
+    private async Task LinkAuthorAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        if (!UniqueObjectId.TryParse(LinkAuthorInput.AuthorId, CultureInfo.InvariantCulture, out var authorId) || authorId == 0)
+        {
+            _errorMessage = "Select an author to link.";
+            return;
+        }
+
+        try
+        {
+            _ = await ApiClient.LinkUserAuthorAsync(UserId, authorId);
+            RedirectManager.RedirectToWithStatus(CurrentPath, $"Author pseudonym linked to \"{_detail.UserName}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to link author." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to link author.";
+        }
+    }
+
+    private async Task UnlinkAuthorAsync()
+    {
+        if (_detail is null || UnlinkAuthorInput.AuthorId == 0)
+        {
+            return;
+        }
+
+        var authorId = UnlinkAuthorInput.AuthorId;
+        var author = _detail.LinkedAuthors.FirstOrDefault(a => a.Id == authorId);
+        try
+        {
+            _ = await ApiClient.UnlinkUserAuthorAsync(UserId, authorId);
+            RedirectManager.RedirectToWithStatus(CurrentPath, $"Author pseudonym \"{author?.Name}\" unlinked from \"{_detail.UserName}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to unlink author." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to unlink author.";
         }
     }
 
@@ -493,5 +612,17 @@ else
     public sealed class UserActionForm
     {
         public UniqueObjectId UserId { get; set; }
+    }
+
+    public sealed class LinkAuthorForm
+    {
+        public UniqueObjectId UserId { get; set; }
+        public string? AuthorId { get; set; }
+    }
+
+    public sealed class AuthorActionForm
+    {
+        public UniqueObjectId UserId { get; set; }
+        public UniqueObjectId AuthorId { get; set; }
     }
 }

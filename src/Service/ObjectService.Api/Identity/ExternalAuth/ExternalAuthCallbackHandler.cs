@@ -1,0 +1,125 @@
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.WebUtilities;
+using System.Security.Claims;
+
+namespace ObjectService.Identity.ExternalAuth;
+
+/// <summary>
+/// Terminal handlers for the OAuth handler events. They never sign in to the external cookie scheme:
+/// a successful login issues a single-use hashed handoff code and redirects to the fixed BFF callback,
+/// while link completions redirect back to the account management page. All failures are collapsed to
+/// generic error codes so provider detail is never reflected to the browser.
+/// </summary>
+public static class ExternalAuthCallbackHandler
+{
+	public static async Task HandleTicketReceivedAsync(TicketReceivedContext context)
+	{
+		// Stop the default remote handler from signing in to the external cookie scheme.
+		context.HandleResponse();
+
+		var http = context.HttpContext;
+		var services = http.RequestServices;
+		var bff = services.GetRequiredService<IBffClientAuthenticator>();
+		var registry = services.GetRequiredService<IExternalAuthProviderRegistry>();
+		var identityProvider = registry.FindByScheme(context.Scheme.Name);
+		if (identityProvider is null || !bff.IsConfigured)
+		{
+			http.Response.StatusCode = StatusCodes.Status400BadRequest;
+			return;
+		}
+
+		var descriptor = identityProvider.Descriptor;
+		var properties = context.Properties;
+		var isLink = string.Equals(
+			GetItem(properties, ExternalAuthConstants.PurposeItem),
+			ExternalAuthConstants.LinkFlow,
+			StringComparison.Ordinal);
+
+		var identity = identityProvider.ReadIdentity(context.Principal ?? new ClaimsPrincipal());
+		if (identity is null)
+		{
+			RedirectFailure(http, bff, isLink, "missing_identity");
+			return;
+		}
+
+		var loginService = services.GetRequiredService<IExternalLoginService>();
+		var ct = http.RequestAborted;
+
+		if (isLink)
+		{
+			var userIdText = GetItem(properties, ExternalAuthConstants.UserIdItem);
+			if (!ulong.TryParse(userIdText, out var userId))
+			{
+				RedirectFailure(http, bff, isLink: true, "failed");
+				return;
+			}
+
+			var linkResult = await loginService.LinkAsync(userId, identity, ct);
+			var queryKey = linkResult.Succeeded ? ExternalAuthConstants.LinkedQueryKey : ExternalAuthConstants.LinkErrorQueryKey;
+			var queryValue = linkResult.Succeeded
+				? descriptor.Key
+				: linkResult.Outcome == ExternalLoginOutcome.AlreadyLinked ? "linked" : "failed";
+			Redirect(http, QueryHelpers.AddQueryString(bff.ManageUri, queryKey, queryValue));
+			return;
+		}
+
+		var loginResult = await loginService.FindOrProvisionUserAsync(identity, ct);
+		if (!loginResult.Succeeded || loginResult.User is null)
+		{
+			RedirectFailure(http, bff, isLink: false, "account_error");
+			return;
+		}
+
+		var handoff = services.GetRequiredService<IHandoffCodeService>();
+		var code = await handoff.IssueAsync(loginResult.User.Id, ExternalAuthConstants.LoginFlow, bff.ClientId, bff.CallbackUri, ct);
+		Redirect(http, QueryHelpers.AddQueryString(bff.CallbackUri, "code", code));
+	}
+
+	public static Task HandleRemoteFailureAsync(RemoteFailureContext context)
+	{
+		context.HandleResponse();
+		HandleError(context.HttpContext, context.Properties, "oauth_failed");
+		return Task.CompletedTask;
+	}
+
+	public static Task HandleAccessDeniedAsync(AccessDeniedContext context)
+	{
+		context.HandleResponse();
+		HandleError(context.HttpContext, context.Properties, "access_denied");
+		return Task.CompletedTask;
+	}
+
+	private static void HandleError(HttpContext http, AuthenticationProperties? properties, string error)
+	{
+		var bff = http.RequestServices.GetRequiredService<IBffClientAuthenticator>();
+		if (!bff.IsConfigured)
+		{
+			http.Response.StatusCode = StatusCodes.Status400BadRequest;
+			return;
+		}
+
+		var isLink = string.Equals(
+			GetItem(properties, ExternalAuthConstants.PurposeItem),
+			ExternalAuthConstants.LinkFlow,
+			StringComparison.Ordinal);
+		RedirectFailure(http, bff, isLink, isLink ? "failed" : error);
+	}
+
+	private static string? GetItem(AuthenticationProperties? properties, string key) =>
+		properties is not null && properties.Items.TryGetValue(key, out var value) ? value : null;
+
+	private static void RedirectFailure(HttpContext http, IBffClientAuthenticator bff, bool isLink, string error)
+	{
+		var url = isLink
+			? QueryHelpers.AddQueryString(bff.ManageUri, ExternalAuthConstants.LinkErrorQueryKey, error)
+			: QueryHelpers.AddQueryString(bff.CallbackUri, ExternalAuthConstants.ErrorQueryKey, error);
+		Redirect(http, url);
+	}
+
+	private static void Redirect(HttpContext http, string location)
+	{
+		http.Response.Headers.CacheControl = "no-store";
+		http.Response.Headers.Pragma = "no-cache";
+		http.Response.Redirect(location);
+	}
+}

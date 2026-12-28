@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using ObjectService.Identity;
+using ObjectService.Identity.ExternalAuth;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -199,6 +200,8 @@ public static class ServiceRegistrationExtensions
 		{
 			_ = authenticationBuilder.AddScheme<AuthenticationSchemeOptions, DevAuthenticationHandler>(DevAuthenticationHandler.SchemeName, null);
 		}
+
+		_ = services.AddObjectServiceExternalAuth(authenticationBuilder, configuration, environment);
 
 		AddAuthorizationPolicies(services, apiAuthenticationSchemes);
 

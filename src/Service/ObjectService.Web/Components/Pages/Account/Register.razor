@@ -32,6 +32,22 @@
                 <div class="alert alert--error" role="alert">@_errorMessage</div>
             }
 
+            @if (_providers.Count > 0)
+            {
+                <div class="stack">
+                    @foreach (var provider in _providers)
+                    {
+                        <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="returnUrl" value="/account/manage" />
+                            <button class="btn btn--primary btn--full" type="submit" disabled="@_readOnly">Continue with @provider.DisplayName</button>
+                        </form>
+                    }
+                    <p class="hint">Signing in with @string.Join(" or ", _providers.Select(p => p.DisplayName)) creates your account automatically. We only store your provider account identifier and chosen display name.</p>
+                </div>
+                <div class="auth-links"><span>Or register with a local account</span></div>
+            }
+
             <EditForm Model="Input" FormName="register" method="post" OnValidSubmit="RegisterAsync">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="validation-summary" />
@@ -80,6 +96,7 @@
     private string? _errorMessage;
     private bool _readOnly;
     private bool _registered;
+    private List<DtoExternalProviderDescriptor> _providers = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -91,6 +108,15 @@
         catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
         {
             _readOnly = false;
+        }
+
+        try
+        {
+            _providers = [.. await ApiClient.GetExternalProvidersAsync()];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _providers = [];
         }
     }
 

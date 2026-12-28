@@ -1,0 +1,154 @@
+@page "/privacy"
+@inject IConfiguration Configuration
+
+<PageTitle>Privacy - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Privacy</p>
+        <h1>Privacy and your data</h1>
+        <p class="lead">What the OpenLoco Object Service stores about you, why, and how you can export or delete it.</p>
+    </div>
+</div>
+
+<div class="account-sections">
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">What we store and why</h2>
+        </div>
+        <p class="hint">We only collect the information needed to run your account and the community catalogue. We do not use analytics, advertising or tracking.</p>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Data</th>
+                        <th scope="col">Why we store it</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Account profile: display name and username</td>
+                        <td>To identify your account and show your display name in the service.</td>
+                    </tr>
+                    <tr>
+                        <td>Email address and password hash (local sign-in only)</td>
+                        <td>Only stored if you create or use a local email and password account, for sign-in and account recovery. Discord accounts do not require an email address.</td>
+                    </tr>
+                    <tr>
+                        <td>Sign-in provider identity: provider name and provider account identifier (such as your Discord user ID)</td>
+                        <td>To match your Discord (or other provider) sign-in to your account. We request only the minimal <span class="mono">identify</span> scope and never store your Discord email, avatar, friends, servers, access tokens or refresh tokens.</td>
+                    </tr>
+                    <tr>
+                        <td>Linked author pseudonyms</td>
+                        <td>An administrator or curator can link author pseudonyms to your account so objects and packs you create can credit those authors. Your login account is separate from author pseudonyms.</td>
+                    </tr>
+                    <tr>
+                        <td>Liked objects</td>
+                        <td>To remember which objects you have liked and to show like counts.</td>
+                    </tr>
+                    <tr>
+                        <td>Object packs and scenario packs you create</td>
+                        <td>To store and publish the packs you own and let you manage them from your account.</td>
+                    </tr>
+                    <tr>
+                        <td>Objects and catalogue content you upload</td>
+                        <td>Uploaded content is community catalogue data. While your account exists, your account is recorded as its owner so you can manage it.</td>
+                    </tr>
+                    <tr>
+                        <td>Technical data: essential cookies and redacted server logs</td>
+                        <td>To keep you signed in, protect forms against forgery, and operate and secure the service. Logs are redacted and never contain sign-in tokens, passwords or one-time codes.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Signing in with Discord</h2>
+        </div>
+        <p>Discord is an external identity provider. When you choose to sign in or connect Discord, you are sent to Discord to approve access, and Discord shares your basic profile identity with this service. We request only the <span class="mono">identify</span> scope and never see or store your Discord password. Your use of Discord is governed by Discord's own privacy policy.</p>
+        <p>Access tokens issued by this service after sign-in are kept on the web server and are never exposed to your browser. Your browser only holds an opaque session cookie.</p>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Cookies</h2>
+        </div>
+        <p class="hint">This service uses only essential cookies. There are no analytics or advertising cookies.</p>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Cookie</th>
+                        <th scope="col">Purpose</th>
+                        <th scope="col">Lifetime</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="mono">objectservice.session</td>
+                        <td>Keeps you signed in. Opaque, <span class="mono">HttpOnly</span>, <span class="mono">Secure</span> and <span class="mono">SameSite=Lax</span>.</td>
+                        <td>Until you sign out, delete your account, or the session expires.</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">objectservice.oauth.state</td>
+                        <td>Protects the sign-in handshake against request forgery and remembers where to return you.</td>
+                        <td>Up to 10 minutes.</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">ObjectService.Identity.StatusMessage</td>
+                        <td>Shows a one-time status message after an action such as updating your profile.</td>
+                        <td>30 seconds.</td>
+                    </tr>
+                    <tr>
+                        <td class="mono">Antiforgery cookie</td>
+                        <td>Protects forms against cross-site request forgery.</td>
+                        <td>Session.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Retention</h2>
+        </div>
+        <ul class="plain-list">
+            <li>Account data is kept until you delete your account.</li>
+            <li>One-time sign-in handoff codes are stored only as hashes and expire within minutes; expired codes are purged automatically.</li>
+            <li>Server logs are retained according to the hosting operator's policy, are redacted, and never contain passwords, tokens or one-time codes.</li>
+        </ul>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Exporting and deleting your data</h2>
+        </div>
+        <p>Signed-in users can download a JSON copy of their personal data from <a href="/account/manage">My account</a> using <em>Download my data</em>. The export contains your profile, connected sign-in provider names, linked authors, liked objects, owned packs, roles and permissions. It never contains passwords, tokens, hashes or other users' data.</p>
+        <p>You can delete your account from <a href="/account/manage">My account</a>. Deleting your account:</p>
+        <ul class="plain-list">
+            <li><strong>Removes</strong> your profile, sign-in methods, sessions, likes, linked author associations, one-time sign-in codes and the object packs and scenario packs you own.</li>
+            <li><strong>Retains</strong> the catalogue objects you uploaded as community content, with their link to your account cleared; author pseudonyms remain part of the catalogue.</li>
+        </ul>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Contact</h2>
+        </div>
+        @if (OperatorContact is not null)
+        {
+            <p>For privacy enquiries about this deployment, contact: <span>@OperatorContact</span></p>
+        }
+        else
+        {
+            <p>Contact details for the operator of this deployment have not been configured. If you operate this service, set <span class="mono">Operator:Contact</span> in configuration to publish a privacy contact here.</p>
+        }
+    </section>
+</div>
+
+@code {
+    private string? OperatorContact => string.IsNullOrWhiteSpace(Configuration["Operator:Contact"]) ? null : Configuration["Operator:Contact"];
+}

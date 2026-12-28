@@ -24,6 +24,7 @@ public class ObjectOwnershipHandlerTests
 	const UniqueObjectId UserAuthorId = 2;
 	const UniqueObjectId UserOtherId = 3;
 	const UniqueObjectId UserAdminId = 4;
+	const UniqueObjectId UserSecondAuthorId = 5;
 	const UniqueObjectId SeedObjectId = 100;
 
 	static async Task<(LocoDbContext Db, SqliteConnection Connection)> CreateSeededDbAsync()
@@ -71,22 +72,46 @@ public class ObjectOwnershipHandlerTests
 			OwnerUserId = UserOwnerId,
 		});
 
+		var secondAuthor = new TblAuthor { Id = 2, Name = "Second Author" };
+		_ = await db.Authors.AddAsync(secondAuthor);
+
+		// Object credited to two authors, to verify every author link is considered.
+		_ = await db.Objects.AddAsync(new TblObject
+		{
+			Id = SeedObjectId + 3,
+			Name = "multi-author-object",
+			ObjectType = ObjectType.Vehicle,
+			ObjectSource = ObjectSource.Custom,
+			Availability = ObjectAvailability.Available,
+			Authors = [author, secondAuthor],
+		});
+
 		await db.Users.AddRangeAsync(
 			new TblUser { Id = UserOwnerId, UserName = "owner" },
-			new TblUser { Id = UserAuthorId, UserName = "author-user", AssociatedAuthorId = author.Id },
+			new TblUser { Id = UserAuthorId, UserName = "author-user" },
 			new TblUser { Id = UserOtherId, UserName = "other" },
-			new TblUser { Id = UserAdminId, UserName = "admin" });
+			new TblUser { Id = UserAdminId, UserName = "admin" },
+			new TblUser { Id = UserSecondAuthorId, UserName = "second-author-user" });
+
+		// Login users are linked to author pseudonyms via the user-author join table.
+		_ = await db.UserAuthors.AddAsync(new TblUserAuthor { UserId = UserAuthorId, AuthorId = author.Id });
+		// A second linked author must also grant edit rights on objects crediting that other author.
+		_ = await db.UserAuthors.AddAsync(new TblUserAuthor { UserId = UserSecondAuthorId, AuthorId = secondAuthor.Id });
 
 		_ = await db.SaveChangesAsync();
 		return (db, connection);
 	}
 
-	static async Task<bool> CanEditAsync(LocoDbContext db, UniqueObjectId userId, UniqueObjectId objectId, bool isAdmin = false)
+	static async Task<bool> CanEditAsync(LocoDbContext db, UniqueObjectId userId, UniqueObjectId objectId, bool isAdmin = false, bool isCurator = false)
 	{
 		var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
 		if (isAdmin)
 		{
 			claims.Add(new Claim(ClaimTypes.Role, "Admin"));
+		}
+		if (isCurator)
+		{
+			claims.Add(new Claim(Definitions.Identity.LocoPermissions.ClaimType, Definitions.Identity.LocoPermissions.AuthorManage));
 		}
 
 		var identity = new ClaimsIdentity(claims, "TestAuth", ClaimTypes.Name, ClaimTypes.Role);
@@ -153,6 +178,61 @@ public class ObjectOwnershipHandlerTests
 		using (connection)
 		{
 			Assert.That(await CanEditAsync(db, UserOwnerId, SeedObjectId + 2), Is.False);
+		}
+	}
+
+	[Test]
+	public async Task VanillaObject_CannotBeEditedEvenByAdmin()
+	{
+		var (db, connection) = await CreateSeededDbAsync();
+		await using (db)
+		using (connection)
+		{
+			Assert.That(await CanEditAsync(db, UserAdminId, SeedObjectId + 2, isAdmin: true), Is.False);
+		}
+	}
+
+	[Test]
+	public async Task UserLinkedToSecondCreditedAuthor_CanEditMultiAuthorObject()
+	{
+		var (db, connection) = await CreateSeededDbAsync();
+		await using (db)
+		using (connection)
+		{
+			Assert.That(await CanEditAsync(db, UserSecondAuthorId, SeedObjectId + 3), Is.True);
+		}
+	}
+
+	[Test]
+	public async Task UserLinkedToFirstCreditedAuthor_CanEditMultiAuthorObject()
+	{
+		var (db, connection) = await CreateSeededDbAsync();
+		await using (db)
+		using (connection)
+		{
+			Assert.That(await CanEditAsync(db, UserAuthorId, SeedObjectId + 3), Is.True);
+		}
+	}
+
+	[Test]
+	public async Task Curator_CanEditNonVanillaObject()
+	{
+		var (db, connection) = await CreateSeededDbAsync();
+		await using (db)
+		using (connection)
+		{
+			Assert.That(await CanEditAsync(db, UserOtherId, SeedObjectId + 1, isCurator: true), Is.True);
+		}
+	}
+
+	[Test]
+	public async Task MissingObject_CannotBeEdited()
+	{
+		var (db, connection) = await CreateSeededDbAsync();
+		await using (db)
+		using (connection)
+		{
+			Assert.That(await CanEditAsync(db, UserOwnerId, SeedObjectId + 99), Is.False);
 		}
 	}
 }

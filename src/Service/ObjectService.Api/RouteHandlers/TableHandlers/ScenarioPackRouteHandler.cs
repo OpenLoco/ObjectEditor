@@ -1,7 +1,9 @@
 using Definitions.DTO;
+using Definitions.Identity;
 using Definitions.Web;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ObjectService.Identity;
 using ObjectService.Services;
 using System.Security.Claims;
 
@@ -42,26 +44,27 @@ public class ScenarioPackRouteHandler : ITableRouteHandler
 	}
 
 	async Task<IResult> CreateAsync(
-	[FromBody] DtoItemPackDescriptor<DtoScenarioEntry> request,
-	HttpContext httpContext,
-	[FromServices] IScenarioPackService svc,
-	CancellationToken ct)
+		[FromBody] DtoItemPackDescriptor<DtoScenarioEntry> request,
+		HttpContext httpContext,
+		[FromServices] IScenarioPackService svc,
+		CancellationToken ct)
 	{
 		if (string.IsNullOrWhiteSpace(request.Name))
 		{
 			return Results.Problem("Name required", statusCode: StatusCodes.Status400BadRequest);
 		}
 
-		var userIdClaim = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-		if (string.IsNullOrEmpty(userIdClaim) || !ulong.TryParse(userIdClaim, out var userId))
+		if (!TryGetUserId(httpContext, out var userId))
 		{
 			return Results.Unauthorized();
 		}
 
 		try
 		{
-			var created = await svc.CreatePackAsync(request, userId, ct);
-			return Results.Created($"{Routes.Prefix}{BaseRoute}/{created.Id}", created);
+			var result = await svc.CreatePackAsync(request, userId, httpContext.User.IsCurator(), ct);
+			return result.Outcome == PackOperationOutcome.Ok
+				? Results.Created($"{Routes.Prefix}{BaseRoute}/{result.Value!.Id}", result.Value)
+				: Results.Problem(result.ErrorMessage, statusCode: StatusCodes.Status400BadRequest);
 		}
 		catch (DbUpdateException ex) when (DbExceptionHelpers.IsUniqueConstraintViolation(ex))
 		{
@@ -69,17 +72,40 @@ public class ScenarioPackRouteHandler : ITableRouteHandler
 		}
 	}
 
-	async Task<IResult> UpdateAsync([FromRoute] UniqueObjectId id, [FromBody] DtoScenarioPackDescriptor request, [FromServices] IScenarioPackService svc, CancellationToken ct)
+	async Task<IResult> UpdateAsync(
+		[FromRoute] UniqueObjectId id,
+		[FromBody] DtoScenarioPackDescriptor request,
+		HttpContext httpContext,
+		[FromServices] IScenarioPackService svc,
+		CancellationToken ct)
 	{
 		if (string.IsNullOrWhiteSpace(request.Name))
 		{
 			return Results.Problem("Name required", statusCode: StatusCodes.Status400BadRequest);
 		}
 
+		if (!TryGetUserId(httpContext, out var userId))
+		{
+			return Results.Unauthorized();
+		}
+
 		try
 		{
-			var updated = await svc.UpdateAsync(id, request, ct);
-			return updated != null ? Results.Ok(updated) : Results.NotFound();
+			var result = await svc.UpdateAsync(
+				id,
+				request,
+				userId,
+				httpContext.User.HasPermission(LocoPermissions.ScenarioPacksModify),
+				httpContext.User.IsCurator(),
+				ct);
+
+			return result.Outcome switch
+			{
+				PackOperationOutcome.Ok => Results.Ok(result.Value),
+				PackOperationOutcome.NotFound => Results.NotFound(),
+				PackOperationOutcome.Forbidden => Results.Problem(result.ErrorMessage, statusCode: StatusCodes.Status403Forbidden),
+				_ => Results.Problem(result.ErrorMessage, statusCode: StatusCodes.Status400BadRequest),
+			};
 		}
 		catch (DbUpdateException ex) when (DbExceptionHelpers.IsUniqueConstraintViolation(ex))
 		{
@@ -87,9 +113,44 @@ public class ScenarioPackRouteHandler : ITableRouteHandler
 		}
 	}
 
-	async Task<IResult> DeleteAsync([FromRoute] UniqueObjectId id, [FromServices] IScenarioPackService svc, CancellationToken ct)
+	async Task<IResult> DeleteAsync(
+		[FromRoute] UniqueObjectId id,
+		HttpContext httpContext,
+		[FromServices] IScenarioPackService svc,
+		CancellationToken ct)
 	{
-		var deleted = await svc.DeleteAsync(id, ct);
-		return deleted ? Results.Ok() : Results.NotFound();
+		if (!TryGetUserId(httpContext, out var userId))
+		{
+			return Results.Unauthorized();
+		}
+
+		var result = await svc.DeleteAsync(id, userId, httpContext.User.HasPermission(LocoPermissions.ScenarioPacksModify), ct);
+		return result.Outcome switch
+		{
+			PackOperationOutcome.Ok => Results.Ok(),
+			PackOperationOutcome.NotFound => Results.NotFound(),
+			PackOperationOutcome.Forbidden => Results.Problem(result.ErrorMessage, statusCode: StatusCodes.Status403Forbidden),
+			_ => Results.BadRequest(),
+		};
+	}
+
+	internal static async Task<IResult> ListMineAsync(
+		HttpContext httpContext,
+		[FromServices] IScenarioPackService svc,
+		CancellationToken ct)
+	{
+		if (!TryGetUserId(httpContext, out var userId))
+		{
+			return Results.Unauthorized();
+		}
+
+		return Results.Ok(await svc.ListEntriesForOwnerAsync(userId, ct));
+	}
+
+	private static bool TryGetUserId(HttpContext httpContext, out UniqueObjectId userId)
+	{
+		userId = 0;
+		var claim = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+		return !string.IsNullOrEmpty(claim) && ulong.TryParse(claim, out userId);
 	}
 }

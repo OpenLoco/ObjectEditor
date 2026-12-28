@@ -22,6 +22,8 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<BffSessionStore>();
 builder.Services.AddScoped<BffSessionAccessor>();
 builder.Services.AddScoped<IdentityRedirectManager>();
+builder.Services.Configure<BffClientOptions>(builder.Configuration.GetSection(BffClientOptions.SectionName));
+builder.Services.Configure<BffPublicOptions>(builder.Configuration.GetSection(BffPublicOptions.SectionName));
 
 builder.Services
 	.AddAuthentication(BffAuthenticationDefaults.SchemeName)
@@ -35,6 +37,7 @@ builder.Services.AddAuthorization(options =>
 	options.AddPolicy("CanCreateObjectPacks", policy => policy.RequireAssertion(context => context.User.CanCreateObjectPacks()));
 	options.AddPolicy("CanModifyObjectPacks", policy => policy.RequireAssertion(context => context.User.CanModifyObjectPacks()));
 	options.AddPolicy("CanModifyScenarioPacks", policy => policy.RequireAssertion(context => context.User.CanModifyScenarioPacks()));
+	options.AddPolicy("CanManageAuthors", policy => policy.RequireAssertion(context => context.User.CanManageAuthors()));
 });
 
 builder.Services.AddHttpClient<ObjectServiceApiClient>(client =>
@@ -56,7 +59,11 @@ if (!app.Environment.IsDevelopment())
 	app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+// BFF endpoints are called from fetch/forms and must return their real status codes (401/403/400)
+// rather than re-executing the HTML error page with the original request method.
+app.UseWhen(
+	context => !context.Request.Path.StartsWithSegments("/bff", StringComparison.OrdinalIgnoreCase),
+	branch => branch.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true));
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -70,3 +77,5 @@ ProxyEndpoints.Map(app);
 app.MapDefaultEndpoints();
 
 app.Run();
+
+public partial class Program;

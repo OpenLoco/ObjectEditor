@@ -9,4 +9,5 @@ public class TblAuthor : DbReferenceObject
 	public ICollection<TblObjectPack> ObjectPacks { get; set; } = [];
 	public ICollection<TblScenario> Scenarios { get; set; } = [];
 	public ICollection<TblScenarioPack> ScenarioPacks { get; set; } = [];
+	public ICollection<TblUserAuthor> LinkedUsers { get; set; } = [];
 }

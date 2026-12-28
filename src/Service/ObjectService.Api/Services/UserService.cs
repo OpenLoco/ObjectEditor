@@ -34,6 +34,8 @@ public interface IUserService
 	Task<UserOperationResult<bool>> DeleteAsync(UniqueObjectId id, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleRoleAsync(UniqueObjectId id, string? role, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleClaimAsync(UniqueObjectId id, string? claim, CancellationToken ct);
+	Task<UserOperationResult<DtoUserDetailDescriptor>> LinkAuthorAsync(UniqueObjectId id, UniqueObjectId authorId, CancellationToken ct);
+	Task<UserOperationResult<DtoUserDetailDescriptor>> UnlinkAuthorAsync(UniqueObjectId id, UniqueObjectId authorId, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleLockoutAsync(UniqueObjectId id, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleEmailConfirmedAsync(UniqueObjectId id, CancellationToken ct);
 	Task<DtoPasswordResetTokenResponse?> ForcePasswordResetAsync(UniqueObjectId id, CancellationToken ct);
@@ -73,8 +75,8 @@ public class UserService : IUserService
 
 	public async Task<DtoUserDetailDescriptor?> GetDetailAsync(UniqueObjectId id, CancellationToken ct)
 	{
-		var user = await FindWithAuthorAsync(id, ct);
-		return user == null ? null : await BuildDetailAsync(user);
+		var user = await FindAsync(id, ct);
+		return user == null ? null : await BuildDetailAsync(user, ct);
 	}
 
 	public async Task<UserOperationResult<DtoUserEntry>> UpdateDisplayNameAsync(UniqueObjectId id, string? displayName, CancellationToken ct)
@@ -104,7 +106,8 @@ public class UserService : IUserService
 			return UserOperationResult<bool>.NotFound();
 		}
 
-		await ClearOwnershipAsync(user.Id, ct);
+		_ = await _userManager.UpdateSecurityStampAsync(user);
+		await EraseOwnedDataAsync(user.Id, ct);
 		var result = await _userManager.DeleteAsync(user);
 		return result.Succeeded
 			? UserOperationResult<bool>.Ok(true)
@@ -118,7 +121,7 @@ public class UserService : IUserService
 			return UserOperationResult<DtoUserDetailDescriptor>.Problem("Role required");
 		}
 
-		var user = await FindWithAuthorAsync(id, ct);
+		var user = await FindAsync(id, ct);
 		if (user == null)
 		{
 			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
@@ -133,7 +136,7 @@ public class UserService : IUserService
 			_ = await _userManager.AddToRoleAsync(user, role);
 		}
 
-		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user));
+		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
 	}
 
 	public async Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleClaimAsync(UniqueObjectId id, string? claim, CancellationToken ct)
@@ -143,7 +146,7 @@ public class UserService : IUserService
 			return UserOperationResult<DtoUserDetailDescriptor>.Problem("Claim required");
 		}
 
-		var user = await FindWithAuthorAsync(id, ct);
+		var user = await FindAsync(id, ct);
 		if (user == null)
 		{
 			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
@@ -161,12 +164,12 @@ public class UserService : IUserService
 			_ = await _userManager.AddClaimAsync(user, new Claim(LocoPermissions.ClaimType, claim));
 		}
 
-		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user));
+		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
 	}
 
 	public async Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleLockoutAsync(UniqueObjectId id, CancellationToken ct)
 	{
-		var user = await FindWithAuthorAsync(id, ct);
+		var user = await FindAsync(id, ct);
 		if (user == null)
 		{
 			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
@@ -181,13 +184,13 @@ public class UserService : IUserService
 			_ = await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddYears(100));
 		}
 
-		user = await FindWithAuthorAsync(id, ct) ?? user;
-		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user));
+		user = await FindAsync(id, ct) ?? user;
+		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
 	}
 
 	public async Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleEmailConfirmedAsync(UniqueObjectId id, CancellationToken ct)
 	{
-		var user = await FindWithAuthorAsync(id, ct);
+		var user = await FindAsync(id, ct);
 		if (user == null)
 		{
 			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
@@ -204,7 +207,7 @@ public class UserService : IUserService
 			_ = await _db.SaveChangesAsync(ct);
 		}
 
-		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user));
+		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
 	}
 
 	public async Task<DtoPasswordResetTokenResponse?> ForcePasswordResetAsync(UniqueObjectId id, CancellationToken ct)
@@ -219,10 +222,53 @@ public class UserService : IUserService
 		return new DtoPasswordResetTokenResponse(token);
 	}
 
-	async Task<TblUser?> FindWithAuthorAsync(UniqueObjectId id, CancellationToken ct)
-		=> await _db.Users.Include(u => u.AssociatedAuthor).FirstOrDefaultAsync(u => u.Id == id, ct);
+	public async Task<UserOperationResult<DtoUserDetailDescriptor>> LinkAuthorAsync(UniqueObjectId id, UniqueObjectId authorId, CancellationToken ct)
+	{
+		var user = await FindAsync(id, ct);
+		if (user == null || !await _db.Authors.AnyAsync(a => a.Id == authorId, ct))
+		{
+			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
+		}
 
-	async Task ClearOwnershipAsync(UniqueObjectId userId, CancellationToken ct)
+		if (!await _db.UserAuthors.AnyAsync(ua => ua.UserId == id && ua.AuthorId == authorId, ct))
+		{
+			_ = _db.UserAuthors.Add(new TblUserAuthor { UserId = id, AuthorId = authorId });
+			_ = await _db.SaveChangesAsync(ct);
+		}
+
+		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
+	}
+
+	public async Task<UserOperationResult<DtoUserDetailDescriptor>> UnlinkAuthorAsync(UniqueObjectId id, UniqueObjectId authorId, CancellationToken ct)
+	{
+		var user = await FindAsync(id, ct);
+		if (user == null)
+		{
+			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
+		}
+
+		var existing = await _db.UserAuthors.FirstOrDefaultAsync(ua => ua.UserId == id && ua.AuthorId == authorId, ct);
+		if (existing != null)
+		{
+			_ = _db.UserAuthors.Remove(existing);
+			_ = await _db.SaveChangesAsync(ct);
+		}
+
+		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
+	}
+
+	async Task<TblUser?> FindAsync(UniqueObjectId id, CancellationToken ct)
+		=> await _db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+
+	/// <summary>
+	/// Account erasure: deletes the user's owned packs and outstanding handoff codes, and releases
+	/// ownership of their uploaded catalogue objects (the objects and author pseudonyms themselves are
+	/// retained). Identity-owned rows (external logins, tokens, likes, user-author links, roles and
+	/// claims) are removed by <see cref="UserManager{TUser}.DeleteAsync"/> and the database cascades.
+	/// The security stamp is rotated first so any outstanding tokens/cookies fail validation even if
+	/// the delete is retried.
+	/// </summary>
+	async Task EraseOwnedDataAsync(UniqueObjectId userId, CancellationToken ct)
 	{
 		var ownedObjects = await _db.Objects.Where(o => o.OwnerUserId == userId).ToListAsync(ct);
 		foreach (var obj in ownedObjects)
@@ -230,14 +276,29 @@ public class UserService : IUserService
 			obj.OwnerUserId = null;
 		}
 
+		var ownedObjectPacks = await _db.ObjectPacks.Where(p => p.OwnerUserId == userId).ToListAsync(ct);
+		_db.ObjectPacks.RemoveRange(ownedObjectPacks);
+
+		var ownedScenarioPacks = await _db.ScenarioPacks.Where(p => p.OwnerUserId == userId).ToListAsync(ct);
+		_db.ScenarioPacks.RemoveRange(ownedScenarioPacks);
+
+		var handoffCodes = await _db.IdentityHandoffCodes.Where(c => c.UserId == userId).ToListAsync(ct);
+		_db.IdentityHandoffCodes.RemoveRange(handoffCodes);
+
 		_ = await _db.SaveChangesAsync(ct);
 	}
 
-	async Task<DtoUserDetailDescriptor> BuildDetailAsync(TblUser user)
+	async Task<DtoUserDetailDescriptor> BuildDetailAsync(TblUser user, CancellationToken ct)
 	{
 		var roles = await _userManager.GetRolesAsync(user);
 		var claims = await _userManager.GetClaimsAsync(user);
 		var isLockedOut = await _userManager.IsLockedOutAsync(user);
+		var linkedAuthors = await _db.UserAuthors
+			.AsNoTracking()
+			.Where(ua => ua.UserId == user.Id)
+			.OrderBy(ua => ua.Author!.Name)
+			.Select(ua => new DtoLinkedAuthor(ua.AuthorId, ua.Author!.Name))
+			.ToListAsync(ct);
 
 		return new DtoUserDetailDescriptor(
 			user.Id,
@@ -247,8 +308,7 @@ public class UserService : IUserService
 			isLockedOut,
 			[.. roles],
 			[.. claims.Where(c => c.Type == LocoPermissions.ClaimType).Select(c => c.Value)],
-			user.AssociatedAuthorId,
-			user.AssociatedAuthor?.Name);
+			linkedAuthors);
 	}
 
 	static string JoinErrors(IdentityResult result)

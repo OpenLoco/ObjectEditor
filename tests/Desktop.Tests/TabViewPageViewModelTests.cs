@@ -79,6 +79,28 @@ public class TabViewPageViewModelTests
 	}
 
 	[Test]
+	public void OpenInNewTabIsVisible_TracksOpenDocuments()
+	{
+		var tabs = new TabViewPageViewModel();
+		var a = new FakeFileViewModel(LocalFile(@"C:\objdata\A.DAT"));
+		var b = new FakeFileViewModel(LocalFile(@"C:\objdata\B.DAT"));
+
+		Assert.That(tabs.OpenInNewTabIsVisible, Is.False);
+
+		tabs.AddDocument(a);
+		Assert.That(tabs.OpenInNewTabIsVisible, Is.True);
+
+		tabs.AddDocument(b);
+		Assert.That(tabs.OpenInNewTabIsVisible, Is.True);
+
+		tabs.RemoveTabCommand.Execute(a).Subscribe(_ => { });
+		Assert.That(tabs.OpenInNewTabIsVisible, Is.True);
+
+		tabs.RemoveTabCommand.Execute(b).Subscribe(_ => { });
+		Assert.That(tabs.OpenInNewTabIsVisible, Is.False);
+	}
+
+	[Test]
 	public void RetargetingOntoAnUnopenedFile_KeepsTheTab()
 	{
 		var tabs = new TabViewPageViewModel { OpenInNewTab = true };

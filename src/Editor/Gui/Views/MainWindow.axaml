@@ -196,6 +196,8 @@
 						</Button>
 					</StackPanel>
 				</Border>
+				<ToggleSwitch AutomationProperties.Name="Open objects in new tabs" IsChecked="{Binding CurrentTabModel.OpenInNewTab, Mode=TwoWay}" IsVisible="{Binding CurrentTabModel.OpenInNewTabIsVisible}" OffContent="{materialIcons:MaterialIconExt Kind=Tab}" OnContent="{materialIcons:MaterialIconExt Kind=TabAdd}" ToolTip.Tip="Open objects in new tabs"/>
+				<Separator Width="1" Height="NaN" IsVisible="{Binding CurrentTabModel.OpenInNewTabIsVisible}"/>
 				<ToggleSwitch IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" OffContent="{materialIcons:MaterialIconExt Kind=WeatherSunny}" OnContent="{materialIcons:MaterialIconExt Kind=MoonWaningCrescent}"/>
 			</StackPanel>
 		</DockPanel>
@@ -203,7 +205,6 @@
 			<ContentControl Grid.Column="0" Content="{Binding FolderTreeViewModel}"/>
 			<GridSplitter Grid.Row="1" Grid.Column="1" Margin="4,0,4,0"/>
 			<DockPanel Grid.Column="2" Margin="8" DataContext="{Binding CurrentTabModel}">
-				<ToggleSwitch Margin="0,0,0,4" DockPanel.Dock="Top" IsChecked="{Binding OpenInNewTab, Mode=TwoWay}" IsVisible="{Binding OpenInNewTabIsVisible}" OffContent="{materialIcons:MaterialIconExt Kind=Tab}" OnContent="{materialIcons:MaterialIconExt Kind=TabAdd}"/>
 				<TabControl ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}" WrapSelection="True">
 					<TabControl.ItemTemplate>
 						<!-- TabControl.ItemTemplate templates the *header content* of each tab, not a TabItem

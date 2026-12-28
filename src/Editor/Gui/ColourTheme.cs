@@ -29,6 +29,7 @@ public class ColourTheme
 	public string Background { get; set; } = "#FFF2F2F2";
 	public string Surface { get; set; } = "#FFFFFFFF";
 	public string SurfaceElevated { get; set; } = "#FFFFFFFF";
+	public string SurfaceHover { get; set; } = "#FFE6E6E6";
 	public string SurfaceSunken { get; set; } = "#FFF2F2F2";
 	public string Overlay { get; set; } = "#66000000";
 
@@ -76,6 +77,7 @@ public class ColourTheme
 		new() { Name = nameof(Background), ResourceKey = "BackgroundBrush", DisplayName = "Background", Category = "Surfaces", IsColorResource = false, Get = t => t.Background, Set = (t, v) => t.Background = v },
 		new() { Name = nameof(Surface), ResourceKey = "SurfaceBrush", DisplayName = "Surface", Category = "Surfaces", IsColorResource = false, Get = t => t.Surface, Set = (t, v) => t.Surface = v },
 		new() { Name = nameof(SurfaceElevated), ResourceKey = "SurfaceElevatedBrush", DisplayName = "Surface (Elevated)", Category = "Surfaces", IsColorResource = false, Get = t => t.SurfaceElevated, Set = (t, v) => t.SurfaceElevated = v },
+		new() { Name = nameof(SurfaceHover), ResourceKey = "SurfaceHoverBrush", DisplayName = "Surface (Hover)", Category = "Surfaces", IsColorResource = false, Get = t => t.SurfaceHover, Set = (t, v) => t.SurfaceHover = v },
 		new() { Name = nameof(SurfaceSunken), ResourceKey = "SurfaceSunkenBrush", DisplayName = "Surface (Sunken)", Category = "Surfaces", IsColorResource = false, Get = t => t.SurfaceSunken, Set = (t, v) => t.SurfaceSunken = v },
 		new() { Name = nameof(Overlay), ResourceKey = "OverlayBrush", DisplayName = "Overlay", Category = "Surfaces", IsColorResource = false, Get = t => t.Overlay, Set = (t, v) => t.Overlay = v },
 
@@ -137,6 +139,7 @@ public class ColourTheme
 		Background = "#FFF2F2F2",
 		Surface = "#FFFFFFFF",
 		SurfaceElevated = "#FFFFFFFF",
+		SurfaceHover = "#FFE6E6E6",
 		SurfaceSunken = "#FFF2F2F2",
 		Overlay = "#66000000",
 		Foreground = "#FF000000",
@@ -175,6 +178,7 @@ public class ColourTheme
 		Background = "#FF0F1115",
 		Surface = "#FF161920",
 		SurfaceElevated = "#FF1E222B",
+		SurfaceHover = "#FF2F3545",
 		SurfaceSunken = "#FF0F1115",
 		Overlay = "#CC000000",
 		Foreground = "#FFE2E8F0",
@@ -217,6 +221,7 @@ public class ColourTheme
 		Background = "#FFFDF6E3",
 		Surface = "#FFEEE8D5",
 		SurfaceElevated = "#FFFDF6E3",
+		SurfaceHover = "#FFEAE2CE",
 		SurfaceSunken = "#FFE4DDC8",
 		Overlay = "#66002B36",
 		Foreground = "#FF657B83",
@@ -255,6 +260,7 @@ public class ColourTheme
 		Background = "#FF002B36",
 		Surface = "#FF073642",
 		SurfaceElevated = "#FF0A4452",
+		SurfaceHover = "#FF175263",
 		SurfaceSunken = "#FF001F27",
 		Overlay = "#CC001016",
 		Foreground = "#FF839496",
@@ -322,7 +328,7 @@ public class ColourThemeSettings
 	/// Bumped whenever the built-in theme defaults change, so saved settings pick up the new
 	/// defaults instead of keeping the previous ones forever.
 	/// </summary>
-	public const int CurrentBuiltInVersion = 2;
+	public const int CurrentBuiltInVersion = 3;
 
 	/// <summary>
 	/// Version of the built-in defaults the saved <see cref="BuiltInThemes"/> came from.

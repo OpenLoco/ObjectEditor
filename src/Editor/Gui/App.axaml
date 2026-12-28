@@ -55,6 +55,9 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:StringTableViewModel">
 			<vi:StringTableView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:LanguageFileViewModel">
+			<vi:LanguageFileView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:ObjectEditorViewModel">
 			<vi:ObjectEditorView />
 		</DataTemplate>

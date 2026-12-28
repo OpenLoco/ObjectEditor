@@ -156,7 +156,7 @@
 					<MenuItem Command="{Binding OpenSoundEffect}" Header="Open sound effect file (.DAT)" HotKey="Ctrl+F" InputGesture="Ctrl+F"/>
 					<MenuItem Command="{Binding OpenTutorial}" Header="Open tutorial (.DAT)" HotKey="Ctrl+T" InputGesture="Ctrl+T"/>
 					<MenuItem Command="{Binding OpenScores}" Header="Open scores file (.DAT) (coming soon)" HotKey="Ctrl+H" InputGesture="Ctrl+H" IsEnabled="False"/>
-					<MenuItem Command="{Binding OpenLanguage}" Header="Open language file (.DAT) (coming soon)" HotKey="Ctrl+L" InputGesture="Ctrl+L" IsEnabled="False"/>
+					<MenuItem Command="{Binding OpenLanguage}" Header="Open language file (.DAT)" HotKey="Ctrl+L" InputGesture="Ctrl+L"/>
 				</MenuItem>
 				<MenuItem Classes="SubItems" Header="_Objects" ItemsSource="{Binding ObjDataItems}">
 					<MenuItem.Styles>

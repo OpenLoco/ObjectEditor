@@ -689,4 +689,19 @@ public static class SawyerStreamWriter
 			WriteImageTable(fs, g1.ImageTable.GraphicsElements);
 		}
 	}
+
+	public static void SaveLanguageDat(string filename, LanguageDat languageDat)
+	{
+		ArgumentNullException.ThrowIfNull(languageDat);
+		using var fs = new FileStream(filename, FileMode.Create, FileAccess.Write, FileShare.None);
+		SaveLanguageDat(fs, languageDat);
+	}
+
+	public static void SaveLanguageDat(Stream stream, LanguageDat languageDat)
+	{
+		ArgumentNullException.ThrowIfNull(stream);
+		ArgumentNullException.ThrowIfNull(languageDat);
+		var bytes = languageDat.ToBytes();
+		stream.Write(bytes, 0, bytes.Length);
+	}
 }

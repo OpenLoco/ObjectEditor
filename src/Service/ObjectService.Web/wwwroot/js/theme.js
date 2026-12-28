@@ -2,6 +2,19 @@
 (function () {
   var storageKey = 'object-service-theme';
 
+  function storedTheme() {
+    try {
+      var stored = localStorage.getItem(storageKey);
+      if (stored === 'dark' || stored === 'light') {
+        return stored;
+      }
+    } catch (e) {
+      // Storage can be unavailable (private mode or policy); fall back to the system preference.
+    }
+
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
   function currentTheme() {
     return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   }
@@ -28,6 +41,17 @@
     syncToggles();
   }
 
+  function restoreTheme() {
+    // Enhanced navigation patches the <html> attributes from the server response, which drops
+    // data-theme, so re-apply the persisted preference after every navigation.
+    var theme = storedTheme();
+    if (document.documentElement.dataset.theme !== theme) {
+      document.documentElement.dataset.theme = theme;
+    }
+
+    syncToggles();
+  }
+
   document.addEventListener('click', function (event) {
     var toggle = event.target instanceof Element ? event.target.closest('[data-theme-toggle]') : null;
     if (!toggle) {
@@ -37,11 +61,36 @@
     applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
   });
 
-  document.addEventListener('DOMContentLoaded', syncToggles);
-  document.addEventListener('enhancedload', syncToggles);
-  window.addEventListener('pageshow', syncToggles);
+  function attachBlazorListeners() {
+    if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
+      window.Blazor.addEventListener('enhancedload', restoreTheme);
+      return true;
+    }
+
+    return false;
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    restoreTheme();
+    attachBlazorListeners();
+  });
+  window.addEventListener('pageshow', restoreTheme);
+
+  // Enhanced navigation patches the <html> attributes from the server response, which drops
+  // data-theme. Restore the preference immediately even if the Blazor event is unavailable.
+  if (window.MutationObserver) {
+    new MutationObserver(function () {
+      if (document.documentElement.dataset.theme !== storedTheme()) {
+        restoreTheme();
+      }
+      else {
+        syncToggles();
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  }
 
   if (document.readyState !== 'loading') {
-    syncToggles();
+    restoreTheme();
+    attachBlazorListeners();
   }
 })();

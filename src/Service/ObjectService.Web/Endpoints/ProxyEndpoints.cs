@@ -79,9 +79,19 @@ public static class ProxyEndpoints
 		}).AllowAnonymous();
 	}
 
-	private static void MapApiDocumentationProxy(WebApplication app)
+	internal static void MapApiDocumentationProxy(WebApplication app)
 	{
-		app.MapGet("/api", (HttpContext context, ObjectServiceApiClient api, CancellationToken ct) => ProxyRawAsync(context, api, ct)).AllowAnonymous();
+		app.MapGet("/api", async (HttpContext context, ObjectServiceApiClient api, CancellationToken ct) =>
+		{
+			// Scalar emits relative asset URLs, so the documentation page must be served from a
+			// directory URL. Redirect /api to /api/ before proxying (the API does the same).
+			if (!context.Request.Path.Value!.EndsWith('/'))
+			{
+				return Results.LocalRedirect($"/api/{context.Request.QueryString}");
+			}
+
+			return await ProxyRawAsync(context, api, ct);
+		}).AllowAnonymous();
 		app.MapGet("/api/{**path}", (HttpContext context, ObjectServiceApiClient api, CancellationToken ct) => ProxyRawAsync(context, api, ct)).AllowAnonymous();
 		app.MapGet("/openapi/{**path}", (HttpContext context, ObjectServiceApiClient api, CancellationToken ct) => ProxyRawAsync(context, api, ct)).AllowAnonymous();
 		// Raw read-only passthrough used by "Open JSON" links; authenticated API reads still require a bearer token.

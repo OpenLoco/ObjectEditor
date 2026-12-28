@@ -111,6 +111,14 @@ public class LocoDbContext : IdentityDbContext<TblUser, TblUserRole, UniqueObjec
 
 	#endregion
 
+	#region UserData
+
+	public DbSet<TblUserAuthor> UserAuthors => Set<TblUserAuthor>();
+	public DbSet<TblUserObjectLike> UserObjectLikes => Set<TblUserObjectLike>();
+	public DbSet<TblIdentityHandoffCode> IdentityHandoffCodes => Set<TblIdentityHandoffCode>();
+
+	#endregion
+
 	public LocoDbContext()
 	{ }
 
@@ -177,6 +185,33 @@ public class LocoDbContext : IdentityDbContext<TblUser, TblUserRole, UniqueObjec
 		_ = modelBuilder.Entity<TblGraphics>()
 			.Property(b => b.UploadedDate)
 			.HasDefaultValueSql("date('now')"); // this is necessary, it seems like a bug in sqlite
+
+		_ = modelBuilder.Entity<TblUserAuthor>(e =>
+		{
+			_ = e.HasKey(x => new { x.UserId, x.AuthorId });
+			_ = e.HasOne(x => x.User).WithMany(u => u.LinkedAuthors).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+			_ = e.HasOne(x => x.Author).WithMany(a => a.LinkedUsers).HasForeignKey(x => x.AuthorId).OnDelete(DeleteBehavior.Cascade);
+			_ = e.HasIndex(x => x.AuthorId);
+		});
+
+		_ = modelBuilder.Entity<TblUserObjectLike>(e =>
+		{
+			_ = e.HasKey(x => new { x.UserId, x.ObjectId });
+			_ = e.HasOne(x => x.User).WithMany(u => u.LikedObjects).HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+			_ = e.HasOne(x => x.Object).WithMany().HasForeignKey(x => x.ObjectId).OnDelete(DeleteBehavior.Cascade);
+			_ = e.HasIndex(x => x.ObjectId);
+		});
+
+		_ = modelBuilder.Entity<TblIdentityHandoffCode>(e =>
+		{
+			_ = e.HasKey(x => x.CodeHash);
+			_ = e.Property(x => x.CodeHash).HasMaxLength(64);
+			_ = e.Property(x => x.Purpose).HasMaxLength(32);
+			_ = e.Property(x => x.ClientId).HasMaxLength(128);
+			_ = e.Property(x => x.CallbackUri).HasMaxLength(512);
+			_ = e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+			_ = e.HasIndex(x => x.ExpiresAtUtc);
+		});
 	}
 
 	public bool DoesObjectExist(string datName, uint datChecksum, out TblObject? existingObject)

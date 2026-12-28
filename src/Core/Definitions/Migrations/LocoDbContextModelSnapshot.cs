@@ -135,6 +135,48 @@ namespace Definitions.Migrations
                     b.ToTable("Graphics");
                 });
 
+            modelBuilder.Entity("Definitions.Database.TblIdentityHandoffCode", b =>
+                {
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CallbackUri")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<ulong>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("CodeHash");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("IdentityHandoffCodes");
+                });
+
             modelBuilder.Entity("Definitions.Database.TblLicence", b =>
                 {
                     b.Property<ulong>("Id")
@@ -2137,9 +2179,6 @@ namespace Definitions.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("INTEGER");
 
-                    b.Property<ulong?>("AssociatedAuthorId")
-                        .HasColumnType("INTEGER");
-
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
@@ -2186,8 +2225,6 @@ namespace Definitions.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AssociatedAuthorId");
-
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
 
@@ -2196,6 +2233,39 @@ namespace Definitions.Migrations
                         .HasDatabaseName("UserNameIndex");
 
                     b.ToTable("AspNetUsers", (string)null);
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblUserAuthor", b =>
+                {
+                    b.Property<ulong>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<ulong>("AuthorId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId", "AuthorId");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("UserAuthors");
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblUserObjectLike", b =>
+                {
+                    b.Property<ulong>("UserId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<ulong>("ObjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("UserId", "ObjectId");
+
+                    b.HasIndex("ObjectId");
+
+                    b.ToTable("UserObjectLikes");
                 });
 
             modelBuilder.Entity("Definitions.Database.TblUserRole", b =>
@@ -2517,6 +2587,17 @@ namespace Definitions.Migrations
                     b.Navigation("Licence");
 
                     b.Navigation("OwnerUser");
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblIdentityHandoffCode", b =>
+                {
+                    b.HasOne("Definitions.Database.TblUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Definitions.Database.TblMusic", b =>
@@ -3028,13 +3109,42 @@ namespace Definitions.Migrations
                     b.Navigation("OwnerUser");
                 });
 
-            modelBuilder.Entity("Definitions.Database.TblUser", b =>
+            modelBuilder.Entity("Definitions.Database.TblUserAuthor", b =>
                 {
-                    b.HasOne("Definitions.Database.TblAuthor", "AssociatedAuthor")
-                        .WithMany()
-                        .HasForeignKey("AssociatedAuthorId");
+                    b.HasOne("Definitions.Database.TblAuthor", "Author")
+                        .WithMany("LinkedUsers")
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("AssociatedAuthor");
+                    b.HasOne("Definitions.Database.TblUser", "User")
+                        .WithMany("LinkedAuthors")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblUserObjectLike", b =>
+                {
+                    b.HasOne("Definitions.Database.TblObject", "Object")
+                        .WithMany()
+                        .HasForeignKey("ObjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Definitions.Database.TblUser", "User")
+                        .WithMany("LikedObjects")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Object");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<ulong>", b =>
@@ -3238,6 +3348,11 @@ namespace Definitions.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Definitions.Database.TblAuthor", b =>
+                {
+                    b.Navigation("LinkedUsers");
+                });
+
             modelBuilder.Entity("Definitions.Database.TblGraphics", b =>
                 {
                     b.Navigation("Authors");
@@ -3271,6 +3386,13 @@ namespace Definitions.Migrations
                     b.Navigation("Authors");
 
                     b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblUser", b =>
+                {
+                    b.Navigation("LikedObjects");
+
+                    b.Navigation("LinkedAuthors");
                 });
 #pragma warning restore 612, 618
         }

@@ -4,6 +4,6 @@ namespace Definitions.Database;
 
 public class TblUser : IdentityUser<UniqueObjectId>, IHasId
 {
-	public UniqueObjectId? AssociatedAuthorId { get; set; }
-	public TblAuthor? AssociatedAuthor { get; set; }
+	public ICollection<TblUserAuthor> LinkedAuthors { get; set; } = [];
+	public ICollection<TblUserObjectLike> LikedObjects { get; set; } = [];
 }

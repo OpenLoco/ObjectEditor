@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using Definitions.DTO.Identity;
 using Definitions.Web;
+using Microsoft.Extensions.Options;
 
 namespace ObjectService.Web.Bff;
 
@@ -17,9 +19,47 @@ public sealed class BffAccountService(
 	HttpClient httpClient,
 	BffSessionStore sessionStore,
 	BffSessionAccessor sessionAccessor,
-	IHttpContextAccessor httpContextAccessor)
+	IHttpContextAccessor httpContextAccessor,
+	IOptions<BffClientOptions> bffClientOptions)
 {
 	private const string IdentityPrefix = Routes.Prefix + Routes.Identity;
+
+	/// <summary>
+	/// Exchanges the one-time OAuth handoff code issued by the API callback for an API token pair using
+	/// the confidential BFF client credentials, then creates a fresh opaque BFF session. Any existing
+	/// browser session is discarded first so a pre-existing session cannot be fixated onto the new user.
+	/// </summary>
+	public async Task<BffSession> ExchangeExternalCodeAsync(string code, CancellationToken cancellationToken = default)
+	{
+		if (string.IsNullOrWhiteSpace(code))
+		{
+			throw new ApiException(HttpStatusCode.BadRequest, "The sign-in code is missing.");
+		}
+
+		var client = bffClientOptions.Value;
+		var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{client.Id}:{client.Secret}"));
+		using var request = new HttpRequestMessage(HttpMethod.Post, Routes.Prefix + Routes.IdentityExternalExchange)
+		{
+			Content = JsonContent.Create(new DtoExternalExchangeRequest(code), options: JsonDefaults.Web),
+		};
+		request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+
+		using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+		await EnsureSuccessAsync(response, cancellationToken);
+		var exchange = await ReadJsonAsync<DtoExternalExchangeResponse>(response, cancellationToken);
+		if (exchange?.User is null || exchange.Tokens is null || string.IsNullOrEmpty(exchange.Tokens.AccessToken))
+		{
+			throw new ApiException(HttpStatusCode.BadGateway, "The API returned an invalid sign-in response.");
+		}
+
+		RemoveExistingSession();
+		var token = new TokenResponse(
+			exchange.Tokens.TokenType,
+			exchange.Tokens.AccessToken,
+			exchange.Tokens.ExpiresIn,
+			exchange.Tokens.RefreshToken);
+		return CreateSession(exchange.User, token);
+	}
 
 	public async Task<BffSession> LoginAsync(string email, string password, CancellationToken cancellationToken = default)
 	{
@@ -300,6 +340,22 @@ public sealed class BffAccountService(
 			});
 
 		return session;
+	}
+
+	private void RemoveExistingSession()
+	{
+		var context = httpContextAccessor.HttpContext;
+		if (context is null)
+		{
+			return;
+		}
+
+		var sessionId = context.User.FindFirstValue(BffClaimTypes.SessionId)
+			?? context.Request.Cookies[BffAuthenticationDefaults.SessionCookieName];
+		if (!string.IsNullOrEmpty(sessionId))
+		{
+			sessionStore.Remove(sessionId);
+		}
 	}
 
 	private void RemoveSessionAndCookie(string sessionId)

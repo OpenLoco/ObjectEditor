@@ -4,8 +4,11 @@ using Definitions.Identity;
 using Definitions.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using ObjectService.Identity.ExternalAuth;
 using ObjectService.Services;
 using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 
 namespace ObjectService.RouteHandlers;
 
@@ -31,9 +34,15 @@ public static class IdentityManageRouteHandler
 		_ = manage.MapGet(Routes.Me, GetCurrentUserAsync);
 		_ = manage.MapPut(Routes.Profile, UpdateDisplayNameAsync);
 		_ = manage.MapDelete(Routes.Account, DeleteAccountAsync);
+		// The identity route group already carries the auth rate-limit policy.
+		_ = manage.MapGet(Routes.Export, ExportAccountAsync);
 	}
 
-	static async Task<IResult> GetCurrentUserAsync(HttpContext httpContext, [FromServices] UserManager<TblUser> userManager)
+	static async Task<IResult> GetCurrentUserAsync(
+		HttpContext httpContext,
+		[FromServices] UserManager<TblUser> userManager,
+		[FromServices] LocoDbContext db,
+		CancellationToken ct)
 	{
 		var userId = GetCurrentUserId(httpContext);
 		if (!userId.HasValue)
@@ -47,23 +56,9 @@ public static class IdentityManageRouteHandler
 			return Results.NotFound();
 		}
 
-		var roles = (await userManager.GetRolesAsync(user))
-			.OrderBy(r => r, StringComparer.Ordinal)
-			.ToArray();
-		var permissions = (await userManager.GetClaimsAsync(user))
-			.Where(c => c.Type == LocoPermissions.ClaimType)
-			.Select(c => c.Value)
-			.Distinct(StringComparer.Ordinal)
-			.OrderBy(v => v, StringComparer.Ordinal)
-			.ToArray();
-
-		return Results.Ok(new DtoCurrentUser(
-			user.Id,
-			user.UserName ?? string.Empty,
-			user.Email ?? string.Empty,
-			user.EmailConfirmed,
-			roles,
-			permissions));
+		var currentUser = await CurrentUserMapper.ToCurrentUserAsync(user, userManager, db, ct);
+		httpContext.Response.Headers.CacheControl = "no-store";
+		return Results.Ok(currentUser);
 	}
 
 	static async Task<IResult> UpdateDisplayNameAsync(HttpContext httpContext, [FromBody] DtoUserEntry request, [FromServices] IUserService svc, CancellationToken ct)
@@ -80,6 +75,28 @@ public static class IdentityManageRouteHandler
 		return userId.HasValue
 			? ToResult(await svc.DeleteAsync(userId.Value, ct))
 			: Results.Unauthorized();
+	}
+
+	static async Task<IResult> ExportAccountAsync(HttpContext httpContext, [FromServices] IAccountExportService svc, CancellationToken ct)
+	{
+		var userId = GetCurrentUserId(httpContext);
+		if (!userId.HasValue)
+		{
+			return Results.Unauthorized();
+		}
+
+		var export = await svc.ExportAsync(userId.Value, ct);
+		if (export is null)
+		{
+			return Results.NotFound();
+		}
+
+		httpContext.Response.Headers.CacheControl = "no-store";
+		var json = JsonSerializer.Serialize(export, JsonSerializerOptions.Web);
+		return Results.File(
+			Encoding.UTF8.GetBytes(json),
+			"application/json",
+			$"openloco-account-export-{DateTime.UtcNow:yyyyMMdd}.json");
 	}
 
 	static UniqueObjectId? GetCurrentUserId(HttpContext context)

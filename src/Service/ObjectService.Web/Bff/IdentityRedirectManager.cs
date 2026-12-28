@@ -11,7 +11,7 @@ public sealed record FlashMessage(string Message, bool IsError);
 /// </summary>
 public sealed class IdentityRedirectManager(NavigationManager navigationManager)
 {
-	private const string StatusCookieName = "ObjectService.Identity.StatusMessage";
+	internal const string StatusCookieName = "ObjectService.Identity.StatusMessage";
 	private const string ErrorPrefix = "e:";
 	private const string SuccessPrefix = "s:";
 

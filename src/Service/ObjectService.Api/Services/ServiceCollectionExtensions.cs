@@ -83,6 +83,7 @@ public static class ServiceCollectionExtensions
 
 		// Domain services for Category B handlers
 		_ = services.AddScoped<IObjectQueryService, ObjectQueryService>();
+		_ = services.AddScoped<IObjectLikeService, ObjectLikeService>();
 		_ = services.AddScoped<IScenarioService, ScenarioService>();
 		_ = services.AddScoped<IObjectPackService, ObjectPackService>();
 		_ = services.AddScoped<IScenarioPackService, ScenarioPackService>();
@@ -92,6 +93,7 @@ public static class ServiceCollectionExtensions
 		_ = services.AddScoped<IGraphicsService, GraphicsService>();
 		_ = services.AddScoped<IReferenceDataService, ReferenceDataService>();
 		_ = services.AddScoped<IUserService, UserService>();
+		_ = services.AddScoped<IAccountExportService, AccountExportService>();
 
 		// Route handlers
 		_ = services.AddScoped<AuthorRouteHandler>();

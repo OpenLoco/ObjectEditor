@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using ObjectService;
 using ObjectService.Identity;
+using ObjectService.Identity.ExternalAuth;
 using ObjectService.Services;
 using ObjectService.RouteHandlers;
 using Scalar.AspNetCore;
@@ -108,8 +109,15 @@ builder.Services.AddHttpLogging(logging =>
 	_ = logging.RequestHeaders.Add("X-Forwarded-For");
 	_ = logging.RequestHeaders.Add("X-Forwarded-Proto");
 
-	logging.LoggingFields = HttpLoggingFields.All;
-	//logging.LoggingFields = HttpLoggingFields.ResponsePropertiesAndHeaders | HttpLoggingFields.Duration; // this is `All` excluding `ResponseBody`
+	// Never log request queries, headers or bodies: OAuth callbacks carry authorization codes and state,
+	// and Identity endpoints carry passwords, bearer tokens and refresh tokens. (In .NET 10 RequestPath
+	// excludes the query string, which has its own RequestQuery flag.)
+	logging.LoggingFields = HttpLoggingFields.RequestMethod
+		| HttpLoggingFields.RequestPath
+		| HttpLoggingFields.RequestProtocol
+		| HttpLoggingFields.RequestScheme
+		| HttpLoggingFields.ResponseStatusCode
+		| HttpLoggingFields.Duration;
 	logging.CombineLogs = true;
 });
 
@@ -143,16 +151,24 @@ app.UseRateLimiter();
 app.UseOutputCache();
 
 app.UseAuthentication();
+app.UseActiveUserValidation();
 app.UseAuthorization();
 
 // ASP.NET Identity's built-in endpoints, mounted under /v2/identity so the whole API is versioned.
 // Tagged explicitly so the API reference groups them under "Identity" rather than a generated
 // fallback name.
-var identityEndpoints = app.MapGroup($"{Routes.Prefix}{Routes.Identity}").WithTags("Identity");
+var identityEndpoints = app.MapGroup($"{Routes.Prefix}{Routes.Identity}").WithTags("Identity").RequireRateLimiting(tokenPolicy);
 _ = identityEndpoints.MapLocoIdentityApi<TblUser>();
 // Self-service account routes (display name, delete own account) live next to Identity's own manage
 // endpoints rather than under the admin-only /v2/users record area.
 IdentityManageRouteHandler.MapRoutes(identityEndpoints);
+// External OAuth2 providers (Discord in production) and the one-time handoff/exchange/link flows.
+ExternalAuthRouteHandler.MapRoutes(identityEndpoints);
+if (ExternalAuthConfiguration.IsTestProviderActive(app.Configuration, app.Environment))
+{
+	// Development/Testing-only stub OAuth provider; never mapped outside those environments.
+	TestOAuthProviderEndpoints.MapRoutes(identityEndpoints);
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -185,7 +201,8 @@ if (app.Environment.IsDevelopment())
 
 			return TypedResults.Empty;
 		})
-		.AllowAnonymous();
+		.AllowAnonymous()
+		.ExcludeFromDescription();
 
 	// Development-only, admin-only diagnostics for the Blazor developer panel.
 	_ = app

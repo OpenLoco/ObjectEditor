@@ -240,8 +240,22 @@ else
             return;
         }
 
-        _canEdit = _isAuthenticated && !_isReadOnly && (_user.IsAdmin() || _user.CanCurate() || _user.CanModifyScenarioPacks());
-        _canDelete = _isAuthenticated && !_isReadOnly && _user.CanModifyScenarioPacks();
+        var canModifyAny = _user.IsAdmin() || _user.CanCurate() || _user.CanModifyScenarioPacks();
+        var isOwner = false;
+        if (_isAuthenticated && !_isReadOnly && !canModifyAny)
+        {
+            try
+            {
+                isOwner = (await ApiClient.ListMyScenarioPacksAsync()).Any(p => p.Id == _pack.Id);
+            }
+            catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+            {
+                isOwner = false;
+            }
+        }
+
+        _canEdit = _isAuthenticated && !_isReadOnly && (canModifyAny || isOwner);
+        _canDelete = _isAuthenticated && !_isReadOnly && (_user.CanModifyScenarioPacks() || isOwner);
 
         if (DeleteInput is not null && _canDelete)
         {
@@ -256,7 +270,7 @@ else
 
         try
         {
-            _authors = await ApiClient.ListAuthorsAsync();
+            _authors = await LoadSelectableAuthorsAsync();
             _tags = await ApiClient.ListTagsAsync();
             _licences = await ApiClient.ListLicencesAsync();
             _scenarios = (await ApiClient.ListScenariosAsync()).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -280,6 +294,29 @@ else
             TagIds = _pack.Tags.Select(t => t.Id).ToArray(),
             ScenarioIds = _pack.Scenarios.Select(s => s.Id).ToArray(),
         };
+    }
+
+    private async Task<IReadOnlyList<DtoAuthorEntry>> LoadSelectableAuthorsAsync()
+    {
+        if (_user.CanCurate() || _pack is null)
+        {
+            return await ApiClient.ListAuthorsAsync();
+        }
+
+        // Non-curators may assign author pseudonyms linked to their account (and retain authors
+        // already attached to this pack).
+        var linked = (await ApiClient.GetCurrentUserAsync()).LinkedAuthors
+            .Select(a => new DtoAuthorEntry(a.Id, a.Name))
+            .ToList();
+        foreach (var existing in _pack.Authors)
+        {
+            if (linked.All(a => a.Id != existing.Id))
+            {
+                linked.Add(new DtoAuthorEntry(existing.Id, existing.Name));
+            }
+        }
+
+        return [.. linked.OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     private async Task SaveAsync()

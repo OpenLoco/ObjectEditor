@@ -18,6 +18,42 @@ public class TestWebApplicationFactory<TProgram>
 	/// <summary>Overridden by tests that need to start the app with the frontend in read-only mode.</summary>
 	protected virtual bool FrontendReadOnly => false;
 
+	/// <summary>Overridden by tests to add or replace application configuration values.</summary>
+	protected virtual IEnumerable<KeyValuePair<string, string?>> AdditionalConfiguration => [];
+
+	static Dictionary<string, string?> BuildSettings(
+		DirectoryInfo testFolder,
+		string dummyPaletteFile,
+		bool frontendReadOnly,
+		bool backendReadOnly,
+		IEnumerable<KeyValuePair<string, string?>> additionalConfiguration)
+	{
+		var settings = new Dictionary<string, string?>(StringComparer.Ordinal)
+		{
+			["ObjectService:RootFolder"] = testFolder.FullName,
+			["ObjectService:PaletteMapFile"] = dummyPaletteFile,
+			["ObjectService:ShowScalar"] = "False",
+			// Tests exercise the admin bootstrap, so a password must be supplied explicitly: there is no
+			// code default (see AdminUserSettings). The username deliberately keeps the built-in default
+			// so DevAuthenticationHandler finds the admin deterministically.
+			["AdminUser:Email"] = "test-admin@localhost",
+			["AdminUser:Password"] = "TestAdminPassword123!@#",
+			["ObjectService:DisableAuthentication"] = "True",
+			["ObjectService:FrontendReadOnly"] = frontendReadOnly.ToString(),
+			["ObjectService:BackendReadOnly"] = backendReadOnly.ToString(),
+			// Route tests don't exercise the file watcher, and it must not share the single
+			// in-memory SQLite connection while requests are in flight.
+			["ObjectService:EnableFileWatcher"] = "False",
+		};
+
+		foreach (var (key, value) in additionalConfiguration)
+		{
+			settings[key] = value;
+		}
+
+		return settings;
+	}
+
 	static DirectoryInfo? MakeServerFolderManagerTestDirectories()
 	{
 		// The ServerFolderManager now creates the full
@@ -41,22 +77,12 @@ public class TestWebApplicationFactory<TProgram>
 		CreateDummyPaletteFile(dummyPaletteFile);
 
 		var testConfigurationBuilder = new ConfigurationBuilder()
-			.AddInMemoryCollection([
-				new("ObjectService:RootFolder", testFolder.FullName),
-				new("ObjectService:PaletteMapFile", dummyPaletteFile),
-				new("ObjectService:ShowScalar", "False"),
-				// Tests exercise the admin bootstrap, so a password must be supplied explicitly: there is no
-				// code default (see AdminUserSettings). The username deliberately keeps the built-in default
-				// so DevAuthenticationHandler finds the admin deterministically.
-				new("AdminUser:Email", "test-admin@localhost"),
-				new("AdminUser:Password", "TestAdminPassword123!@#"),
-				new("ObjectService:DisableAuthentication", "True"),
-				new("ObjectService:FrontendReadOnly", FrontendReadOnly.ToString()),
-				new("ObjectService:BackendReadOnly", BackendReadOnly.ToString()),
-				// Route tests don't exercise the file watcher, and it must not share the single
-				// in-memory SQLite connection while requests are in flight.
-				new("ObjectService:EnableFileWatcher", "False"),
-			])
+			.AddInMemoryCollection(BuildSettings(
+				testFolder,
+				dummyPaletteFile,
+				FrontendReadOnly,
+				BackendReadOnly,
+				AdditionalConfiguration))
 			.Build();
 
 		_ = builder

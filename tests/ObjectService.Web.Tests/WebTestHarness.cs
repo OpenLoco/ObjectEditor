@@ -130,7 +130,12 @@ internal sealed class BffHarness
 		Handler = new RecordingHandler(responder);
 		Http = new HttpClient(Handler) { BaseAddress = new Uri("http://localhost") };
 		SessionAccessor = new BffSessionAccessor(HttpContextAccessor, Store, new TestAuthenticationStateProvider());
-		Accounts = new BffAccountService(Http, Store, SessionAccessor, HttpContextAccessor);
+		Accounts = new BffAccountService(
+			Http,
+			Store,
+			SessionAccessor,
+			HttpContextAccessor,
+			Options.Create(new BffClientOptions { Id = "objectservice-web-dev", Secret = "test-secret" }));
 		Api = new ObjectServiceApiClient(Http, SessionAccessor, Accounts);
 		Redirects = new IdentityRedirectManager(Navigation);
 	}

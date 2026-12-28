@@ -7,6 +7,7 @@ var api = builder.AddDotnetProject("objectservice-api", "../ObjectService.Api/Ob
 builder.AddDotnetProject("objectservice-web", "../ObjectService.Web/ObjectService.Web.csproj")
 	.WithExternalHttpEndpoints()
 	.WithHttpHealthCheck("/health")
+	.WithEnvironment("Bff__ApiPublicBaseUrl", "https://localhost:7230")
 	.WithReference(api)
 	.WaitFor(api);
 

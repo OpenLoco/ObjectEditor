@@ -482,7 +482,7 @@ public static class LocoIdentityApiEndpointRouteBuilderExtensions
     {
         return new()
         {
-            Email = await userManager.GetEmailAsync(user) ?? throw new NotSupportedException("Users must have an email."),
+            Email = await userManager.GetEmailAsync(user) ?? string.Empty,
             IsEmailConfirmed = await userManager.IsEmailConfirmedAsync(user),
         };
     }

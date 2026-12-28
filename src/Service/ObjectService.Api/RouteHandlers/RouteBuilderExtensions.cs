@@ -41,10 +41,15 @@ public static class RouteBuilderExtensions
 		MapWriteHandler(new SoundEffectsRouteHandler(), authGroup, config);
 		MapWriteHandler(new TutorialsRouteHandler(), authGroup, config);
 		MapWriteHandler(new GraphicsRouteHandler(), authGroup, config);
-		// Pack write routes require the relevant pack permission (create reuses the object-pack
-		// create permission for scenario packs as well).
-		MapWriteHandler(new ScenarioPackRouteHandler(), authGroup, config, "CanCreateObjectPacks", "CanModifyScenarioPacks");
-		MapWriteHandler(new ObjectPackRouteHandler(), authGroup, config, "CanCreateObjectPacks", "CanModifyObjectPacks");
+		// Pack writes: any authenticated user may create a pack (ownership is assigned from the caller);
+		// update/delete enforce owner-or-modify-permission inside the pack services.
+		MapWriteHandler(new ScenarioPackRouteHandler(), authGroup, config);
+		MapWriteHandler(new ObjectPackRouteHandler(), authGroup, config);
+
+		// Authenticated listings of the caller's own packs and liked objects.
+		_ = authGroup.MapGet(Routes.MeObjectPacks, ObjectPackRouteHandler.ListMineAsync).WithTags("ObjectPacks");
+		_ = authGroup.MapGet(Routes.MeScenarioPacks, ScenarioPackRouteHandler.ListMineAsync).WithTags("ScenarioPacks");
+		_ = authGroup.MapGet(Routes.MeLikes, ObjectRouteHandler.ListLikedAsync).WithTags("Objects");
 		// Curator write routes for metadata (requires Curator policy or Admin)
 		var curatorGroup = v2.MapGroup(string.Empty).RequireAuthorization("Curator");
 		MapWriteHandler(new AuthorRouteHandler(), curatorGroup, config);

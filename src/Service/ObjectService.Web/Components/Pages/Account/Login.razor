@@ -24,6 +24,21 @@
             <div class="alert alert--error" role="alert">@_errorMessage</div>
         }
 
+        @if (_providers.Count > 0)
+        {
+            <div class="stack">
+                @foreach (var provider in _providers)
+                {
+                    <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
+                        <button class="btn btn--primary btn--full" type="submit" disabled="@_readOnly">Continue with @provider.DisplayName</button>
+                    </form>
+                }
+            </div>
+            <div class="auth-links"><span>Or sign in with a local account</span></div>
+        }
+
         <EditForm Model="Input" FormName="login" method="post" OnValidSubmit="LogInAsync">
             <DataAnnotationsValidator />
             <ValidationSummary class="validation-summary" />
@@ -56,14 +71,38 @@
 @code {
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrlAlt { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
 
     [SupplyParameterFromForm(FormName = "login")] private LoginModel Input { get; set; } = new();
 
     private string? _errorMessage;
     private bool _readOnly;
+    private List<DtoExternalProviderDescriptor> _providers = [];
+
+    private string EffectiveReturnUrl
+    {
+        get
+        {
+            var target = string.IsNullOrWhiteSpace(ReturnUrl) ? ReturnUrlAlt : ReturnUrl;
+            return !string.IsNullOrWhiteSpace(target)
+                && target.StartsWith('/')
+                && !target.StartsWith("//", StringComparison.Ordinal)
+                && !target.StartsWith("/\\", StringComparison.Ordinal)
+                && !target.Contains('\\')
+                    ? target
+                    : "/account/manage";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
+        _errorMessage = Error switch
+        {
+            "access_denied" => "Sign-in was cancelled.",
+            "oauth_failed" => "Unable to sign in with that provider. Please try again.",
+            _ => _errorMessage,
+        };
+
         try
         {
             var status = await ApiClient.GetServerStatusAsync();
@@ -72,6 +111,15 @@
         catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
         {
             _readOnly = false;
+        }
+
+        try
+        {
+            _providers = [.. await ApiClient.GetExternalProvidersAsync()];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _providers = [];
         }
     }
 

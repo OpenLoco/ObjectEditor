@@ -27,8 +27,13 @@ public record DtoUserDetailDescriptor(
 	bool IsLockedOut,
 	ICollection<string> Roles,
 	ICollection<string> PermissionClaims,
-	UniqueObjectId? AssociatedAuthorId,
-	string? AssociatedAuthorName) : IHasId;
+	ICollection<DtoLinkedAuthor> LinkedAuthors) : IHasId;
+
+/// <summary>An author pseudonym linked to a login user (users cannot self-claim authors).</summary>
+public record DtoLinkedAuthor(UniqueObjectId Id, string Name);
+
+/// <summary>The caller's like status for an object together with the public like count.</summary>
+public record DtoObjectLikeState(UniqueObjectId ObjectId, bool Liked, int LikeCount);
 
 /// <summary>The signed-in user's identity and granted permissions, used by BFF frontends.</summary>
 public record DtoCurrentUser(
@@ -37,7 +42,8 @@ public record DtoCurrentUser(
 	string Email,
 	bool EmailIsConfirmed,
 	ICollection<string> Roles,
-	ICollection<string> Permissions) : IHasId;
+	ICollection<string> Permissions,
+	IReadOnlyList<DtoLinkedAuthor>? LinkedAuthors = null) : IHasId;
 
 /// <summary>Request body for toggling a user's membership of a role.</summary>
 public record DtoUserRoleRequest(string Role);
@@ -50,3 +56,58 @@ public record DtoUserDisplayNameRequest(string DisplayName);
 
 /// <summary>Response body containing a generated password-reset token.</summary>
 public record DtoPasswordResetTokenResponse(string Token);
+
+/// <summary>Public description of an enabled external sign-in provider.</summary>
+public record DtoExternalProviderDescriptor(string Provider, string DisplayName);
+
+/// <summary>Status of an external sign-in provider for the signed-in account.</summary>
+public record DtoExternalProviderStatus(string Provider, string DisplayName, bool IsLinked, bool CanUnlink);
+
+/// <summary>The signed-in account's connected sign-in methods.</summary>
+public record DtoAccountProviders(IReadOnlyList<DtoExternalProviderStatus> Providers, bool HasLocalPassword);
+
+/// <summary>Request body for the BFF-to-API sign-in handoff exchange.</summary>
+public record DtoExternalExchangeRequest(string Code);
+
+/// <summary>Identity access/refresh token pair returned by the sign-in handoff exchange.</summary>
+public record DtoIdentityTokenResponse(string TokenType, string AccessToken, long ExpiresIn, string RefreshToken);
+
+/// <summary>Response body for the BFF-to-API sign-in handoff exchange.</summary>
+public record DtoExternalExchangeResponse(DtoIdentityTokenResponse Tokens, DtoCurrentUser User);
+
+/// <summary>Short-lived challenge URL that starts an explicit account-linking flow.</summary>
+public record DtoExternalLinkChallenge(string ChallengeUrl);
+
+/// <summary>Request body for linking an author pseudonym to a login user (admin/curator only).</summary>
+public record DtoUserAuthorRequest(UniqueObjectId AuthorId);
+
+/// <summary>Self-service GDPR data export for the signed-in account.</summary>
+public record DtoAccountExport(
+	DtoAccountExportProfile Profile,
+	IReadOnlyList<string> LinkedProviders,
+	IReadOnlyList<DtoLinkedAuthor> LinkedAuthors,
+	IReadOnlyList<DtoAccountExportLike> Likes,
+	IReadOnlyList<DtoAccountExportPack> ObjectPacks,
+	IReadOnlyList<DtoAccountExportPack> ScenarioPacks,
+	IReadOnlyList<string> Roles,
+	IReadOnlyList<string> Permissions,
+	DateTimeOffset ExportedAtUtc);
+
+public record DtoAccountExportProfile(
+	UniqueObjectId Id,
+	string UserName,
+	string? Email,
+	bool EmailConfirmed,
+	DateTimeOffset? CreatedAtUtc);
+
+public record DtoAccountExportLike(
+	UniqueObjectId ObjectId,
+	string? Name,
+	string? ObjectType,
+	DateTimeOffset LikedAtUtc);
+
+public record DtoAccountExportPack(
+	UniqueObjectId Id,
+	string Name,
+	string? Description,
+	DateTimeOffset? CreatedAtUtc);

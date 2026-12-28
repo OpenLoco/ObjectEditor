@@ -10,6 +10,7 @@ public static class ProxyEndpoints
 	public static void Map(WebApplication app)
 	{
 		MapBffEndpoints(app);
+		BffAuthEndpoints.Map(app);
 		MapApiDocumentationProxy(app);
 		MapFileProxy(app);
 	}
@@ -156,7 +157,7 @@ public static class ProxyEndpoints
 		}
 	}
 
-	private static async Task<bool> ValidateAntiforgeryAsync(HttpContext context, IAntiforgery antiforgery)
+	internal static async Task<bool> ValidateAntiforgeryAsync(HttpContext context, IAntiforgery antiforgery)
 	{
 		try
 		{
@@ -169,7 +170,7 @@ public static class ProxyEndpoints
 		}
 	}
 
-	private static string GetLocalUrl(string? candidate, string fallback)
+	internal static string GetLocalUrl(string? candidate, string fallback)
 		=> !string.IsNullOrEmpty(candidate)
 			&& candidate.StartsWith('/')
 			&& !candidate.StartsWith("//", StringComparison.Ordinal)
@@ -177,7 +178,7 @@ public static class ProxyEndpoints
 				? candidate
 				: fallback;
 
-	private static IResult ToProblem(Exception ex) => ex switch
+	internal static IResult ToProblem(Exception ex) => ex switch
 	{
 		ApiException api => Results.Problem(api.Message, statusCode: (int)api.StatusCode),
 		HttpRequestException => Results.Problem("The Object Service API is unavailable.", statusCode: StatusCodes.Status502BadGateway),

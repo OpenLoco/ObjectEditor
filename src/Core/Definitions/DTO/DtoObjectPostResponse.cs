@@ -1,6 +1,7 @@
 using Definitions.Database;
 using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Types;
+using System.Text.Json.Serialization;
 
 namespace Definitions.DTO;
 
@@ -23,5 +24,7 @@ public record DtoObjectPostResponse(
 	ICollection<DtoItemPackEntry> ObjectPacks,
 	ICollection<DtoDatObjectEntry> DatObjects,
 	DtoStringTableDescriptor StringTable,
-	IDtoSubObject? SubObject
+	IDtoSubObject? SubObject,
+	int LikeCount = 0,
+	[property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? LikedByMe = null
 	) : IHasId, IDbDates;

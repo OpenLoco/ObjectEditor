@@ -14,12 +14,13 @@ public interface IScenarioPackService
 {
 	Task<IEnumerable<DtoItemPackDescriptor<DtoScenarioEntry>>> ListPacksAsync(CancellationToken ct);
 	Task<IEnumerable<DtoScenarioPackListEntry>> ListEntriesAsync(CancellationToken ct);
+	Task<IEnumerable<DtoScenarioPackListEntry>> ListEntriesForOwnerAsync(UniqueObjectId ownerUserId, CancellationToken ct);
 	Task<DtoItemPackDescriptor<DtoScenarioEntry>?> GetPackAsync(UniqueObjectId id, CancellationToken ct);
 	Task<DtoScenarioPackDescriptor?> GetDescriptorAsync(UniqueObjectId id, CancellationToken ct);
 	Task<(Stream? Stream, string FileName)> GetPackFileAsync(UniqueObjectId id, CancellationToken ct);
-	Task<DtoItemPackDescriptor<DtoScenarioEntry>> CreatePackAsync(DtoItemPackDescriptor<DtoScenarioEntry> request, UniqueObjectId ownerUserId, CancellationToken ct);
-	Task<DtoScenarioPackDescriptor?> UpdateAsync(UniqueObjectId id, DtoScenarioPackDescriptor request, CancellationToken ct);
-	Task<bool> DeleteAsync(UniqueObjectId id, CancellationToken ct);
+	Task<PackOperationResult<DtoItemPackDescriptor<DtoScenarioEntry>>> CreatePackAsync(DtoItemPackDescriptor<DtoScenarioEntry> request, UniqueObjectId ownerUserId, bool canAssignAnyAuthor, CancellationToken ct);
+	Task<PackOperationResult<DtoScenarioPackDescriptor>> UpdateAsync(UniqueObjectId id, DtoScenarioPackDescriptor request, UniqueObjectId callerUserId, bool canModifyAny, bool canAssignAnyAuthor, CancellationToken ct);
+	Task<PackOperationResult<bool>> DeleteAsync(UniqueObjectId id, UniqueObjectId callerUserId, bool canModifyAny, CancellationToken ct);
 }
 
 public class ScenarioPackService : IScenarioPackService
@@ -38,17 +39,28 @@ public class ScenarioPackService : IScenarioPackService
 		return packs.Select(x => x.ToDtoEntry()).OrderBy(x => x.Name);
 	}
 
-	public async Task<IEnumerable<DtoScenarioPackListEntry>> ListEntriesAsync(CancellationToken ct)
-	{
-		var packs = await _db.ScenarioPacks
+	private IQueryable<TblScenarioPack> PackListQuery()
+		=> _db.ScenarioPacks
 			.Include(p => p.Licence)
 			.Include(p => p.Authors)
 			.Include(p => p.Tags)
 			.Include(p => p.Scenarios)
-			.AsSplitQuery()
-			.ToListAsync(ct);
+			.AsSplitQuery();
 
-		return packs
+	public async Task<IEnumerable<DtoScenarioPackListEntry>> ListEntriesAsync(CancellationToken ct)
+	{
+		var packs = await PackListQuery().ToListAsync(ct);
+		return ProjectListEntries(packs);
+	}
+
+	public async Task<IEnumerable<DtoScenarioPackListEntry>> ListEntriesForOwnerAsync(UniqueObjectId ownerUserId, CancellationToken ct)
+	{
+		var packs = await PackListQuery().Where(p => p.OwnerUserId == ownerUserId).ToListAsync(ct);
+		return ProjectListEntries(packs);
+	}
+
+	private static IEnumerable<DtoScenarioPackListEntry> ProjectListEntries(IEnumerable<TblScenarioPack> packs)
+		=> packs
 			.Select(p => new DtoScenarioPackListEntry(
 				p.Id,
 				p.Name,
@@ -59,7 +71,6 @@ public class ScenarioPackService : IScenarioPackService
 				p.Tags.Count,
 				p.Scenarios.Count))
 			.OrderBy(p => p.Name);
-	}
 
 	public async Task<DtoItemPackDescriptor<DtoScenarioEntry>?> GetPackAsync(UniqueObjectId id, CancellationToken ct)
 	{
@@ -86,7 +97,13 @@ public class ScenarioPackService : IScenarioPackService
 		return pack is null ? null : ToDescriptor(pack);
 	}
 
-	public async Task<DtoScenarioPackDescriptor?> UpdateAsync(UniqueObjectId id, DtoScenarioPackDescriptor request, CancellationToken ct)
+	public async Task<PackOperationResult<DtoScenarioPackDescriptor>> UpdateAsync(
+		UniqueObjectId id,
+		DtoScenarioPackDescriptor request,
+		UniqueObjectId callerUserId,
+		bool canModifyAny,
+		bool canAssignAnyAuthor,
+		CancellationToken ct)
 	{
 		var pack = await _db.ScenarioPacks
 			.Where(x => x.Id == id)
@@ -99,7 +116,24 @@ public class ScenarioPackService : IScenarioPackService
 
 		if (pack is null)
 		{
-			return null;
+			return PackOperationResult<DtoScenarioPackDescriptor>.NotFound();
+		}
+
+		if (!canModifyAny && pack.OwnerUserId != callerUserId)
+		{
+			return PackOperationResult<DtoScenarioPackDescriptor>.Forbidden();
+		}
+
+		// Existing author links may be retained by the owner; new links require the author to be linked to the caller.
+		var (authorsOk, authors, authorsError) = await ResolveAuthorsAsync(
+			request.Authors,
+			callerUserId,
+			canAssignAnyAuthor,
+			[.. pack.Authors.Select(a => a.Id)],
+			ct);
+		if (!authorsOk)
+		{
+			return PackOperationResult<DtoScenarioPackDescriptor>.InvalidRequest(authorsError!);
 		}
 
 		pack.Name = request.Name;
@@ -110,14 +144,9 @@ public class ScenarioPackService : IScenarioPackService
 		pack.Licence = request.Licence is null ? null : await _db.Licences.FindAsync([request.Licence.Id], ct);
 
 		pack.Authors.Clear();
-		var authorIds = request.Authors.Select(a => a.Id).ToList();
-		if (authorIds.Count > 0)
+		foreach (var author in authors)
 		{
-			var authors = await _db.Authors.Where(a => authorIds.Contains(a.Id)).ToListAsync(ct);
-			foreach (var author in authors)
-			{
-				pack.Authors.Add(author);
-			}
+			pack.Authors.Add(author);
 		}
 
 		pack.Tags.Clear();
@@ -143,20 +172,61 @@ public class ScenarioPackService : IScenarioPackService
 		}
 
 		_ = await _db.SaveChangesAsync(ct);
-		return ToDescriptor(pack);
+		return PackOperationResult<DtoScenarioPackDescriptor>.Ok(ToDescriptor(pack));
 	}
 
-	public async Task<bool> DeleteAsync(UniqueObjectId id, CancellationToken ct)
+	public async Task<PackOperationResult<bool>> DeleteAsync(UniqueObjectId id, UniqueObjectId callerUserId, bool canModifyAny, CancellationToken ct)
 	{
 		var pack = await _db.ScenarioPacks.FindAsync([id], ct);
 		if (pack is null)
 		{
-			return false;
+			return PackOperationResult<bool>.NotFound();
+		}
+
+		if (!canModifyAny && pack.OwnerUserId != callerUserId)
+		{
+			return PackOperationResult<bool>.Forbidden();
 		}
 
 		_ = _db.ScenarioPacks.Remove(pack);
 		_ = await _db.SaveChangesAsync(ct);
-		return true;
+		return PackOperationResult<bool>.Ok(true);
+	}
+
+	private async Task<(bool Ok, List<TblAuthor> Authors, string? Error)> ResolveAuthorsAsync(
+		IEnumerable<DtoAuthorEntry>? requested,
+		UniqueObjectId callerUserId,
+		bool canAssignAnyAuthor,
+		IReadOnlyCollection<UniqueObjectId> existingAuthorIds,
+		CancellationToken ct)
+	{
+		var requestedIds = requested?.Select(a => a.Id).Distinct().ToList() ?? [];
+		if (requestedIds.Count == 0)
+		{
+			return (true, [], null);
+		}
+
+		if (!canAssignAnyAuthor)
+		{
+			var linkedAuthorIds = await _db.UserAuthors
+				.AsNoTracking()
+				.Where(ua => ua.UserId == callerUserId)
+				.Select(ua => ua.AuthorId)
+				.ToListAsync(ct);
+
+			if (requestedIds.Any(id => !linkedAuthorIds.Contains(id) && !existingAuthorIds.Contains(id)))
+			{
+				return (false, [], "You can only assign author pseudonyms linked to your own account.");
+			}
+		}
+
+		var authors = await _db.Authors.Where(a => requestedIds.Contains(a.Id)).ToListAsync(ct);
+		if (authors.Count != requestedIds.Count)
+		{
+			return (false, [], "One or more selected authors do not exist.");
+		}
+
+		return (true, authors, null);
 	}
 
 	static DtoScenarioPackDescriptor ToDescriptor(TblScenarioPack pack)
@@ -214,8 +284,18 @@ public class ScenarioPackService : IScenarioPackService
 		return (zipStream, dn);
 	}
 
-	public async Task<DtoItemPackDescriptor<DtoScenarioEntry>> CreatePackAsync(DtoItemPackDescriptor<DtoScenarioEntry> request, UniqueObjectId ownerUserId, CancellationToken ct)
+	public async Task<PackOperationResult<DtoItemPackDescriptor<DtoScenarioEntry>>> CreatePackAsync(
+		DtoItemPackDescriptor<DtoScenarioEntry> request,
+		UniqueObjectId ownerUserId,
+		bool canAssignAnyAuthor,
+		CancellationToken ct)
 	{
+		var (authorsOk, authors, authorsError) = await ResolveAuthorsAsync(request.Authors, ownerUserId, canAssignAnyAuthor, [], ct);
+		if (!authorsOk)
+		{
+			return PackOperationResult<DtoItemPackDescriptor<DtoScenarioEntry>>.InvalidRequest(authorsError!);
+		}
+
 		var pack = new TblScenarioPack
 		{
 			Name = request.Name,
@@ -223,14 +303,11 @@ public class ScenarioPackService : IScenarioPackService
 			OwnerUserId = ownerUserId,
 		};
 
-		// Link the owner's associated author if available
-		var owner = await _db.Users.Include(u => u.AssociatedAuthor).FirstOrDefaultAsync(u => u.Id == ownerUserId, ct);
-		if (owner?.AssociatedAuthor != null)
+		foreach (var author in authors)
 		{
-			pack.Authors.Add(owner.AssociatedAuthor);
+			pack.Authors.Add(author);
 		}
 
-		// Add requested scenario files if specified
 		if (request.Items?.Count > 0)
 		{
 			var fileIds = request.Items.Select(i => i.Id).ToList();
@@ -246,6 +323,6 @@ public class ScenarioPackService : IScenarioPackService
 
 		// Reload to get computed columns like UploadedDate
 		var created = await _db.ScenarioPacks.Include(p => p.Licence).FirstAsync(p => p.Id == pack.Id, ct);
-		return created.ToDtoEntry();
+		return PackOperationResult<DtoItemPackDescriptor<DtoScenarioEntry>>.Ok(created.ToDtoEntry());
 	}
 }

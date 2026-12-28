@@ -32,6 +32,10 @@ public class UserRouteHandler : ITableRouteHandler
 		// identity management stays available when ObjectService:BackendReadOnly disables game-data writes.
 		_ = resourceRoute.MapPost(Routes.Roles, ToggleRoleAsync).RequireAuthorization("AdminOnly");
 		_ = resourceRoute.MapPost(Routes.ClaimsSubRoute, ToggleClaimAsync).RequireAuthorization("AdminOnly");
+		// Author pseudonym linking is available to admins and users holding the author:manage permission
+		// (curators); users can never claim authors for themselves.
+		_ = resourceRoute.MapPost(Routes.UserAuthorRoute, LinkAuthorAsync).RequireAuthorization("CanManageAuthors");
+		_ = resourceRoute.MapDelete(Routes.UserAuthorRoute, UnlinkAuthorAsync).RequireAuthorization("CanManageAuthors");
 		_ = resourceRoute.MapPost(Routes.Lockout, ToggleLockoutAsync).RequireAuthorization("AdminOnly");
 		_ = resourceRoute.MapPost(Routes.EmailConfirmed, ToggleEmailConfirmedAsync).RequireAuthorization("AdminOnly");
 		_ = resourceRoute.MapPost(Routes.PasswordReset, ForcePasswordResetAsync).RequireAuthorization("AdminOnly");
@@ -65,6 +69,12 @@ public class UserRouteHandler : ITableRouteHandler
 
 	async Task<IResult> ToggleClaimAsync([FromRoute] UniqueObjectId id, [FromBody] DtoUserClaimRequest request, [FromServices] IUserService svc, CancellationToken ct)
 		=> ToResult(await svc.ToggleClaimAsync(id, request.Claim, ct));
+
+	async Task<IResult> LinkAuthorAsync([FromRoute] UniqueObjectId id, [FromRoute] UniqueObjectId authorId, [FromServices] IUserService svc, CancellationToken ct)
+		=> ToResult(await svc.LinkAuthorAsync(id, authorId, ct));
+
+	async Task<IResult> UnlinkAuthorAsync([FromRoute] UniqueObjectId id, [FromRoute] UniqueObjectId authorId, [FromServices] IUserService svc, CancellationToken ct)
+		=> ToResult(await svc.UnlinkAuthorAsync(id, authorId, ct));
 
 	async Task<IResult> ToggleLockoutAsync([FromRoute] UniqueObjectId id, [FromServices] IUserService svc, CancellationToken ct)
 		=> ToResult(await svc.ToggleLockoutAsync(id, ct));

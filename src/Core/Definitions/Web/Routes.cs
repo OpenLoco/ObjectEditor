@@ -50,6 +50,7 @@ public static class Routes
 	public const string Manage = "/manage";
 	public const string Profile = "/profile";
 	public const string Account = "/account";
+	public const string Export = "/export";
 	public const string IdentityManage = Identity + Manage;
 	public const string IdentityManageInfo = IdentityManage + "/info";
 	public const string IdentityManageMe = IdentityManage + "/me";
@@ -57,6 +58,27 @@ public static class Routes
 	public const string IdentityManageAccount = IdentityManage + Account;
 	public const string IdentityDevLogin = Identity + "/dev-login";
 	public const string Me = "/me";
+
+	// External (OAuth2) sign-in providers and the BFF handoff flow, under /v2/identity/external.
+	public const string External = "/external";
+	public const string Providers = "/providers";
+	public const string Challenge = "/challenge";
+	public const string Callback = "/callback";
+	public const string Link = "/link";
+	public const string Exchange = "/exchange";
+	public const string IdentityExternal = Identity + External;
+	public const string IdentityExternalProviders = IdentityExternal + Providers;
+	public const string IdentityExternalExchange = IdentityExternal + Exchange;
+	public const string IdentityManageProviders = IdentityManage + Providers;
+	public const string IdentityManageExport = IdentityManage + Export;
+
+	// Likes and the signed-in user's own packs.
+	public const string Like = "/like";
+	public const string MeLikes = Me + "/likes";
+	public const string MeObjectPacks = Me + ObjectPacks;
+	public const string MeScenarioPacks = Me + ScenarioPacks;
+	public const string UserAuthors = Authors;
+	public const string UserAuthorRoute = Authors + "/{authorId:int}";
 
 	// system
 	public const string Prefix = "/v2";

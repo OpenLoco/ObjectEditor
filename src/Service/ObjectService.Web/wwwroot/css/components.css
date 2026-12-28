@@ -261,6 +261,21 @@
 .health-pill--unhealthy { background: var(--danger-soft); color: var(--danger); }
 .health-pill--unhealthy::before { background: var(--danger); }
 
+.health-pill--link {
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter var(--transition);
+}
+
+.health-pill--link:hover {
+  filter: brightness(1.06);
+  text-decoration: none;
+}
+
+a.health-pill--link.health-pill--healthy:hover { color: var(--success); }
+a.health-pill--link.health-pill--degraded:hover { color: var(--warning); }
+a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
+
 /* ---- panels & cards ---- */
 
 .panel {

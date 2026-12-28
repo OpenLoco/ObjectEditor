@@ -30,7 +30,7 @@
         </nav>
 
         <div class="site-header__actions">
-            <HealthIndicator State="_healthState" Title="Object Service API health" />
+            <HealthIndicator State="_healthState" Title="Object Service API health" Href="/status" />
 
             @if (_status?.IsReadOnly == true)
             {

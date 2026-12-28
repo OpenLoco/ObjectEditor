@@ -1,0 +1,56 @@
+@page "/status"
+@using System.Text.Json
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>Service status - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <h1>Service status</h1>
+        <p class="lead">Current health and read-only configuration of the Object Service.</p>
+    </div>
+    <div class="page-header__actions">
+        <HealthIndicator State="_healthState" Title="Object Service API health" />
+    </div>
+</div>
+
+<section class="panel">
+    @if (_loadFailed)
+    {
+        <div class="alert alert--error" role="status">Unable to reach the Object Service API. Some features may be unavailable.</div>
+    }
+
+    <MetaGrid>
+        <MetaCell Label="API health">@(_healthState == HealthIndicator.HealthState.Healthy ? "Healthy" : "Unavailable")</MetaCell>
+        <MetaCell Label="Read-only mode">@(_status is null ? "Unknown" : _status.IsReadOnly ? "Enabled" : "Disabled")</MetaCell>
+        <MetaCell Label="Frontend read-only">@(_status is null ? "Unknown" : _status.FrontendReadOnly ? "Yes" : "No")</MetaCell>
+        <MetaCell Label="Backend read-only">@(_status is null ? "Unknown" : _status.BackendReadOnly ? "Yes" : "No")</MetaCell>
+    </MetaGrid>
+
+    @if (_status?.IsReadOnly == true)
+    {
+        <p class="note-block">The server is in read-only mode. Browsing and downloads are available, but uploads and write actions are disabled.</p>
+    }
+</section>
+
+@code {
+    private HealthIndicator.HealthState? _healthState;
+    private DtoServerStatus? _status;
+    private bool _loadFailed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var healthy = await ApiClient.IsHealthyAsync();
+            _healthState = healthy ? HealthIndicator.HealthState.Healthy : HealthIndicator.HealthState.Unhealthy;
+            _status = await ApiClient.GetServerStatusAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException or JsonException)
+        {
+            _loadFailed = true;
+            _status = null;
+            _healthState ??= HealthIndicator.HealthState.Unhealthy;
+        }
+    }
+}

@@ -1,5 +1,4 @@
 @page "/"
-@inject ObjectServiceApiClient ApiClient
 
 <PageTitle>OpenLoco Object Service</PageTitle>
 
@@ -11,30 +10,6 @@
         <a class="btn btn--primary" href="/objects">Browse objects</a>
         <a class="btn btn--secondary" href="/api">API documentation</a>
     </div>
-</section>
-
-<section class="panel">
-    <div class="panel__header">
-        <h2 class="panel__title">Service status</h2>
-        <HealthIndicator State="_healthState" Title="Object Service API health" />
-    </div>
-
-    @if (_loadFailed)
-    {
-        <div class="alert alert--error" role="status">Unable to reach the Object Service API. Some features may be unavailable.</div>
-    }
-
-    <dl class="meta-grid">
-        <MetaCell Label="API health">@(_healthState == HealthIndicator.HealthState.Healthy ? "Healthy" : "Unavailable")</MetaCell>
-        <MetaCell Label="Read-only mode">@(_status is null ? "Unknown" : _status.IsReadOnly ? "Enabled" : "Disabled")</MetaCell>
-        <MetaCell Label="Frontend read-only">@(_status is null ? "Unknown" : _status.FrontendReadOnly ? "Yes" : "No")</MetaCell>
-        <MetaCell Label="Backend read-only">@(_status is null ? "Unknown" : _status.BackendReadOnly ? "Yes" : "No")</MetaCell>
-    </dl>
-
-    @if (_status?.IsReadOnly == true)
-    {
-        <p class="note-block">The server is in read-only mode. Browsing and downloads are available, but uploads and write actions are disabled.</p>
-    }
 </section>
 
 <section class="stack">
@@ -90,24 +65,3 @@
         </a>
     </div>
 </section>
-
-@code {
-    private HealthIndicator.HealthState? _healthState;
-    private DtoServerStatus? _status;
-    private bool _loadFailed;
-
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            var healthy = await ApiClient.IsHealthyAsync();
-            _healthState = healthy ? HealthIndicator.HealthState.Healthy : HealthIndicator.HealthState.Unhealthy;
-            _status = await ApiClient.GetServerStatusAsync();
-        }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            _loadFailed = true;
-            _status = null;
-        }
-    }
-}

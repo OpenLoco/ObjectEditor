@@ -31,7 +31,7 @@
 				</StackPanel>
 				<StackPanel Orientation="Horizontal" Spacing="8">
 					<TextBlock Text="Edit theme:" VerticalAlignment="Center"/>
-					<ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" MinWidth="220">
+					<ComboBox x:Name="EditThemeComboBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" MinWidth="220">
 						<ComboBox.ItemTemplate>
 							<DataTemplate x:DataType="vm:ColourThemeViewModel">
 								<TextBlock Text="{Binding Name}"/>
@@ -43,14 +43,14 @@
 					<Button Content="Export..." Command="{Binding ExportThemeCommand}" ToolTip.Tip="Export the selected colour theme to a JSON file"/>
 					<Button Content="Delete" Command="{Binding DeleteCustomThemeCommand}" IsVisible="{Binding SelectedTheme.IsCustom}" ToolTip.Tip="Delete the selected custom theme"/>
 					<Button Content="Reset" Command="{Binding ResetThemeCommand}" ToolTip.Tip="Reset the selected theme to its default colours"/>
-					<TextBlock Text="Built-in" IsVisible="{Binding SelectedTheme.IsBuiltIn}" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"/>
-					<TextBlock Text="Custom" IsVisible="{Binding SelectedTheme.IsCustom}" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"/>
+					<TextBlock Classes="muted" Text="Built-in" IsVisible="{Binding SelectedTheme.IsBuiltIn}" VerticalAlignment="Center"/>
+					<TextBlock Classes="muted" Text="Custom" IsVisible="{Binding SelectedTheme.IsCustom}" VerticalAlignment="Center"/>
 				</StackPanel>
 				<StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedTheme.IsCustom}">
 					<TextBlock Text="Name:" VerticalAlignment="Center"/>
 					<TextBox Text="{Binding SelectedTheme.Name, Mode=TwoWay}" Width="220"/>
 				</StackPanel>
-				<TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+				<TextBlock Classes="muted" Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" TextWrapping="Wrap"/>
 			</StackPanel>
 		</Border>
 		<ScrollViewer>

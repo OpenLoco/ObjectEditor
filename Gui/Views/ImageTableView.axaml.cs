@@ -4,6 +4,7 @@ using Avalonia.Controls.PanAndZoom;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using System;
 
 namespace Gui.Views;
 
@@ -20,7 +21,15 @@ public partial class ImageTableView : UserControl
 
 		InitializePreviewColours();
 		ActualThemeVariantChanged += (_, _) => InitializePreviewColours();
+		AttachedToVisualTree += (_, _) =>
+		{
+			ThemeManager.ThemeApplied += OnThemeApplied;
+			InitializePreviewColours();
+		};
+		DetachedFromVisualTree += (_, _) => ThemeManager.ThemeApplied -= OnThemeApplied;
 	}
+
+	void OnThemeApplied(object? sender, EventArgs e) => InitializePreviewColours();
 
 	// The preview colour pickers live inside flyouts, so their DynamicResource bindings never
 	// resolve until the flyout is opened. Seed them from the active theme instead.

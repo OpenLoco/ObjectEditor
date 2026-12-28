@@ -6,6 +6,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Gui;
 using Gui.ViewModels;
+using Gui.Views;
 using NUnit.Framework;
 using System.Linq;
 
@@ -178,6 +179,43 @@ public class ThemeLiveApplyTests
 
 		Assert.That((button.Background as ISolidColorBrush)?.Color, Is.EqualTo(Color.Parse("#FF123456")));
 		Assert.That((textBox.Background as ISolidColorBrush)?.Color, Is.EqualTo(Color.Parse("#FF123456")));
+
+		window.Close();
+	}
+
+	[AvaloniaTest]
+	public void ImageTablePreviewColours_UpdateLive()
+	{
+		var app = Application.Current!;
+		app.RequestedThemeVariant = ThemeVariant.Light;
+
+		var settings = new ColourThemeSettings();
+		settings.Normalize();
+		ThemeManager.ApplySavedThemes(settings);
+
+		var view = new ImageTableView();
+		var window = new Window { Content = view };
+		window.Show();
+		window.UpdateLayout();
+		Dispatcher.UIThread.RunJobs();
+
+		var backgroundView = view.FindControl<ColorView>("ImageBackgroundColorView")!;
+		var borderView = view.FindControl<ColorView>("ImageColorViewBorder")!;
+		var originView = view.FindControl<ColorView>("ImageColorViewOriginPoint")!;
+		var theme = settings.ResolveLightTheme();
+		Assert.That(backgroundView.Color, Is.EqualTo(Color.Parse(theme.ImagePreviewBackground)));
+		Assert.That(borderView.Color, Is.EqualTo(Color.Parse(theme.ImagePreviewBorder)));
+		Assert.That(originView.Color, Is.EqualTo(Color.Parse(theme.ImagePreviewOrigin)));
+
+		theme.ImagePreviewBackground = "#FF102030";
+		theme.ImagePreviewBorder = "#FF405060";
+		theme.ImagePreviewOrigin = "#FF708090";
+		ThemeManager.ApplyTheme(theme, ThemeVariant.Light);
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.That(backgroundView.Color, Is.EqualTo(Color.Parse("#FF102030")));
+		Assert.That(borderView.Color, Is.EqualTo(Color.Parse("#FF405060")));
+		Assert.That(originView.Color, Is.EqualTo(Color.Parse("#FF708090")));
 
 		window.Close();
 	}

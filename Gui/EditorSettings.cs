@@ -70,6 +70,7 @@ public class EditorSettings
 		{
 			logger.LogInformation("Settings file doesn't exist; creating now at \"{Filename}\"", filename);
 			var newSettings = new EditorSettings();
+			newSettings.ColourThemes.Normalize();
 			Save(newSettings, filename, logger);
 			return newSettings;
 		}

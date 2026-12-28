@@ -37,7 +37,7 @@ public class ThemePerformanceTests
 		ThemeManager.ApplyTheme(settings.ResolveLightTheme(), ThemeVariant.Light);
 		Dispatcher.UIThread.RunJobs();
 
-		TestContext.WriteLine($"ResourcesChanged raised: {changes}");
+		TestContext.Out.WriteLine($"ResourcesChanged raised: {changes}");
 		Assert.That((border.Background as ISolidColorBrush)?.Color, Is.EqualTo(Color.Parse("#FF123456")));
 		Assert.That(changes, Is.EqualTo(0), "Live edits should mutate brushes, not rewrite dictionary entries.");
 

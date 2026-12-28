@@ -27,6 +27,8 @@ public static class ThemeManager
 	static readonly Dictionary<string, ColourThemeProperty> propertiesByName =
 		ColourTheme.Properties.ToDictionary(p => p.Name, StringComparer.Ordinal);
 
+	public static event EventHandler? ThemeApplied;
+
 	public static void ApplySavedThemes(ColourThemeSettings settings)
 	{
 		ApplyTheme(settings.ResolveLightTheme(), ThemeVariant.Light);
@@ -105,6 +107,8 @@ public static class ThemeManager
 
 			tokenDict[fluentKey] = brush;
 		}
+
+		ThemeApplied?.Invoke(null, EventArgs.Empty);
 	}
 
 	static readonly Dictionary<ThemeVariant, Dictionary<string, SolidColorBrush>> brushCaches = [];

@@ -4,7 +4,6 @@ using Avalonia.Headless.NUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using Gui;
 using Gui.ViewModels;
 using Gui.Views;
@@ -69,8 +68,7 @@ public class ColourThemeEditorViewTests
 		vm.SelectedTheme = vm.Themes.First(t => t.Name == ColourTheme.LocoDarkName);
 		Dispatcher.UIThread.RunJobs();
 
-		// The edit-theme ComboBox is the third one in the view (after light and dark mode).
-		var editCombo = view.GetVisualDescendants().OfType<ComboBox>().ElementAt(2);
+		var editCombo = view.FindControl<ComboBox>("EditThemeComboBox")!;
 		editCombo.SelectedIndex = 0;
 		Dispatcher.UIThread.RunJobs();
 
@@ -99,7 +97,7 @@ public class ColourThemeEditorViewTests
 
 		Assert.That(vm.SelectedTheme?.Name, Is.EqualTo(ColourTheme.LocoDarkName));
 
-		var editCombo = view.GetVisualDescendants().OfType<ComboBox>().ElementAt(2);
+		var editCombo = view.FindControl<ComboBox>("EditThemeComboBox")!;
 		editCombo.SelectedIndex = 0;
 		Dispatcher.UIThread.RunJobs();
 

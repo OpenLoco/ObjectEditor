@@ -51,7 +51,7 @@
 				<Button Classes="icon" Command="{Binding RefreshDirectoryItems}" DockPanel.Dock="Right" ToolTip.Tip="{Binding RecreateText}">
 					<materialIcons:MaterialIcon Kind="DatabaseRefresh" Width="16" Height="16" />
 				</Button>
-				<TextBlock Classes="muted" VerticalAlignment="Center" Margin="4" Text="{Binding CurrentDirectory}" ToolTip.Tip="CurrentDirectory" DockPanel.Dock="Right" />
+				<TextBlock Classes="muted" VerticalAlignment="Center" Margin="4" Text="{Binding CurrentDirectory}" ToolTip.Tip="Current directory" DockPanel.Dock="Right" />
 			</DockPanel>
 		</Border>
 		<Border Grid.Row="2" Classes="group" IsVisible="{Binding IsOnline}">

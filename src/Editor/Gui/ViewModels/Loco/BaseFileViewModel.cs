@@ -58,7 +58,7 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 		return true;
 	}
 
-	async Task SaveAsWrapper()
+	protected virtual async Task SaveAsWrapper()
 	{
 		// show save wizard here, asking the user to select a save type (DAT or JSON) and if its DAT, letting them select an option for the DAT encoding
 

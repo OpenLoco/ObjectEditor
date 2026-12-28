@@ -40,6 +40,9 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:SCV5ViewModel">
 			<vi:SCV5View />
 		</DataTemplate>
+		<DataTemplate DataType="vm:ScoresViewModel">
+			<vi:ScoresView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:RegionViewModel">
 			<vi:RegionView />
 		</DataTemplate>

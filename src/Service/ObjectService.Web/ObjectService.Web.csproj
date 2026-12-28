@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ObjectService.ServiceDefaults\ObjectService.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\..\Core\Definitions\Definitions.csproj" />
+  </ItemGroup>
+
+</Project>

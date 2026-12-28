@@ -37,10 +37,10 @@ fi
 echo "Building version $version"
 
 # 3. Write the version to version.txt. This is purely to generate a commit on master for new version
-echo "$version" > Definitions/version.txt
+echo "$version" > src/Core/Definitions/version.txt
 
 # 4. Make a release commit
-git add Definitions/version.txt
+git add src/Core/Definitions/version.txt
 git commit -m "prepare $version"
 git push
 

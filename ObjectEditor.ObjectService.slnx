@@ -1,0 +1,33 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="build_object_service.sh" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Common/Common.csproj" />
+    <Project Path="src/Core/Dat/Dat.csproj" />
+    <Project Path="src/Core/Definitions/Definitions.csproj" />
+    <Project Path="src/Core/Index/Index.csproj" />
+    <Project Path="src/Core/Shared/Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Service/">
+    <Project Path="src/Service/ObjectService.Api/ObjectService.Api.csproj">
+      <BuildDependency Project="src/Core/Dat/Dat.csproj" />
+    </Project>
+    <Project Path="src/Service/ObjectService.AppHost/ObjectService.AppHost.csproj" />
+    <Project Path="src/Service/ObjectService.Client/ObjectService.Client.csproj" />
+    <Project Path="src/Service/ObjectService.ServiceDefaults/ObjectService.ServiceDefaults.csproj" />
+    <Project Path="src/Service/ObjectService.Web/ObjectService.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ObjectService.Tests/ObjectService.Tests.csproj" />
+  </Folder>
+</Solution>

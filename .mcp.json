@@ -1,8 +1,15 @@
 {
-	"mcpServers": {
-		"avalonia-docs": {
-			"url": "https://docs-mcp.avaloniaui.net/mcp",
-			"type": "http"
-		}
-	}
+  "mcpServers": {
+    "avalonia-docs": {
+      "url": "https://docs-mcp.avaloniaui.net/mcp",
+      "type": "http"
+    },
+    "aspire": {
+      "command": "aspire",
+      "args": [
+        "agent",
+        "mcp"
+      ]
+    }
+  }
 }

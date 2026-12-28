@@ -1,0 +1,48 @@
+@page "/"
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>OpenLoco Object Service</PageTitle>
+
+<section class="hero">
+    <h1>OpenLoco Object Service</h1>
+    <p class="lead">Browse, share and manage Chris Sawyer's Locomotion objects, scenarios and object packs.</p>
+</section>
+
+<section class="panel">
+    <h2>Service status</h2>
+
+    @if (_loadFailed)
+    {
+        <p class="status status-error">Unable to reach the Object Service API.</p>
+    }
+    else
+    {
+        <dl class="status-list">
+            <dt>API health</dt>
+            <dd class="status @(_isHealthy ? "status-ok" : "status-error")">
+                @(_isHealthy ? "Healthy" : "Unavailable")
+            </dd>
+            <dt>Read-only mode</dt>
+            <dd>@(_status is null ? "Unknown" : _status.IsReadOnly ? "Enabled" : "Disabled")</dd>
+        </dl>
+    }
+</section>
+
+@code {
+    private bool _isHealthy;
+    private bool _loadFailed;
+    private DtoServerStatus? _status;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _isHealthy = await ApiClient.IsHealthyAsync();
+            _status = await ApiClient.GetServerStatusAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+}

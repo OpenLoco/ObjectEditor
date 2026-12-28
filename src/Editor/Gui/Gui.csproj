@@ -1,0 +1,95 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <Nullable>enable</Nullable>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <StartupObject>Gui.Program</StartupObject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/OpenLoco/OpenLocoObjectEditor</RepositoryUrl>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <AssemblyName>ObjectEditor</AssemblyName>
+    <Product>$(AssemblyName) $(Version)</Product>
+    <!-- This is a dummy version that is replaced with the real version either at runtime or at package build time -->
+    <Version>1.2.3</Version>
+    <Authors>LeftofZen</Authors>
+    <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
+    <ApplicationIcon>Assets\loco_icon.ico</ApplicationIcon>
+    <UserSecretsId>bf384273-e7b4-474c-8282-c6354ec799f7</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\loco_icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Core\Dat\Types\GlobalUsings.cs" Link="GlobalUsings.cs" />
+  </ItemGroup>
+
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Controls.DataGrid" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.1" />
+    <!--Condition below is needed to remove Avalonia.Diagnostics package from build output in Release configuration.-->
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="bodong.Avalonia.PropertyGrid" Version="12.0.4.1" />
+    <PackageReference Include="bodong.PropertyModels" Version="12.0.0" />
+    <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2" />
+    <PackageReference Include="MessageBox.Avalonia" Version="12.0.0" />
+    <PackageReference Include="NAudio" Version="2.3.0" />
+    <PackageReference Include="NuGet.Versioning" Version="7.9.0" />
+    <PackageReference Include="PanAndZoom" Version="12.0.0.1" />
+    <PackageReference Include="ReactiveUI.Fody" Version="19.5.41" />
+    <PackageReference Include="ReactiveUI.Validation" Version="7.1.0" />
+    <PackageReference Include="SixLabors.ImageSharp.Drawing" Version="3.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\Common\Common.csproj" />
+    <ProjectReference Include="..\..\Core\Definitions\Definitions.csproj" />
+    <ProjectReference Include="..\GuiUpdater\GuiUpdater.csproj" />
+    <ProjectReference Include="..\..\Core\Index\Index.csproj" />
+    <ProjectReference Include="..\..\Service\ObjectService.Client\ObjectService.Client.csproj" />
+    <ProjectReference Include="..\..\Core\Shared\Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Views\ObjectEditorView.axaml.cs">
+      <DependentUpon>ObjectEditorView.axaml</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Pos3View.axaml.cs">
+      <DependentUpon>Pos3View.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\InflatableCurrencyView.axaml.cs">
+      <DependentUpon>InflatableCurrencyView.axaml</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <AvaloniaUILicenseKey>$(AvaloniaUILicenseKey)</AvaloniaUILicenseKey>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Avalonia.Controls.TreeDataGrid">
+      <HintPath>dlls\Avalonia.Controls.TreeDataGrid.dll</HintPath>
+    </Reference>
+    <PackageReference Include="System.Reactive" Version="7.0.0" />
+  </ItemGroup>
+
+</Project>

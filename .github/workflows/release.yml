@@ -62,7 +62,9 @@ jobs:
       # Tests that read the local Locomotion game data (Q:\Games\Locomotion\...) are tagged
       # RequiresGameData and cannot run on a hosted runner, so they are excluded here.
       - name: Run tests
-        run: dotnet test Tests/Tests.csproj -c Release --filter "TestCategory!=RequiresGameData"
+        run: |
+          dotnet test tests/Desktop.Tests/Desktop.Tests.csproj -c Release --filter "TestCategory!=RequiresGameData"
+          dotnet test tests/ObjectService.Tests/ObjectService.Tests.csproj -c Release --filter "TestCategory!=RequiresGameData"
         env:
           SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
           AVALONIA_LICENSE_KEY: ${{ secrets.AVALONIA_LICENSE_KEY }}
@@ -105,7 +107,7 @@ jobs:
           fi
           # version.txt is embedded into the Definitions assembly and read at runtime
           # to report the current version, so it must match the tag being released.
-          echo "$tag" > Definitions/version.txt
+          echo "$tag" > src/Core/Definitions/version.txt
           echo "version=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Publish
@@ -118,13 +120,13 @@ jobs:
           set -euo pipefail
           version="${{ steps.version.outputs.version }}"
           rid="${{ matrix.rid }}"
-          framework=$(grep '<TargetFramework>' Gui/Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
+          framework=$(grep '<TargetFramework>' src/Editor/Gui/Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
 
-          dotnet publish Gui/Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
-          dotnet publish GuiUpdater/GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
+          dotnet publish src/Editor/Gui/Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
+          dotnet publish src/Editor/GuiUpdater/GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
 
-          publish_dir="Gui/bin/Release/$framework/$rid/publish"
-          cp GuiUpdater/bin/Release/"$framework"/"$rid"/publish/* "$publish_dir"/
+          publish_dir="src/Editor/Gui/bin/Release/$framework/$rid/publish"
+          cp src/Editor/GuiUpdater/bin/Release/"$framework"/"$rid"/publish/* "$publish_dir"/
 
           # Debug symbols are not needed by end users and inflate the archives by ~100MB.
           find "$publish_dir" -name '*.pdb' -delete

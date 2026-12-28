@@ -9,6 +9,7 @@ using ObjectService.Web.Endpoints;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.Services.AddObjectServiceForwardedHeaders();
 
 builder.Services.AddRazorComponents()
 	.AddInteractiveServerComponents();
@@ -49,6 +50,8 @@ builder.Services.AddHttpClient<BffAccountService>(client =>
 });
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {

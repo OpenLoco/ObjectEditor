@@ -175,6 +175,28 @@ The object service is orchestrated with .NET Aspire. From the repository root:
 - The Blazor frontend talks to the API through Aspire service discovery and keeps API tokens server-side behind an HttpOnly BFF session cookie
 - See `src/Service/ObjectService.Api/README.md` for service configuration, user-secrets and frontend details
 
+## Deploying the Object Service
+The Object Service is deployed to the live Ubuntu server (`192.168.1.155`) with `aspire deploy` via the local agent skill [`.github/skills/deploy-object-service/SKILL.md`](.github/skills/deploy-object-service/SKILL.md). The skill builds Linux amd64 API/Web container archives locally, streams them over SSH (no registry required), runs Docker Compose on the server, reuses the existing host `cloudflared` tunnel, and cuts over from the legacy systemd-hosted executable with health checks and rollback.
+
+Quick start from the repository root:
+
+```powershell
+# Read-only server discovery (needs an SSH user first)
+.\.github\skills\deploy-object-service\scripts\discover.ps1 -SshUser <user>
+
+# Copy the template and fill in server-specific values (gitignored)
+Copy-Item .github\skills\deploy-object-service\deployment.example.json .deploy\objectservice.deployment.json
+
+# Store required deployment secrets in the local Aspire Production secret store
+.\.github\skills\deploy-object-service\scripts\set-secrets.ps1 -GenerateJwtKey
+
+# Validate the pipeline, then deploy after approving cutover from the legacy service
+.\.github\skills\deploy-object-service\scripts\deploy.ps1 -ListSteps
+.\.github\skills\deploy-object-service\scripts\deploy.ps1 -ConfirmCutover
+```
+
+Server-specific configuration lives in `.deploy/objectservice.deployment.json` (gitignored) and the local Aspire Production secret store; never commit it. See the skill for the full parameter reference, cutover/data migration notes, cloudflared ingress requirements and rollback guidance.
+
 # Deploying
 Releases are built and published by the [`Release` workflow](.github/workflows/release.yml), which runs whenever a version tag is pushed.
 

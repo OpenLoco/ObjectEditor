@@ -61,6 +61,12 @@ project.lock.json
 project.fragment.lock.json
 artifacts/
 
+# Local deployment configuration and secrets for .github/skills/deploy-object-service
+.deploy/
+deployment.local.*
+objectservice.deployment.json
+.env.Production
+
 # StyleCop
 StyleCopReport.xml
 

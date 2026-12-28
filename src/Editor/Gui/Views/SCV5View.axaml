@@ -4,6 +4,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:vm="using:Gui.ViewModels"
+	xmlns:scv5="using:Gui.ViewModels.Loco.SCV5"
 	xmlns:cnv="using:Gui.Converters"
 	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
 	xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
@@ -86,7 +87,27 @@
 		</TabItem>
 		<TabItem Header="Tile Elements">
 			<DockPanel>
-				<Image Source="{Binding Map}" RenderOptions.BitmapInterpolationMode="None" DockPanel.Dock="Right"/>
+				<Border Classes="toolbar" DockPanel.Dock="Top">
+					<StackPanel Orientation="Horizontal" Spacing="4">
+						<ToggleButton Classes="icon" IsChecked="{Binding IsMap3DViewEnabled}" ToolTip.Tip="Toggle the 3D map view">
+							<TextBlock Text="3D" VerticalAlignment="Center" />
+						</ToggleButton>
+						<Panel IsVisible="{Binding IsMap3DViewEnabled}">
+							<StackPanel Orientation="Horizontal" Spacing="4" DataContext="{Binding Map3D}">
+								<ToggleButton Classes="icon" IsChecked="{Binding IsAutoRotating}" x:DataType="scv5:Map3DViewModel" ToolTip.Tip="Rotate the camera automatically">
+									<Panel>
+										<materialIcons:MaterialIcon Kind="Pause" Width="16" Height="16" IsVisible="{Binding IsAutoRotating}" />
+										<materialIcons:MaterialIcon Kind="Play" Width="16" Height="16" IsVisible="{Binding !IsAutoRotating}" />
+									</Panel>
+								</ToggleButton>
+								<Button Classes="icon" Command="{Binding ResetViewCommand}" x:DataType="scv5:Map3DViewModel" ToolTip.Tip="Reset the camera view">
+									<materialIcons:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+								</Button>
+							</StackPanel>
+						</Panel>
+						<TextBlock Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" Text="Drag to orbit · Scroll to zoom" IsVisible="{Binding IsMap3DViewEnabled}" />
+					</StackPanel>
+				</Border>
 				<StackPanel Orientation="Vertical" DockPanel.Dock="Left" MaxWidth="256" Margin="8" Spacing="4">
 					<StackPanel Orientation="Horizontal" Spacing="4">
 						<TextBox PlaceholderText="X" Text="{Binding TileElementX}"></TextBox>
@@ -105,6 +126,12 @@
 						</ItemsRepeater.ItemTemplate>
 					</ItemsRepeater>
 				</StackPanel>
+				<Panel>
+					<Image Source="{Binding Map}" RenderOptions.BitmapInterpolationMode="None" IsVisible="{Binding !IsMap3DViewEnabled}" />
+					<Panel IsVisible="{Binding IsMap3DViewEnabled}">
+						<vi:Map3DViewport DataContext="{Binding Map3D}" />
+					</Panel>
+				</Panel>
 			</DockPanel>
 		</TabItem>
 	</TabControl>

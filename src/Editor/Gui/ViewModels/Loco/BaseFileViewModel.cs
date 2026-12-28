@@ -64,7 +64,7 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 		return true;
 	}
 
-	async Task SaveAsWrapper()
+	protected virtual async Task SaveAsWrapper()
 	{
 		if (!UseSaveWizard)
 		{

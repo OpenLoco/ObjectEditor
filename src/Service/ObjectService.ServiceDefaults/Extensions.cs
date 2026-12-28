@@ -1,5 +1,7 @@
+using System.Net;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
@@ -91,21 +93,39 @@ public static class Extensions
 		return builder;
 	}
 
+	/// <summary>
+	/// Configures forwarded-header handling for the reverse proxy. The cloudflared tunnel runs on the host
+	/// and reaches the container through Docker's loopback port publishing, so requests arrive from a Docker
+	/// bridge address rather than loopback.
+	/// </summary>
+	public static IServiceCollection AddObjectServiceForwardedHeaders(this IServiceCollection services)
+	{
+		_ = services.Configure<ForwardedHeadersOptions>(options =>
+		{
+			options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+			options.KnownProxies.Add(IPAddress.Loopback);
+			options.KnownProxies.Add(IPAddress.IPv6Loopback);
+			options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("10.0.0.0/8"));
+			options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.16.0.0/12"));
+			options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("192.168.0.0/16"));
+			options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("fc00::/7"));
+		});
+
+		return services;
+	}
+
 	public static WebApplication MapDefaultEndpoints(this WebApplication app)
 	{
-		// Adding health checks endpoints to applications in non-development environments has security implications.
-		// See https://aka.ms/aspire/healthchecks for details before enabling these endpoints in non-development environments.
-		if (app.Environment.IsDevelopment())
-		{
-			// All health checks must pass for app to be considered ready to accept traffic after starting
-			_ = app.MapHealthChecks(HealthEndpointPath);
+		// Health endpoints are mapped in all environments so container health checks and reverse proxies
+		// can probe deployed instances. They return only status information.
+		// All health checks must pass for app to be considered ready to accept traffic after starting
+		_ = app.MapHealthChecks(HealthEndpointPath);
 
-			// Only health checks tagged with the "live" tag must pass for app to be considered alive
-			_ = app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
-			{
-				Predicate = r => r.Tags.Contains("live")
-			});
-		}
+		// Only health checks tagged with the "live" tag must pass for app to be considered alive
+		_ = app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
+		{
+			Predicate = r => r.Tags.Contains("live")
+		});
 
 		return app;
 	}

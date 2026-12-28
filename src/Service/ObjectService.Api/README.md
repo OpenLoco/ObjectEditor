@@ -81,16 +81,22 @@ Two things are **not** the client's to set, because they describe the file rathe
 `DisplayName`, `DatChecksum` and `UploadedDate` are projections: the first two are derived from the object's files and the last is set by the database when the row is created.
 
 ## Server Admin
-- `sudo systemctl start objectservice.service`
-- `sudo systemctl restart objectservice.service`
-- `sudo systemctl stop objectservice.service`
-- `sudo journalctl --disk-usage`
-- `sudo journalctl --vacuum-time=5days`
-- `sudo journalctl -u objectservice.service`
+The live server runs the API and Web frontend in Docker containers managed by Docker Compose (project name `objectservice`, deployment directory `/opt/objectservice` by default), deployed with `aspire deploy` through [`.github/skills/deploy-object-service/SKILL.md`](../../../.github/skills/deploy-object-service/SKILL.md). The existing host `cloudflared` tunnel forwards to the Web container's loopback port. Use `scripts/discover.ps1` to inspect the original systemd unit, paths and tunnel configuration before migrating.
+
+- Check container status and logs (on the server; prefix with `sudo` when the user is not in the `docker` group):
+  - `docker compose -p objectservice -f /opt/objectservice/docker-compose.yaml --env-file /opt/objectservice/.env ps`
+  - `docker compose -p objectservice -f /opt/objectservice/docker-compose.yaml --env-file /opt/objectservice/.env logs --tail=100`
+- The pre-container legacy systemd service (`objectservice.service`) is stopped/disabled at cutover; its unit file is kept for rollback:
+  - `sudo systemctl start objectservice.service`
+  - `sudo systemctl restart objectservice.service`
+  - `sudo systemctl stop objectservice.service`
+  - `sudo journalctl --disk-usage`
+  - `sudo journalctl --vacuum-time=5days`
+  - `sudo journalctl -u objectservice.service`
 
 ## API
 - See https://openloco.leftofzen.dev/api/
-- To check status of the service, query https://openloco.leftofzen.dev/health/
+- To check status of the service, query https://openloco.leftofzen.dev/health (anonymous in all environments; the web frontend also maps `/health` and `/alive`)
 
 ### Game-data file routes
 Every entity stored from a `GameData` folder has its own route group, following the same shape as the scenario implementation:

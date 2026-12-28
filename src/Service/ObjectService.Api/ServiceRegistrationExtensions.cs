@@ -4,14 +4,12 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using ObjectService.Identity;
 using ObjectService.Identity.ExternalAuth;
-using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -56,22 +54,6 @@ public static class ServiceRegistrationExtensions
 		});
 
 		_ = services.AddEndpointsApiExplorer();
-
-		return services;
-	}
-
-	/// <summary>
-	/// Configures forwarded-header handling for the reverse proxy (cloudflared runs on the same host and
-	/// connects over loopback, so only loopback proxies are trusted).
-	/// </summary>
-	public static IServiceCollection AddObjectServiceForwardedHeaders(this IServiceCollection services)
-	{
-		_ = services.Configure<ForwardedHeadersOptions>(options =>
-		{
-			options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-			options.KnownProxies.Add(IPAddress.Loopback);
-			options.KnownProxies.Add(IPAddress.IPv6Loopback);
-		});
 
 		return services;
 	}

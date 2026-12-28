@@ -17,7 +17,8 @@ public static class TestAppBuilder
 {
 	public static AppBuilder BuildAvaloniaApp()
 		=> AppBuilder.Configure<App>()
-			.UseHeadless(new AvaloniaHeadlessPlatformOptions())
+			.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
+			.UseSkia()
 			.UseReactiveUI(_ =>
 			{
 				// ReactiveUiTestSetup builds ReactiveUI before the headless app starts, so UseReactiveUI

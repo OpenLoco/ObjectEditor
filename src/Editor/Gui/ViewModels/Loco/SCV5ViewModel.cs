@@ -45,6 +45,11 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 	[Reactive]
 	public WriteableBitmap? Map { get; set; }
 
+	public Map3DViewModel Map3D { get; } = new();
+
+	[Reactive]
+	public bool IsMap3DViewEnabled { get; set; }
+
 	[Reactive]
 	public GameStateViewModel? GameState { get; set; }
 
@@ -123,6 +128,24 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 			{
 				Logger.LogError(ex, "Failed to draw map for scenario \"{FileName}\"", CurrentFile.FileName);
 			}
+		}
+
+		try
+		{
+			if (Model.TileElementMap != null)
+			{
+				var (mapWidth, mapHeight) = Model.GetMapSize();
+				Map3D.LoadScene(Map3DBuilder.Build(Model.TileElementMap, mapWidth, mapHeight));
+			}
+			else
+			{
+				Map3D.LoadScene(null);
+			}
+		}
+		catch (Exception ex)
+		{
+			Logger.LogError(ex, "Failed to build 3D map for scenario \"{FileName}\"", CurrentFile.FileName);
+			Map3D.LoadScene(null);
 		}
 	}
 
@@ -543,6 +566,7 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 	{
 		if (disposing)
 		{
+			Map3D.Dispose();
 			GameState?.Dispose();
 			subscriptions.Dispose();
 		}

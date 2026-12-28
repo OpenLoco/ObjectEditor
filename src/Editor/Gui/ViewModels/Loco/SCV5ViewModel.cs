@@ -9,6 +9,7 @@ using Dat.Types.SCV5;
 using Definitions.DTO;
 using Definitions.ObjectModels.Types;
 using Gui.Models;
+using Gui.ViewModels.Loco.SCV5;
 using Index;
 using Microsoft.Extensions.Logging;
 using MsBox.Avalonia;
@@ -43,6 +44,9 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 
 	[Reactive]
 	public WriteableBitmap? Map { get; set; }
+
+	[Reactive]
+	public GameStateViewModel? GameState { get; set; }
 
 	[Reactive]
 	public Dictionary<ElementType, Bitmap> Maps { get; set; } = [];
@@ -97,6 +101,9 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 			Logger.LogError("Unable to load {FileName}", CurrentFile.FileName);
 			return;
 		}
+
+		GameState?.Dispose();
+		GameState = new GameStateViewModel(Model.GameState);
 
 		var headers = Model.RequiredObjects
 			.Where(x => x.Checksum != 0)
@@ -536,6 +543,7 @@ public class SCV5ViewModel : BaseFileViewModel<S5File>
 	{
 		if (disposing)
 		{
+			GameState?.Dispose();
 			subscriptions.Dispose();
 		}
 

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Gui;
+using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 [assembly: AvaloniaTestApplication(typeof(Tests.TestAppBuilder))]
@@ -17,5 +18,10 @@ public static class TestAppBuilder
 	public static AppBuilder BuildAvaloniaApp()
 		=> AppBuilder.Configure<App>()
 			.UseHeadless(new AvaloniaHeadlessPlatformOptions())
-			.UseReactiveUI(_ => { });
+			.UseReactiveUI(_ =>
+			{
+				// ReactiveUiTestSetup builds ReactiveUI before the headless app starts, so UseReactiveUI
+				// skips its own BuildApp and never applies the Avalonia scheduler.
+				RxSchedulers.MainThreadScheduler = AvaloniaScheduler.Instance;
+			});
 }

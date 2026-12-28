@@ -36,11 +36,7 @@
 			</ScrollViewer>
 		</TabItem>
 		<TabItem Header="GameState">
-			<ScrollViewer>
-				<StackPanel Orientation="Vertical">
-					<pgc:PropertyGrid x:Name="propertyGrid_ScenarioSaveGameVmGameState" DataContext="{Binding Model.GameState}" IsCategoryVisible="False"/>
-				</StackPanel>
-			</ScrollViewer>
+			<ContentControl Content="{Binding GameState}" />
 		</TabItem>
 		<TabItem Header="Required Objects">
 			<DockPanel>

@@ -1,0 +1,136 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:controls="using:Gui.Controls"
+	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+	xmlns:types="using:Dat.Types"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d"
+	d:DesignWidth="1000" d:DesignHeight="600"
+	x:Class="Gui.Views.LanguageFileView"
+	x:DataType="vm:LanguageFileViewModel"
+	x:Name="Root">
+
+	<DockPanel DataContext="{Binding}">
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+				<StackPanel Grid.Column="0" Spacing="2">
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<TextBlock Text="{Binding FormatSummary}" FontWeight="SemiBold"/>
+						<TextBlock Text="{Binding TruncationWarning}" Foreground="{DynamicResource DangerBrush}" IsVisible="{Binding HasTruncationWarning}"/>
+					</StackPanel>
+					<TextBlock Text="{Binding RecordSummary}" Classes="muted" FontSize="12"/>
+				</StackPanel>
+				<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+					<TextBox Width="220" PlaceholderText="Search character, code or index" Text="{Binding SearchText, Mode=TwoWay}"/>
+					<Button Classes="icon" Command="{Binding ClearSearchCommand}" IsVisible="{Binding IsSearchActive}" ToolTip.Tip="Clear search">
+						<materialIcons:MaterialIcon Kind="Close" Width="16" Height="16"/>
+					</Button>
+					<Button Classes="icon" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoToPreviousPage}" ToolTip.Tip="Previous page">
+						<materialIcons:MaterialIcon Kind="ArrowLeft" Width="16" Height="16"/>
+					</Button>
+					<ComboBox Width="180" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}" ToolTip.Tip="Select page">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="vm:LanguagePageItem">
+								<TextBlock Text="{Binding Label}"/>
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+					<Button Classes="icon" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoToNextPage}" ToolTip.Tip="Next page">
+						<materialIcons:MaterialIcon Kind="ArrowRight" Width="16" Height="16"/>
+					</Button>
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<Grid>
+			<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasError}">
+				<StackPanel Spacing="6">
+					<TextBlock Text="Unable to load language file" Classes="section"/>
+					<TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
+				</StackPanel>
+			</Border>
+
+			<DockPanel IsVisible="{Binding HasContent}">
+				<Border Classes="card" Margin="8,8,8,0" Padding="8" DockPanel.Dock="Top" IsVisible="{Binding IsSearchActive}">
+					<DockPanel>
+						<TextBlock Text="{Binding SearchSummary}" Classes="muted" Margin="2,0,0,4" DockPanel.Dock="Top"/>
+						<ListBox ItemsSource="{Binding SearchResults}" SelectedItem="{Binding SelectedSearchResult, Mode=TwoWay}" MaxHeight="150" SelectionMode="Single">
+							<ListBox.ItemTemplate>
+								<DataTemplate x:DataType="types:LanguageGlyph">
+									<StackPanel Orientation="Horizontal" Spacing="8">
+										<controls:GlyphView Glyph="{Binding}" Width="20" Height="20" Foreground="{DynamicResource ForegroundBrush}" VerticalAlignment="Center"/>
+										<TextBlock Text="{Binding Character}" Width="32" FontSize="15" VerticalAlignment="Center"/>
+										<TextBlock Text="{Binding Description}" Classes="muted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+									</StackPanel>
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+					</DockPanel>
+				</Border>
+
+				<Grid Margin="8" ColumnDefinitions="*,300" ColumnSpacing="8">
+					<DockPanel Grid.Column="0">
+						<TextBlock Text="{Binding PageSummary}" Classes="muted" Margin="2,0,0,4" DockPanel.Dock="Top"/>
+						<ListBox ItemsSource="{Binding PageGlyphs}" SelectedItem="{Binding SelectedGlyph, Mode=TwoWay}" SelectionMode="Single" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+							<ListBox.ItemsPanel>
+								<ItemsPanelTemplate>
+									<WrapPanel Orientation="Horizontal"/>
+								</ItemsPanelTemplate>
+							</ListBox.ItemsPanel>
+							<ListBox.Styles>
+								<Style Selector="ListBoxItem">
+									<Setter Property="Padding" Value="2"/>
+									<Setter Property="MinHeight" Value="0"/>
+									<Setter Property="Margin" Value="1"/>
+								</Style>
+							</ListBox.Styles>
+							<ListBox.ItemTemplate>
+								<DataTemplate x:DataType="types:LanguageGlyph">
+									<Border Width="44" Height="56" Padding="2" ToolTip.Tip="{Binding Description}">
+										<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+											<controls:GlyphView Glyph="{Binding}" Width="24" Height="24" HorizontalAlignment="Center" Foreground="{DynamicResource ForegroundBrush}"/>
+											<TextBlock Text="{Binding DisplayLabel}" Classes="muted" FontSize="10" HorizontalAlignment="Center" MaxWidth="40" TextTrimming="CharacterEllipsis"/>
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+					</DockPanel>
+
+					<Border Grid.Column="1" Classes="card">
+						<ScrollViewer>
+							<StackPanel Spacing="8">
+								<TextBlock Text="Selected glyph" Classes="section"/>
+								<Border Background="{DynamicResource SurfaceSunkenBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12" HorizontalAlignment="Center">
+									<controls:GlyphView Glyph="{Binding SelectedGlyph}" Width="144" Height="144" Foreground="{DynamicResource PrimaryBrush}"/>
+								</Border>
+								<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+									<TextBlock Grid.Row="0" Grid.Column="0" Text="Character" Classes="muted"/>
+									<TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedCharacter}" FontSize="16" TextWrapping="Wrap"/>
+									<TextBlock Grid.Row="1" Grid.Column="0" Text="Code" Classes="muted"/>
+									<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SelectedCode}" FontFamily="Consolas"/>
+									<TextBlock Grid.Row="2" Grid.Column="0" Text="Index" Classes="muted"/>
+									<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SelectedIndex}"/>
+									<TextBlock Grid.Row="3" Grid.Column="0" Text="Position" Classes="muted"/>
+									<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding SelectedPosition}" TextWrapping="Wrap"/>
+									<TextBlock Grid.Row="4" Grid.Column="0" Text="Status" Classes="muted"/>
+									<TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding SelectedStatus}" TextWrapping="Wrap"/>
+								</Grid>
+								<TextBlock Text="Glyph bytes (24 bytes, 12x12 1-bpp)" Classes="muted"/>
+								<TextBlock Text="{Binding SelectedHex}" FontFamily="Consolas" TextWrapping="Wrap"/>
+								<StackPanel IsVisible="{Binding HasSelectedTail}" Spacing="2">
+									<TextBlock Text="Tail bytes (8 bytes, preserved verbatim)" Classes="muted"/>
+									<TextBlock Text="{Binding SelectedTailHex}" FontFamily="Consolas" TextWrapping="Wrap"/>
+								</StackPanel>
+							</StackPanel>
+						</ScrollViewer>
+					</Border>
+				</Grid>
+			</DockPanel>
+		</Grid>
+	</DockPanel>
+
+</UserControl>

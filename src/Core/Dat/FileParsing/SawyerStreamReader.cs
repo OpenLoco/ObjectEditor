@@ -237,6 +237,25 @@ public static class SawyerStreamReader
 		}
 	}
 
+	public static LanguageDat LoadLanguageDat(
+		string filename,
+		ILogger? logger = null,
+		LanguageDatFormat? formatHint = null,
+		LanguageDatEncoding? encodingHint = null)
+	{
+		logger?.LogInformation("Loading language DAT from {FileName}", filename);
+		using var fs = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read);
+		return LanguageDatCodec.Read(fs, filename, logger, formatHint, encodingHint);
+	}
+
+	public static LanguageDat LoadLanguageDat(
+		Stream stream,
+		string? fileName = null,
+		ILogger? logger = null,
+		LanguageDatFormat? formatHint = null,
+		LanguageDatEncoding? encodingHint = null)
+		=> LanguageDatCodec.Read(stream, fileName, logger, formatHint, encodingHint);
+
 	public static (G1Header Header, List<GraphicsElement> Table) ReadImageTable(LocoBinaryReader br)
 	{
 		if (br.BaseStream.Length - br.BaseStream.Position < ObjectAttributes.StructSize<G1Header>())

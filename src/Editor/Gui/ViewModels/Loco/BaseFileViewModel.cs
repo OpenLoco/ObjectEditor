@@ -44,6 +44,12 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public abstract Task<string?> SaveAsAsync(SaveParameters saveParameters);
 	public virtual void Delete() { }
 
+	/// <summary>
+	/// When false, the Save As command bypasses the DAT/JSON encoding wizard and delegates directly
+	/// to <see cref="SaveAsAsync"/> (used by formats that do not use the object DAT encodings).
+	/// </summary>
+	protected virtual bool UseSaveWizard => true;
+
 	public event EventHandler<IFileViewModel>? DocumentRetargeted;
 
 	protected bool AdoptSavedFile(string fileName)
@@ -60,6 +66,12 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 
 	async Task SaveAsWrapper()
 	{
+		if (!UseSaveWizard)
+		{
+			_ = await SaveAsAsync(new SaveParameters(SaveType.DAT, null));
+			return;
+		}
+
 		// show save wizard here, asking the user to select a save type (DAT or JSON) and if its DAT, letting them select an option for the DAT encoding
 
 		var buttons = new HashSet<string>()

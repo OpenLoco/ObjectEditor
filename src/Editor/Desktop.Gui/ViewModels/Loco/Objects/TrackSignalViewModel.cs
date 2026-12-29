@@ -7,8 +7,11 @@ using ReactiveUI;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class TrackSignalViewModel(TrackSignalObject model)
 	: BaseViewModel<TrackSignalObject>(model)
 {

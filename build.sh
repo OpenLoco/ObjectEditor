@@ -62,7 +62,7 @@ publish_rid() {
     local updater_out="src/Editor/Desktop.GuiUpdater/bin/Release/$framework/$rid/publish"
 
     echo "Building the ${FG_BLUE}Editor${RESET} ($rid)"
-    dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
+    dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:PublishTrimmed=true -p:Version="$version" --self-contained --runtime "$rid"
 
     echo "Building the ${FG_BLUE}Updater${RESET} ($rid)"
     dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"

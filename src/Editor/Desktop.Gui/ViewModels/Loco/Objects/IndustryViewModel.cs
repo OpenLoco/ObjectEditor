@@ -11,8 +11,13 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
+using Gui;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class IndustryViewModel(IndustryObject model)
 	: BaseViewModel<IndustryObject>(model)
 {
@@ -132,19 +137,19 @@ public class IndustryViewModel(IndustryObject model)
 
 	[Category("Building")]
 	[Length(IndustryObjectLoader.Constants.AnimationSequencesCount, IndustryObjectLoader.Constants.AnimationSequencesCount)]
-	public BindingList<BindingList<uint8_t>> AnimationSequences { get; init; } = model.AnimationSequences.Select(x => x.ToBindingList()).ToBindingList();
+	public BindingList<BindingList<uint8_t>> AnimationSequences { get; init; } = model.AnimationSequences.Select(x => x.ToBindingListSafe()).ToBindingListSafe();
 
 	[Category("Building")]
 	[Length(1, IndustryObjectLoader.Constants.BuildingVariationCount)]
-	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingList()).ToBindingList())];
+	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingListSafe()).ToBindingListSafe())];
 
 	[Category("Building")]
 	[Length(1, IndustryObjectLoader.Constants.BuildingHeightCount)]
-	public BindingList<uint8_t> BuildingHeights { get; init; } = model.BuildingComponents.BuildingHeights.ToBindingList();
+	public BindingList<uint8_t> BuildingHeights { get; init; } = model.BuildingComponents.BuildingHeights.ToBindingListSafe();
 
 	[Category("Building")]
 	[Length(1, IndustryObjectLoader.Constants.BuildingAnimationCount)]
-	public BindingList<BuildingPartAnimation> BuildingAnimations { get; init; } = model.BuildingComponents.BuildingAnimations.ToBindingList();
+	public BindingList<BuildingPartAnimation> BuildingAnimations { get; init; } = model.BuildingComponents.BuildingAnimations.ToBindingListSafe();
 
 	[Category("Building")]
 	public uint8_t MinNumBuildings
@@ -162,7 +167,7 @@ public class IndustryViewModel(IndustryObject model)
 
 	[Category("Building")]
 	[Description("Building variation indices used when constructing this industry.")]
-	public BindingList<uint8_t> BuildingTypes { get; init; } = model.BuildingTypes.ToBindingList();
+	public BindingList<uint8_t> BuildingTypes { get; init; } = model.BuildingTypes.ToBindingListSafe();
 
 	[Category("Building")]
 	public uint32_t BuildingSizeFlags
@@ -212,7 +217,7 @@ public class IndustryViewModel(IndustryObject model)
 	}
 
 	[Category("Building")]
-	public BindingList<IndustryObjectRandomAnimation> RandomAnimations { get; init; } = model.RandomAnimations.ToBindingList();
+	public BindingList<IndustryObjectRandomAnimation> RandomAnimations { get; init; } = model.RandomAnimations.ToBindingListSafe();
 
 	[Category("Farm")]
 	public uint8_t NumFarmTileImages

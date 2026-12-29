@@ -51,7 +51,7 @@ public static class ImageTableGroupLoader
 	{
 		try
 		{
-			var itgc = JsonSerializer.Deserialize<ImageTableGroupConfiguration>(json, JsonFile.DefaultSerializerOptions);
+			var itgc = JsonSerializer.Deserialize(json, DefinitionsJsonContext.Default.ImageTableGroupConfiguration);
 			return itgc?.Definitions
 				.Select(configuration => (configuration, success: Enum.TryParse<ObjectType>(configuration.ObjectType, ignoreCase: true, out var objectType), objectType))
 				.Where(pair => pair.success)

@@ -78,7 +78,7 @@ public class EditorSettings
 		try
 		{
 			var text = File.ReadAllText(filename);
-			var settings = JsonSerializer.Deserialize<EditorSettings>(text, options: JsonFile.DefaultSerializerOptions);
+			var settings = JsonSerializer.Deserialize(text, GuiJsonContext.Default.EditorSettings);
 			if (settings != null)
 			{
 				settings.ColourThemes ??= new();
@@ -115,7 +115,7 @@ public class EditorSettings
 
 	static void Save(EditorSettings settings, string filename, ILogger logger)
 	{
-		var text = JsonSerializer.Serialize(settings, options: JsonFile.DefaultSerializerOptions);
+		var text = JsonSerializer.Serialize(settings, GuiJsonContext.Default.EditorSettings);
 
 		var parentDir = Path.GetDirectoryName(filename);
 		if (parentDir != null && !Directory.Exists(parentDir))

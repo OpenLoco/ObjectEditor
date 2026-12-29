@@ -2,9 +2,11 @@ using Definitions.ObjectModels.Objects.Steam;
 using Definitions.ObjectModels.Types;
 using PropertyModels.ComponentModel.DataAnnotations;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.BindingList)]
 public class SteamViewModel(SteamObject model)
 		: BaseViewModel<SteamObject>(model)
 {

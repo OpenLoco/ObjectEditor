@@ -1,8 +1,11 @@
 using Definitions.ObjectModels.Types;
 using System.ComponentModel.DataAnnotations;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Definitions.ObjectModels.Objects.Steam;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "LengthAttribute only reflects for Count on non-ICollection types; these properties are List<T> (ICollection) and object-model metadata is preserved for trimming.")]
 public class SteamObject : ILocoStruct
 {
 	public uint8_t NumStationaryTicks { get; set; }

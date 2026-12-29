@@ -3,12 +3,14 @@ using Definitions.ObjectModels.Types;
 using DynamicData;
 using Gui.Models;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.BindingList)]
 public class RegionViewModel : BaseViewModel<RegionObject>
 {
 	readonly CompositeDisposable modelSyncSubscriptions = [];

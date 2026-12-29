@@ -33,6 +33,7 @@ using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Objects.Wall;
 using Definitions.ObjectModels.Objects.Water;
 using Definitions.ObjectModels.Types;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Definitions.ObjectModels;
 
@@ -78,6 +79,7 @@ public static class ObjectTypeMapping
 			_ => throw new ArgumentOutOfRangeException(nameof(type), $"unknown struct type {type.FullName}")
 		};
 
+	[return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
 	public static Type ObjectTypeToStructType(ObjectType objectType)
 		=> objectType switch
 		{
@@ -117,4 +119,16 @@ public static class ObjectTypeMapping
 			ObjectType.Water => typeof(WaterObject),
 			_ => throw new ArgumentOutOfRangeException(nameof(objectType), $"unknown object type {objectType}")
 		};
+
+	/// <summary>Every concrete object-model type that can back a <see cref="LocoObject"/>.</summary>
+	public static IReadOnlyList<Type> AllStructTypes { get; } = [.. Enum.GetValues<ObjectType>().Select(ObjectTypeToStructType)];
+
+	/// <summary>
+	/// Resolves a type name emitted by <see cref="Serialization.LocoObjectJsonConverter"/> back to a known
+	/// object-model type without using <see cref="Type.GetType(string)"/>, which trimming cannot analyse.
+	/// </summary>
+	public static Type? ResolveStructType(string typeName)
+		=> AllStructTypes.FirstOrDefault(t =>
+			string.Equals(t.AssemblyQualifiedName, typeName, StringComparison.Ordinal)
+			|| string.Equals(t.FullName, typeName, StringComparison.Ordinal));
 }

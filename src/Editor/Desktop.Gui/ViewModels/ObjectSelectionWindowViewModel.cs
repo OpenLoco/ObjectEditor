@@ -10,8 +10,11 @@ using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class ObjectSelectionWindowViewModel : ViewModelBase
 {
 	public ObservableCollection<ObjectIndexEntry> ObjectView { get; init; } = [];

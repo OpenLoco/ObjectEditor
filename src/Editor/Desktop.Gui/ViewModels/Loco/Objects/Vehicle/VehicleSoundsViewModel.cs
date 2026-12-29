@@ -13,6 +13,8 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
 
 /// <summary>
@@ -20,6 +22,7 @@ namespace Gui.ViewModels.Loco.Objects.Vehicle;
 /// exclusive sound structures), the sound objects it references, its start and crossing sounds, and its
 /// particle emitters.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	readonly VehicleObject model;

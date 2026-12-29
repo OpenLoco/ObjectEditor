@@ -1,4 +1,5 @@
 using Common.Json;
+using Definitions;
 using Definitions.ObjectModels.Objects.TownNames;
 using ReactiveUI;
 using System;
@@ -9,8 +10,11 @@ using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.TownNames;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class TownNamesViewModel : BaseViewModel<TownNamesObject>
 {
 	[Length(6, 6), Editable(false)]
@@ -76,7 +80,7 @@ public class TownNamesViewModel : BaseViewModel<TownNamesObject>
 				return;
 			}
 
-			var json = await JsonFile.DeserializeFromFileAsync<TownNamesMorphemesJson>(file.Path.LocalPath);
+			var json = await JsonFile.DeserializeFromFileAsync(file.Path.LocalPath, DefinitionsJsonContext.Default.TownNamesMorphemesJson);
 			if (json == null)
 			{
 				return;
@@ -117,7 +121,7 @@ public class TownNamesViewModel : BaseViewModel<TownNamesObject>
 				ToMorphemeCategory(MorphemeCategory5),
 				ToMorphemeCategory(MorphemeCategory6));
 
-			await JsonFile.SerializeToFileAsync(json, saveFile.Path.LocalPath);
+			await JsonFile.SerializeToFileAsync(json, saveFile.Path.LocalPath, DefinitionsJsonContext.Default.TownNamesMorphemesJson);
 		}
 		catch (Exception ex)
 		{

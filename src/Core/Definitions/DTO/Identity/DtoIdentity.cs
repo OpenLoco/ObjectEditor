@@ -54,6 +54,9 @@ public record DtoUserClaimRequest(string Claim);
 /// <summary>Request body for setting a user's display name (username).</summary>
 public record DtoUserDisplayNameRequest(string DisplayName);
 
+/// <summary>Request body for refreshing an access token.</summary>
+public record DtoRefreshTokenRequest(string RefreshToken);
+
 /// <summary>Response body containing a generated password-reset token.</summary>
 public record DtoPasswordResetTokenResponse(string Token);
 

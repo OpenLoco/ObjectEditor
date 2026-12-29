@@ -3,8 +3,11 @@ using ReactiveUI;
 using System;
 using System.Reactive.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class InflatableCurrencyViewModel : ReactiveObject
 {
 	public const int DefaultYear = 1950;

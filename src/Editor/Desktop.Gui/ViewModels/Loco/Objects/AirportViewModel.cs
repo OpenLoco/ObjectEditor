@@ -9,8 +9,13 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
+using Gui;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class AirportViewModel(AirportObject model)
 	: BaseViewModel<AirportObject>(model)
 {
@@ -90,24 +95,24 @@ public class AirportViewModel(AirportObject model)
 
 	[Category("Building")]
 	[Length(1, AirportObjectLoader.Constants.BuildingVariationCount)]
-	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingList()).ToBindingList())];
+	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingListSafe()).ToBindingListSafe())];
 
 	[Category("Building")]
 	[Length(1, AirportObjectLoader.Constants.BuildingHeightCount)]
-	public BindingList<uint8_t> BuildingHeights { get; init; } = model.BuildingComponents.BuildingHeights.ToBindingList();
+	public BindingList<uint8_t> BuildingHeights { get; init; } = model.BuildingComponents.BuildingHeights.ToBindingListSafe();
 
 	[Category("Building")]
 	[Length(1, AirportObjectLoader.Constants.BuildingAnimationCount)]
-	public BindingList<BuildingPartAnimation> BuildingAnimations { get; init; } = model.BuildingComponents.BuildingAnimations.ToBindingList();
+	public BindingList<BuildingPartAnimation> BuildingAnimations { get; init; } = model.BuildingComponents.BuildingAnimations.ToBindingListSafe();
 
 	[Category("Building")]
-	public BindingList<AirportBuilding> BuildingPositions { get; init; } = model.BuildingPositions.ToBindingList();
+	public BindingList<AirportBuilding> BuildingPositions { get; init; } = model.BuildingPositions.ToBindingListSafe();
 
 	[Category("Movement")]
-	public BindingList<MovementNode> MovementNodes { get; init; } = model.MovementNodes.ToBindingList();
+	public BindingList<MovementNode> MovementNodes { get; init; } = model.MovementNodes.ToBindingListSafe();
 
 	[Category("Movement")]
-	public BindingList<MovementEdge> MovementEdges { get; init; } = model.MovementEdges.ToBindingList();
+	public BindingList<MovementEdge> MovementEdges { get; init; } = model.MovementEdges.ToBindingListSafe();
 
 	[Category("Movement")]
 	public uint32_t RequiredClearEdges

@@ -22,7 +22,9 @@ namespace Shared.Validation;
 public static class ObjectValidation
 {
 	public static List<string> Validate(ILocoStruct? obj)
-		=> [.. (obj?.Validate(new ValidationContext(obj)) ?? []).Select(x => x.ToString() ?? string.Empty)];
+		=> obj is null
+			? []
+			: [.. obj.Validate(new ValidationContext(obj, obj.GetType().Name, serviceProvider: null, items: null)).Select(x => x.ToString() ?? string.Empty)];
 
 	public static List<string> Validate(LocoObjectFile file)
 	{

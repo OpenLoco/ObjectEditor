@@ -15,6 +15,8 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Graphics;
 
 public class DesignImageViewModel : ImageViewModel
@@ -26,6 +28,7 @@ public class DesignImageViewModel : ImageViewModel
 	}
 }
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class ImageViewModel : ReactiveUI.ReactiveObject, IDisposable
 {
 	public string Name

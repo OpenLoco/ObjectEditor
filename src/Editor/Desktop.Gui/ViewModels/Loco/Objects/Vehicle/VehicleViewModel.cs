@@ -6,6 +6,8 @@ using System;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
 
 /// <summary>
@@ -14,6 +16,7 @@ namespace Gui.ViewModels.Loco.Objects.Vehicle;
 /// <see cref="Components"/>, <see cref="Cargo"/>, <see cref="Dependencies"/> and <see cref="Sounds"/> -
 /// each with its own bespoke view. Only the simple scalar properties are left here.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUiAndDataAnnotations)]
 public class VehicleViewModel : BaseViewModel<VehicleObject>
 {
 	public VehicleViewModel(VehicleObject model)

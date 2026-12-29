@@ -9,6 +9,8 @@ using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
 /// <summary>
@@ -16,6 +18,7 @@ namespace Gui.ViewModels;
 /// picking an object type, filling in the object details, and reviewing - and then reports the chosen
 /// values via <see cref="Confirmed"/> so the caller can build a template object.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class NewObjectWizardViewModel : ViewModelBase
 {
 	public const int TypeStepIndex = 0;

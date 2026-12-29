@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
 
@@ -40,6 +41,7 @@ internal static class LocoStructMetadata
 	public static LocoPropertyMetadata[] GetStructProperties(Type t)
 		=> StructCache.GetOrAdd(t, BuildStructProperties);
 
+	[UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Object model types and their property attribute metadata are preserved by the Definitions/Dat trimmer roots.")]
 	static LocoPropertyMetadata[] BuildStructProperties(Type t)
 	{
 		var list = new List<LocoPropertyMetadata>();

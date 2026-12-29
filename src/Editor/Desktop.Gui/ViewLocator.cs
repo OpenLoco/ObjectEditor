@@ -2,11 +2,14 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Gui.ViewModels;
 using System;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Gui;
 
 public class ViewLocator : IDataTemplate
 {
+	[UnconditionalSuppressMessage("Trimming", "IL2057", Justification = "Views follow the ViewModel->View naming convention and are all preserved by the ObjectEditor trimmer root.")]
+	[UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "View types and their parameterless constructors are preserved by the ObjectEditor trimmer root.")]
 	public Control Build(object? data)
 	{
 		if (data == null)

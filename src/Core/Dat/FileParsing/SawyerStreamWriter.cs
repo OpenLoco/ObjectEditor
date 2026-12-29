@@ -9,6 +9,7 @@ using Definitions.ObjectModels.Objects.Sound;
 using Definitions.ObjectModels.Types;
 using Microsoft.Extensions.Logging;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace Dat.FileParsing;
@@ -495,10 +496,11 @@ public static class SawyerStreamWriter
 		}
 	}
 
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Validator.TryValidateObject reflects over DataAnnotations; object model properties and their validation attributes are preserved by the Definitions/Dat trimmer roots.")]
 	public static MemoryStream WriteLocoObject(string objName, ObjectType objectType, ObjectSource objectSource, SawyerEncoding encoding, ILogger logger, LocoObject obj, bool allowWritingAsVanillaObjectSource)
 	{
 		var validationResults = new List<ValidationResult>();
-		if (!Validator.TryValidateObject(obj.Object, new ValidationContext(obj.Object), validationResults))
+		if (!Validator.TryValidateObject(obj.Object, new ValidationContext(obj.Object, displayName: obj.Object.GetType().Name, serviceProvider: null, items: null), validationResults))
 		{
 			throw new ArgumentException($"{objName} was invalid: {string.Join(", ", validationResults.Select(r => r.ErrorMessage))}", nameof(obj));
 		}

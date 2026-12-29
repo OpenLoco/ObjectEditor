@@ -10,6 +10,10 @@ using System.Linq;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 
+using System.Diagnostics.CodeAnalysis;
+
+using Gui;
+
 namespace Gui.ViewModels;
 
 public class LanguageTranslationModel(LanguageId language, string translation) : ReactiveObject
@@ -20,6 +24,7 @@ public class LanguageTranslationModel(LanguageId language, string translation) :
 	public string Translation { get; set; } = translation;
 }
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class StringTableViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	readonly CompositeDisposable subscriptions = [];
@@ -33,11 +38,11 @@ public class StringTableViewModel : ReactiveObject, IViewModel, IDisposable
 	{
 		OriginalTable = table;
 		SelectedKey = table.Table.Keys.FirstOrDefault();
-		Keys = table.Table.Keys.ToBindingList();
+		Keys = table.Table.Keys.ToBindingListSafe();
 
 		TableView = table.Table.ToDictionary(
 			x => x.Key,
-			x => x.Value.Select(y => new LanguageTranslationModel(y.Key, y.Value)).ToBindingList()
+			x => x.Value.Select(y => new LanguageTranslationModel(y.Key, y.Value)).ToBindingListSafe()
 		);
 
 		_ = this.WhenAnyValue(o => o.SelectedKey)

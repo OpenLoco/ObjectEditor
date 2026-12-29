@@ -15,10 +15,13 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
 public sealed record LanguagePageItem(int Index, string Label, string RangeLabel);
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class LanguageFileViewModel : BaseFileViewModel<LanguageDat>
 {
 	const int MaxSearchResults = 200;

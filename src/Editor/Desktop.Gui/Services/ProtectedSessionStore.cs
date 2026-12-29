@@ -16,8 +16,6 @@ namespace Gui.Services;
 /// </summary>
 public sealed class ProtectedSessionStore(string filePath, ISecretProtector? protector = null, ILogger? logger = null)
 {
-	static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
 	readonly ISecretProtector secretProtector = protector ?? new OperatingSystemSecretProtector(logger);
 	readonly ILogger? log = logger;
 
@@ -34,7 +32,7 @@ public sealed class ProtectedSessionStore(string filePath, ISecretProtector? pro
 		{
 			var protectedBytes = File.ReadAllBytes(FilePath);
 			var plaintext = secretProtector.Unprotect(protectedBytes);
-			var session = JsonSerializer.Deserialize<StoredAccountSession>(plaintext, JsonOptions);
+			var session = JsonSerializer.Deserialize(plaintext, GuiWebJsonContext.Default.StoredAccountSession);
 			if (session is null
 				|| string.IsNullOrWhiteSpace(session.ServerAddress)
 				|| string.IsNullOrWhiteSpace(session.AccessToken)
@@ -65,7 +63,7 @@ public sealed class ProtectedSessionStore(string filePath, ISecretProtector? pro
 				_ = Directory.CreateDirectory(directory);
 			}
 
-			var plaintext = JsonSerializer.SerializeToUtf8Bytes(session, JsonOptions);
+			var plaintext = JsonSerializer.SerializeToUtf8Bytes(session, GuiWebJsonContext.Default.StoredAccountSession);
 			var protectedBytes = secretProtector.Protect(plaintext);
 			var tempPath = FilePath + ".tmp";
 			File.WriteAllBytes(tempPath, protectedBytes);

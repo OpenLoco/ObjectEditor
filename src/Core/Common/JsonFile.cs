@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Common.Json;
 
@@ -14,7 +15,7 @@ public static class JsonFile
 		AllowTrailingCommas = true
 	};
 
-	public static async Task SerializeToFileAsync<T>(T obj, string filePath, JsonSerializerOptions? options = null)
+	public static async Task SerializeToFileAsync<T>(T obj, string filePath, JsonTypeInfo<T> jsonTypeInfo)
 	{
 		var dir = Path.GetDirectoryName(filePath);
 		if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
@@ -33,7 +34,7 @@ public static class JsonFile
 				bufferSize: BufferSize,
 				useAsync: true))
 			{
-				await JsonSerializer.SerializeAsync(fileStream, obj, options ?? DefaultSerializerOptions).ConfigureAwait(false);
+				await JsonSerializer.SerializeAsync(fileStream, obj, jsonTypeInfo).ConfigureAwait(false);
 				await fileStream.FlushAsync().ConfigureAwait(false);
 			}
 
@@ -55,7 +56,7 @@ public static class JsonFile
 		}
 	}
 
-	public static async Task<T?> DeserializeFromFileAsync<T>(string filePath, JsonSerializerOptions? options = null)
+	public static async Task<T?> DeserializeFromFileAsync<T>(string filePath, JsonTypeInfo<T> jsonTypeInfo)
 	{
 		await using (var fileStream = new FileStream(
 			filePath,
@@ -65,7 +66,7 @@ public static class JsonFile
 			bufferSize: BufferSize,
 			useAsync: true))
 		{
-			return await JsonSerializer.DeserializeAsync<T?>(fileStream, options ?? DefaultSerializerOptions).ConfigureAwait(false);
+			return await JsonSerializer.DeserializeAsync(fileStream, jsonTypeInfo).ConfigureAwait(false);
 		}
 	}
 }

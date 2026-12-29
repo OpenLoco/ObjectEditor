@@ -9,6 +9,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reactive;
@@ -21,11 +22,13 @@ namespace Gui.ViewModels.Filters;
 
 public class FilterTypeViewModel : ReactiveObject
 {
+	[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)]
 	public required Type Type { get; set; }
 	public required string DisplayName { get; set; }
 	public string IconName { get; set; } = "CircleSmall";
 }
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class FilterViewModel : ReactiveObject, IDisposable
 {
 	private readonly ObjectEditorContext _model;
@@ -299,7 +302,7 @@ public class FilterViewModel : ReactiveObject, IDisposable
 		}
 
 		var parameter = Expression.Parameter(typeof(T), "x");
-		var member = Expression.Property(parameter, SelectedProperty.Name);
+		var member = Expression.Property(parameter, SelectedProperty);
 
 		return CreateFilterExpression<T>(parameter, member);
 	}
@@ -313,7 +316,7 @@ public class FilterViewModel : ReactiveObject, IDisposable
 
 		var parameter = Expression.Parameter(typeof(ILocoStruct), "x");
 		var convertedParameter = Expression.Convert(parameter, t); // Cast the interface to the concrete type
-		var member = Expression.Property(convertedParameter, SelectedProperty.Name);
+		var member = Expression.Property(convertedParameter, SelectedProperty);
 		return CreateFilterExpression<ILocoStruct>(parameter, member);
 	}
 
@@ -324,9 +327,9 @@ public class FilterViewModel : ReactiveObject, IDisposable
 		var underlyingType = Nullable.GetUnderlyingType(member.Type) ?? member.Type;
 		var isNullable = Nullable.GetUnderlyingType(member.Type) != null || !member.Type.IsValueType;
 
-		// For nullable value types, we need to access the .Value property
-		var memberToCompare = Nullable.GetUnderlyingType(member.Type) != null
-			? Expression.Property(member, "Value")
+		// For nullable value types, unwrap the value (equivalent to the .Value property) after the null check below.
+		Expression memberToCompare = Nullable.GetUnderlyingType(member.Type) != null
+			? Expression.Convert(member, underlyingType)
 			: member;
 
 		if (underlyingType.IsEnum && EnumValue != null)
@@ -456,10 +459,10 @@ public class FilterViewModel : ReactiveObject, IDisposable
 		{
 			Expression nullCheck;
 
-			// For Nullable<T> value types, check HasValue property
+			// For Nullable<T> value types, check not-null (equivalent to HasValue).
 			if (Nullable.GetUnderlyingType(member.Type) != null)
 			{
-				nullCheck = Expression.Property(member, "HasValue");
+				nullCheck = Expression.NotEqual(member, Expression.Constant(null, member.Type));
 			}
 			// For reference types (like string), check for null
 			else

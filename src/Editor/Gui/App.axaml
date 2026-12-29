@@ -67,6 +67,9 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:Loco.SCV5.GameStateViewModel">
 			<vi:GameStateView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Tutorial.TutorialViewModel">
+			<vi:TutorialView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:Loco.Objects.TownNames.TownNamesViewModel">
 			<vi:TownNamesView />
 		</DataTemplate>

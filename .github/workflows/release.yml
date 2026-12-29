@@ -83,9 +83,12 @@ jobs:
           - rid: linux-x64
             os: ubuntu-latest
             ext: tar
+          - rid: osx-arm64
+            os: macos-latest
+            ext: zip
           - rid: osx-x64
             os: macos-latest
-            ext: tar
+            ext: zip
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -133,6 +136,60 @@ jobs:
 
           echo "publish_dir=$publish_dir" >> "$GITHUB_OUTPUT"
 
+      - name: Check macOS signing secrets
+        id: signing
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        run: |
+          if [[ -n "$MACOS_CERTIFICATE_P12" ]]; then
+            echo "has_certificate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_certificate=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Optional Developer ID signing. When these secrets are absent the packaging script
+      # ad-hoc signs the bundle instead, which is suitable for local/testing builds.
+      - name: Import Developer ID certificate (optional)
+        if: runner.os == 'macOS' && steps.signing.outputs.has_certificate == 'true'
+        shell: bash
+        env:
+          MACOS_CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          certificate="$RUNNER_TEMP/developer-id.p12"
+          echo "$MACOS_CERTIFICATE_P12" | base64 --decode > "$certificate"
+          security create-keychain -p "$MACOS_CERTIFICATE_PASSWORD" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$MACOS_CERTIFICATE_PASSWORD" "$keychain"
+          security import "$certificate" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MACOS_CERTIFICATE_PASSWORD" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm -f "$certificate"
+
+      - name: Package (macOS .app bundle)
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
+          MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
+          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          rid="${{ matrix.rid }}"
+          publish="${{ steps.publish.outputs.publish_dir }}"
+
+          ./scripts/package-macos.sh \
+            --version "$version" \
+            --rid "$rid" \
+            --publish-dir "$publish" \
+            --output "object-editor-$version-$rid.zip"
+
       - name: Package (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -142,8 +199,8 @@ jobs:
           $publish = "${{ steps.publish.outputs.publish_dir }}"
           Compress-Archive -Path "$publish/*" -DestinationPath "object-editor-$version-$rid.zip"
 
-      - name: Package (Unix)
-        if: runner.os != 'Windows'
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail

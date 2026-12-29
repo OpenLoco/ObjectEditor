@@ -19,15 +19,15 @@ public static class VersionHelpers
 	public static Process? OpenDownloadPage()
 		=> Process.Start(new ProcessStartInfo(GithubLatestReleaseDownloadPage) { UseShellExecute = true });
 
-	// win: object-editor-5.3.5-win-x64.zip
-	// osx: object-editor-5.3.5-osx-x64.tar
+	// win:   object-editor-5.3.5-win-x64.zip
+	// osx:   object-editor-5.3.5-osx-arm64.zip / object-editor-5.3.5-osx-x64.zip
 	// linux: object-editor-5.3.5-linux-x64.tar
 
-	static string DownloadFilename(SemanticVersion latestVersion, OSPlatform platform)
-		=> $"object-editor-{latestVersion}-{PlatformSpecific.EditorPlatformZipName(platform)}";
+	static string DownloadFilename(SemanticVersion latestVersion, OSPlatform platform, Architecture architecture)
+		=> $"object-editor-{latestVersion}-{PlatformSpecific.EditorPlatformZipName(platform, architecture)}";
 
-	public static string UrlForDownload(SemanticVersion latestVersion, OSPlatform platform)
-		=> $"{GithubLatestReleaseDownloadPage}/download/{latestVersion}/{DownloadFilename(latestVersion, platform)}";
+	public static string UrlForDownload(SemanticVersion latestVersion, OSPlatform platform, Architecture? architecture = null)
+		=> $"{GithubLatestReleaseDownloadPage}/download/{latestVersion}/{DownloadFilename(latestVersion, platform, architecture ?? RuntimeInformation.ProcessArchitecture)}";
 
 	public static void StartAutoUpdater(ILogger logger, SemanticVersion currentVersion, SemanticVersion latestVersion)
 	{
@@ -48,17 +48,19 @@ public static class VersionHelpers
 				}
 			}
 
-			// The updater binary has no .exe suffix on Unix-like platforms.
-			var editorExe = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
-				? $"{ObjectEditorUpdaterName}.exe"
-				: ObjectEditorUpdaterName;
-			if (!File.Exists(editorExe))
+			var editorExe = PlatformSpecific.EditorPlatformUpdaterName(PlatformSpecific.GetPlatform);
+			// Resolve relative to the editor's own folder: inside a macOS .app bundle the working
+			// directory is unrelated to where the binaries live.
+			var processDirectory = Path.GetDirectoryName(Environment.ProcessPath);
+			var appDirectory = string.IsNullOrEmpty(processDirectory) ? AppContext.BaseDirectory : processDirectory;
+			var editorExePath = Path.Combine(appDirectory, editorExe);
+			if (!File.Exists(editorExePath))
 			{
-				logger.LogError("Cannot find the auto-updater executable: {EditorExe}. You'll need to manually download the update.", editorExe);
+				logger.LogError("Cannot find the auto-updater executable: {EditorExePath}. You'll need to manually download the update.", editorExePath);
 				return;
 			}
 
-			var startInfo = new ProcessStartInfo(editorExe,
+			var startInfo = new ProcessStartInfo(editorExePath,
 			[
 				"--pid",
 				$"{Environment.ProcessId}",

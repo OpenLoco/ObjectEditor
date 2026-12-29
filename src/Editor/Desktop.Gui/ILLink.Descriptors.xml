@@ -1,0 +1,8 @@
+<linker>
+  <assembly fullname="Definitions">
+    <type fullname="Definitions.ObjectModels.*" preserve="all" />
+  </assembly>
+  <assembly fullname="Dat">
+    <type fullname="Dat.Types.*" preserve="all" />
+  </assembly>
+</linker>

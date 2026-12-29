@@ -8,6 +8,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Reactive;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
 
 /// <summary>
@@ -15,6 +17,7 @@ namespace Gui.ViewModels.Loco.Objects.Vehicle;
 /// vehicle's sprites are built from, so they are edited together in one view rather than being buried
 /// in the property grid.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	readonly VehicleObject model;

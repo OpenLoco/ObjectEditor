@@ -3,6 +3,7 @@ using Avalonia.Logging;
 using ReactiveUI.Avalonia;
 using System;
 using System.CommandLine;
+using System.Linq;
 
 namespace Gui;
 
@@ -14,6 +15,11 @@ class Program
 	[STAThread]
 	public static void Main(string[] args)
 	{
+		if (args.Contains("--self-test"))
+		{
+			Environment.Exit(TrimmingSmokeTest.Run());
+		}
+
 		_ = ParseArgs(args);
 		_ = BuildAvaloniaApp()
 			.StartWithClassicDesktopLifetime(args);

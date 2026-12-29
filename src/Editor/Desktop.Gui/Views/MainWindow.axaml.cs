@@ -2,8 +2,11 @@ using Gui.ViewModels;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.Views;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ViewMetadata)]
 public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 {
 	public MainWindow()

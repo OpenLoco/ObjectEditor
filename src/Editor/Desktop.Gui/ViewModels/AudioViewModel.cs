@@ -13,8 +13,11 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class AudioViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	public string DisplayName

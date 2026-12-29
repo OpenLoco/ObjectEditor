@@ -142,7 +142,7 @@ public static class VersionHelpers
 			return UnknownVersion;
 		}
 
-		var body = await response.Content.ReadFromJsonAsync<VersionCheckBody>(cancellationToken).ConfigureAwait(false);
+		var body = await response.Content.ReadFromJsonAsync(CommonJsonContext.Default.VersionCheckBody, cancellationToken).ConfigureAwait(false);
 		return GetVersionFromText(body?.TagName);
 	}
 

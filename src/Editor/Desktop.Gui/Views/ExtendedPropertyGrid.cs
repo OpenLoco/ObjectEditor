@@ -5,6 +5,7 @@ using Definitions.ObjectModels.Types;
 using Gui.Attributes;
 using Gui.ViewModels;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Gui.Views;
@@ -95,6 +96,7 @@ internal class InflatableCurrencyCellEditFactory : AbstractCellEditFactory
 		return new InflatableCurrencyView();
 	}
 
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "TypeDescriptor reads properties from rooted view-model targets whose public properties are preserved by the ObjectEditor trimmer root.")]
 	public override bool HandlePropertyChanged(PropertyCellContext context)
 	{
 		var propertyDescriptor = context.Property;

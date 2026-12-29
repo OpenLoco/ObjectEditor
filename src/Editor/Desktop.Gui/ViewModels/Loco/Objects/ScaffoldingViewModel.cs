@@ -2,8 +2,11 @@ using Definitions.ObjectModels.Objects.Scaffolding;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class ScaffoldingViewModel(ScaffoldingObject model) : BaseViewModel<ScaffoldingObject>(model)
 {
 	[Length(0, 3)]

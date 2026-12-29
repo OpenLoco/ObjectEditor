@@ -14,8 +14,11 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public sealed class PluginDatViewModel : BaseFileViewModel<PluginDatFile>
 {
 	const string AllTypesLabel = "All object types";

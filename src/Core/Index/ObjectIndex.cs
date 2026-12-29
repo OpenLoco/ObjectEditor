@@ -152,10 +152,10 @@ public class ObjectIndex
 	//}
 
 	public async Task SaveIndexAsync(string indexFile)
-		=> await JsonFile.SerializeToFileAsync(this, indexFile, JsonFile.DefaultSerializerOptions).ConfigureAwait(false);
+		=> await JsonFile.SerializeToFileAsync(this, indexFile, IndexJsonContext.Default.ObjectIndex).ConfigureAwait(false);
 
 	public static async Task<ObjectIndex?> LoadIndexAsync(string indexFile)
-		=> await JsonFile.DeserializeFromFileAsync<ObjectIndex?>(indexFile, JsonFile.DefaultSerializerOptions).ConfigureAwait(false);
+		=> await JsonFile.DeserializeFromFileAsync(indexFile, IndexJsonContext.Default.ObjectIndex).ConfigureAwait(false);
 
 	// Synchronous wrapper retained for the various console utility apps (DataQuery,
 	// DataSanitiser, DatabaseImporter, etc.) which have no SynchronizationContext and

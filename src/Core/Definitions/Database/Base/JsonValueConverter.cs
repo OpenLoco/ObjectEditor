@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Definitions.Database;
 
@@ -25,19 +27,24 @@ public class JsonValueConverter<T> : ValueConverter<T, string>
 			value => Deserialize(value))
 	{ }
 
+	static JsonTypeInfo<T> TypeInfo
+		=> DefinitionsJsonContext.Default.GetTypeInfo(typeof(T)) as JsonTypeInfo<T>
+			?? throw new InvalidOperationException($"Type '{typeof(T).FullName}' is not registered in {nameof(DefinitionsJsonContext)}.");
+
 	public static string Serialize(T value)
-		=> value is null ? string.Empty : JsonSerializer.Serialize(value, SerializerOptions);
+		=> value is null ? string.Empty : JsonSerializer.Serialize(value, TypeInfo);
 
 	public static T Deserialize(string value)
 		=> string.IsNullOrEmpty(value)
 			? CreateDefault()
-			: JsonSerializer.Deserialize<T>(value, SerializerOptions)!;
+			: JsonSerializer.Deserialize(value, TypeInfo)!;
 
 	/// <summary>
 	/// Creates an empty instance for a value that was stored as an empty string (the default used by the
 	/// SQLite provider when adding non-nullable columns to an existing table), so pre-existing rows read back as
 	/// empty collections/objects rather than <see langword="null"/>.
 	/// </summary>
+	[UnconditionalSuppressMessage("Trimming", "IL2087", Justification = "Every T type mapped by JsonColumnConvention is an object-model record or collection with a public parameterless constructor; these types are preserved by the ILLink descriptor.")]
 	private static T CreateDefault()
 	{
 		var type = typeof(T);
@@ -71,6 +78,7 @@ public class JsonValueConverter<T> : ValueConverter<T, string>
 public class JsonValueComparer<T> : ValueComparer<T>
 	where T : notnull
 {
+	[UnconditionalSuppressMessage("Trimming", "IL2091", Justification = "All T types serialized by JsonValueConverter are object-model types whose public properties/methods are preserved by the Definitions trimmer root.")]
 	public JsonValueComparer()
 		: base(
 			(a, b) => JsonValueConverter<T>.Serialize(a!) == JsonValueConverter<T>.Serialize(b!),

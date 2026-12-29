@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Definitions.Database;
 
@@ -58,6 +59,8 @@ public static class SubObjectDtoMapper
 		};
 	}
 
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "SubObjectDtoMapper is only used by the untrimmed ObjectService host; mapper types are statically present there and this path is never invoked by the trimmed desktop app.")]
+	[UnconditionalSuppressMessage("Trimming", "IL2070", Justification = "Mapper classes are statically present in the untrimmed ObjectService host; this reflection scan is not invoked by the trimmed desktop app.")]
 	static List<MethodInfo> FindMappers(Type dtoType)
 		=> [.. typeof(IDtoSubObject).Assembly
 			.GetTypes()

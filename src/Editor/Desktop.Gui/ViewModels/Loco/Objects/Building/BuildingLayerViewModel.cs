@@ -4,9 +4,12 @@ using ReactiveUI.Fody.Helpers;
 using System.ComponentModel;
 using System.Reactive.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Building;
 
 [TypeConverter(typeof(ExpandableObjectConverter))]
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class BuildingLayerViewModel : ReactiveObject
 {
 	readonly ObservableAsPropertyHelper<double> x;

@@ -43,7 +43,7 @@ public static class SawyerStreamReader
 			logger?.LogError("{Name} had incorrect checksum. Header={Checksum} Computed={ComputedChecksum}", hdrs.S5.Name, hdrs.S5.Checksum, computedChecksum);
 		}
 
-		foreach (var failedValidation in ValidateS5Header(hdrs.S5, new ValidationContext(hdrs)))
+		foreach (var failedValidation in ValidateS5Header(hdrs.S5, new ValidationContext(hdrs, displayName: nameof(S5Header), serviceProvider: null, items: null)))
 		{
 			logger?.LogWarning("\"{Name}\" failed header validation: {failedValidation}", hdrs.S5.Name, failedValidation);
 		}
@@ -142,12 +142,12 @@ public static class SawyerStreamReader
 
 		try
 		{
-			foreach (var failedValidation in ValidateS5Header(s5Header, new ValidationContext(s5Header)))
+			foreach (var failedValidation in ValidateS5Header(s5Header, new ValidationContext(s5Header, displayName: nameof(S5Header), serviceProvider: null, items: null)))
 			{
 				warnings.Add($"\"{s5Header.Name}\" failed header validation: {failedValidation}");
 			}
 
-			foreach (var failedValidation in locoStruct.Validate(new ValidationContext(locoStruct)))
+			foreach (var failedValidation in locoStruct.Validate(new ValidationContext(locoStruct, displayName: locoStruct.GetType().Name, serviceProvider: null, items: null)))
 			{
 				warnings.Add($"\"{s5Header.Name}\" failed object validation: {failedValidation}");
 			}

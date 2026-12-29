@@ -27,7 +27,7 @@ public static class Client
 	public static ApiEndpointGroup ServerEndpointGroup { get; } = new(Routes.Server);
 
 	public static async Task<IEnumerable<T>> GetListAsync<T>(HttpClient client, ApiEndpointGroup endpointGroup, ILogger? logger = null, CancellationToken cancellationToken = default)
-		=> await ClientHelpers.GetAsync<IEnumerable<T>>(
+		=> await ClientHelpers.GetAsync<List<T>>(
 			client,
 			endpointGroup.Prefix,
 			endpointGroup.Route,
@@ -304,7 +304,7 @@ public static class Client
 	#region Objects
 
 	public static async Task<IEnumerable<DtoObjectEntry>> GetMyObjectsAsync(HttpClient client, ILogger? logger = null, CancellationToken cancellationToken = default)
-		=> await ClientHelpers.GetAsync<IEnumerable<DtoObjectEntry>>(client, ApiVersion, Routes.Objects + Routes.Mine, logger: logger, cancellationToken: cancellationToken) ?? [];
+		=> await ClientHelpers.GetAsync<List<DtoObjectEntry>>(client, ApiVersion, Routes.Objects + Routes.Mine, logger: logger, cancellationToken: cancellationToken) ?? [];
 
 	#endregion
 
@@ -314,7 +314,7 @@ public static class Client
 		=> await GetListAsync<DtoRoleEntry>(client, RolesEndpointGroup, logger, cancellationToken);
 
 	public static async Task<IEnumerable<DtoUserListEntry>> GetUsersAsync(HttpClient client, ILogger? logger = null, CancellationToken cancellationToken = default)
-		=> await ClientHelpers.GetAsync<IEnumerable<DtoUserListEntry>>(client, ApiVersion, Routes.Users, logger: logger, cancellationToken: cancellationToken) ?? [];
+		=> await ClientHelpers.GetAsync<List<DtoUserListEntry>>(client, ApiVersion, Routes.Users, logger: logger, cancellationToken: cancellationToken) ?? [];
 
 	public static async Task<DtoUserDetailDescriptor?> GetUserDetailAsync(HttpClient client, UniqueObjectId id, ILogger? logger = null, CancellationToken cancellationToken = default)
 		=> await ClientHelpers.GetAsync<DtoUserDetailDescriptor>(client, ApiVersion, Routes.Users + $"/{id}" + Routes.Detail, logger: logger, cancellationToken: cancellationToken);
@@ -328,16 +328,16 @@ public static class Client
 			client, ApiVersion, Routes.Users + $"/{id}" + Routes.ClaimsSubRoute, new DtoUserClaimRequest(claim), logger, cancellationToken);
 
 	public static Task<DtoUserDetailDescriptor?> ToggleUserLockoutAsync(HttpClient client, UniqueObjectId id, ILogger? logger = null, CancellationToken cancellationToken = default)
-		=> ClientHelpers.PostAsync<object, DtoUserDetailDescriptor>(
-			client, ApiVersion, Routes.Users + $"/{id}" + Routes.Lockout, new { }, logger, cancellationToken);
+		=> ClientHelpers.PostAsync<DtoEmptyRequest, DtoUserDetailDescriptor>(
+			client, ApiVersion, Routes.Users + $"/{id}" + Routes.Lockout, new DtoEmptyRequest(), logger, cancellationToken);
 
 	public static Task<DtoUserDetailDescriptor?> ToggleUserEmailConfirmedAsync(HttpClient client, UniqueObjectId id, ILogger? logger = null, CancellationToken cancellationToken = default)
-		=> ClientHelpers.PostAsync<object, DtoUserDetailDescriptor>(
-			client, ApiVersion, Routes.Users + $"/{id}" + Routes.EmailConfirmed, new { }, logger, cancellationToken);
+		=> ClientHelpers.PostAsync<DtoEmptyRequest, DtoUserDetailDescriptor>(
+			client, ApiVersion, Routes.Users + $"/{id}" + Routes.EmailConfirmed, new DtoEmptyRequest(), logger, cancellationToken);
 
 	public static Task<DtoPasswordResetTokenResponse?> ForceUserPasswordResetAsync(HttpClient client, UniqueObjectId id, ILogger? logger = null, CancellationToken cancellationToken = default)
-		=> ClientHelpers.PostAsync<object, DtoPasswordResetTokenResponse>(
-			client, ApiVersion, Routes.Users + $"/{id}" + Routes.PasswordReset, new { }, logger, cancellationToken);
+		=> ClientHelpers.PostAsync<DtoEmptyRequest, DtoPasswordResetTokenResponse>(
+			client, ApiVersion, Routes.Users + $"/{id}" + Routes.PasswordReset, new DtoEmptyRequest(), logger, cancellationToken);
 
 	public static Task<DtoUserEntry?> SetUserDisplayNameAsync(HttpClient client, UniqueObjectId id, string displayName, ILogger? logger = null, CancellationToken cancellationToken = default)
 		=> ClientHelpers.PutAsync<DtoUserEntry, DtoUserEntry>(
@@ -349,7 +349,7 @@ public static class Client
 		return await ClientHelpers.SendRequestAsync(
 			client,
 			route,
-			ct => client.PutAsJsonAsync(route, new DtoUserEntry(0, displayName), ct),
+			ct => client.PutAsync(route, WebJson.CreateContent(new DtoUserEntry(0, displayName)), ct),
 			ClientHelpers.ReadJsonContentAsync<DtoUserEntry>,
 			logger,
 			cancellationToken);

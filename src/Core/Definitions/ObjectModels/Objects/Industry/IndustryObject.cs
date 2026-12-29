@@ -3,8 +3,11 @@ using Definitions.ObjectModels.Objects.Common;
 using Definitions.ObjectModels.Types;
 using System.ComponentModel.DataAnnotations;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Definitions.ObjectModels.Objects.Industry;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "LengthAttribute only reflects for Count on non-ICollection types; these properties are List<T> (ICollection) and object-model metadata is preserved for trimming.")]
 public class IndustryObject : ILocoStruct, IHasBuildingComponents
 {
 	public uint32_t FarmImagesPerGrowthStage { get; set; }
@@ -50,7 +53,7 @@ public class IndustryObject : ILocoStruct, IHasBuildingComponents
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{
-		var bcValidationContext = new ValidationContext(BuildingComponents);
+		var bcValidationContext = new ValidationContext(BuildingComponents, displayName: nameof(BuildingComponents), serviceProvider: null, items: null);
 		foreach (var result in BuildingComponents.Validate(bcValidationContext))
 		{
 			yield return result;

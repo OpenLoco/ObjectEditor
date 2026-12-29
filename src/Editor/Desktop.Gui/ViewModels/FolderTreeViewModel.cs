@@ -33,6 +33,8 @@ using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
 public class DesignerFolderTreeViewModel : FolderTreeViewModel
@@ -225,6 +227,7 @@ public class DesignerOnlineBrowseResultsViewModel : FolderTreeViewModel
 	}
 }
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class FolderTreeViewModel : ReactiveObject, IDisposable
 {
 	readonly CompositeDisposable _subscriptions = new();

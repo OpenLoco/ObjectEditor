@@ -12,8 +12,11 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using AvaColor = Avalonia.Media.Color;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class ColourThemeEditorViewModel : ViewModelBase
 {
 	readonly ColourThemeSettings settings;
@@ -134,7 +137,7 @@ public class ColourThemeEditorViewModel : ViewModelBase
 				return;
 			}
 
-			var theme = await JsonFile.DeserializeFromFileAsync<ColourTheme>(file.Path.LocalPath);
+			var theme = await JsonFile.DeserializeFromFileAsync(file.Path.LocalPath, GuiJsonContext.Default.ColourTheme);
 			if (theme == null)
 			{
 				StatusMessage = "Failed to import theme: file was empty or invalid.";
@@ -171,7 +174,7 @@ public class ColourThemeEditorViewModel : ViewModelBase
 				return;
 			}
 
-			await JsonFile.SerializeToFileAsync(SelectedTheme.Model, saveFile.Path.LocalPath);
+			await JsonFile.SerializeToFileAsync(SelectedTheme.Model, saveFile.Path.LocalPath, GuiJsonContext.Default.ColourTheme);
 			StatusMessage = $"Exported theme '{SelectedTheme.Name}'.";
 		}
 		catch (Exception ex)

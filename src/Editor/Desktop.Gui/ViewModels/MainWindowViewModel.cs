@@ -18,6 +18,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Reactive;
@@ -26,6 +27,7 @@ using System.Threading.Tasks;
 
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class MainWindowViewModel : ViewModelBase
 {
 	public ObjectEditorContext EditorContext { get; }
@@ -396,7 +398,7 @@ public class MainWindowViewModel : ViewModelBase
 		CurrentTabModel.AddDocument(new ObjectEditorViewModel(fileSystemItem, EditorContext, model));
 	}
 
-	public async Task Load<T>(IReadOnlyList<FilePickerFileType> filetypes) where T : IFileViewModel
+	public async Task Load<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] T>(IReadOnlyList<FilePickerFileType> filetypes) where T : IFileViewModel
 	{
 		var fsi = await GetFileSystemItemFromUser(filetypes);
 		if (fsi != null && !CurrentTabModel.DocumentExistsWithFile(fsi))

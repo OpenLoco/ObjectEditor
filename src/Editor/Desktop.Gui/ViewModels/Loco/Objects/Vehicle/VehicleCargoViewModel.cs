@@ -10,6 +10,8 @@ using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
 
 /// <summary>
@@ -18,6 +20,7 @@ namespace Gui.ViewModels.Loco.Objects.Vehicle;
 /// in two separate structures that must stay in step, so both are edited together here and written back
 /// as a single consistent set.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	readonly VehicleObject model;
@@ -180,6 +183,7 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 /// One of the vehicle's two cargo slots: how much of the cargo it carries, and which cargo categories
 /// (with their sprite offsets) belong to it.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class CargoSlotViewModel : ReactiveObject, IDisposable
 {
 	readonly Dictionary<CargoCategory, uint8_t> spriteOffsets;

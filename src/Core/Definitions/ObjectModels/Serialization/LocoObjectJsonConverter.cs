@@ -40,14 +40,14 @@ namespace Definitions.ObjectModels.Serialization
 				throw new JsonException($"Missing required property '{ObjectClrTypeProp}' needed to deserialize '{ObjectProp}'.");
 			}
 
-			var objectType = objTypeEl.Deserialize<ObjectType>(options);
-			var stringTable = stringTableEl.Deserialize<StringTable>(options)
+			var objectType = objTypeEl.Deserialize(DefinitionsJsonContext.Default.ObjectType);
+			var stringTable = stringTableEl.Deserialize(DefinitionsJsonContext.Default.StringTable)
 				?? throw new JsonException($"Could not deserialize '{StringTableProp}'.");
 
 			ImageTable? imageTable = null;
 			if (root.TryGetProperty(ImageTableProp, out var imageTableEl) && imageTableEl.ValueKind != JsonValueKind.Null)
 			{
-				imageTable = imageTableEl.Deserialize<ImageTable>(options);
+				imageTable = imageTableEl.Deserialize(DefinitionsJsonContext.Default.ImageTable);
 			}
 
 			var clrTypeName = clrTypeEl.GetString();
@@ -56,10 +56,13 @@ namespace Definitions.ObjectModels.Serialization
 				throw new JsonException($"'{ObjectClrTypeProp}' was null or empty.");
 			}
 
-			var concreteType = Type.GetType(clrTypeName, throwOnError: true)
+			var concreteType = ObjectTypeMapping.ResolveStructType(clrTypeName)
 				?? throw new JsonException($"Could not resolve type '{clrTypeName}'.");
 
-			var locoStruct = (ILocoStruct?)objEl.Deserialize(concreteType, options)
+			var typeInfo = DefinitionsJsonContext.Default.GetTypeInfo(concreteType)
+				?? throw new JsonException($"No JSON metadata is registered for object model type '{clrTypeName}'.");
+
+			var locoStruct = (ILocoStruct?)objEl.Deserialize(typeInfo)
 				?? throw new JsonException($"Could not deserialize '{ObjectProp}' as '{concreteType}'.");
 
 			return new LocoObject(objectType, locoStruct, stringTable, imageTable);
@@ -82,22 +85,25 @@ namespace Definitions.ObjectModels.Serialization
 
 			// ObjectType
 			writer.WritePropertyName(ObjectTypeProp);
-			JsonSerializer.Serialize(writer, value.ObjectType, options);
+			JsonSerializer.Serialize(writer, value.ObjectType, DefinitionsJsonContext.Default.ObjectType);
 
 			// Underlying CLR type of the ILocoStruct (prints the correct underlying type)
 			writer.WriteString(ObjectClrTypeProp, value.Object.GetType().AssemblyQualifiedName);
 
 			// Object (serialize using concrete runtime type)
 			writer.WritePropertyName(ObjectProp);
-			JsonSerializer.Serialize(writer, value.Object, value.Object.GetType(), options);
+			var concreteType = value.Object.GetType();
+			var typeInfo = DefinitionsJsonContext.Default.GetTypeInfo(concreteType)
+				?? throw new JsonException($"No JSON metadata is registered for object model type '{concreteType.FullName}'.");
+			JsonSerializer.Serialize(writer, value.Object, typeInfo);
 
 			// StringTable
 			writer.WritePropertyName(StringTableProp);
-			JsonSerializer.Serialize(writer, value.StringTable, options);
+			JsonSerializer.Serialize(writer, value.StringTable, DefinitionsJsonContext.Default.StringTable);
 
 			// ImageTable (may be null)
 			writer.WritePropertyName(ImageTableProp);
-			JsonSerializer.Serialize(writer, value.ImageTable, options);
+			JsonSerializer.Serialize(writer, (object?)value.ImageTable, DefinitionsJsonContext.Default.ImageTable);
 
 			writer.WriteEndObject();
 		}

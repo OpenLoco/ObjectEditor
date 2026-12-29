@@ -15,9 +15,12 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using ReactiveObject = ReactiveUI.ReactiveObject;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Building;
 
 [TypeConverter(typeof(ExpandableObjectConverter))]
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	public const double MinZoom = 0.25;

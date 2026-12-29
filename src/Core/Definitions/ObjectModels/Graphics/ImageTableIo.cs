@@ -1,4 +1,5 @@
 using Common.Json;
+using Definitions;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Graphics.Dithering;
@@ -75,7 +76,7 @@ public static class ImageTableIo
 
 		var offsetsFile = Path.Combine(directory, SpritesFileName);
 		logger.LogInformation("Saving sprite offsets to {OffsetsFile}", offsetsFile);
-		await JsonFile.SerializeToFileAsync(offsets, offsetsFile);
+		await JsonFile.SerializeToFileAsync(offsets, offsetsFile, DefinitionsJsonContext.Default.ListSpriteElementJson);
 
 		return offsets.Count;
 	}
@@ -89,7 +90,7 @@ public static class ImageTableIo
 			return null;
 		}
 
-		var offsets = await JsonFile.DeserializeFromFileAsync<ICollection<SpriteElementJson>>(filename);
+		var offsets = await JsonFile.DeserializeFromFileAsync(filename, DefinitionsJsonContext.Default.ListSpriteElementJson);
 		logger.LogDebug("Found sprites.json file with {Count} images", offsets?.Count ?? 0);
 		return offsets;
 	}

@@ -39,7 +39,7 @@ public class BuildingObject : ILocoStruct, IHasBuildingComponents
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{
-		var bcValidationContext = new ValidationContext(BuildingComponents);
+		var bcValidationContext = new ValidationContext(BuildingComponents, displayName: nameof(BuildingComponents), serviceProvider: null, items: null);
 		foreach (var result in BuildingComponents.Validate(bcValidationContext))
 		{
 			yield return result;

@@ -20,8 +20,11 @@ using System.Reactive.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class RequiredObjectsListViewModel : ReactiveObject, IDisposable
 {
 	readonly ObjectEditorContext? editorContext;
@@ -141,7 +144,7 @@ public class RequiredObjectsListViewModel : ReactiveObject, IDisposable
 
 	async Task CopyAsync()
 	{
-		var json = JsonSerializer.Serialize(Items.ToList(), JsonSerializerOptions);
+		var json = JsonSerializer.Serialize(Items.ToList(), GuiJsonContext.Default.ListObjectModelHeader);
 		await PlatformSpecific.SetClipboardTextAsync(json);
 	}
 
@@ -156,7 +159,7 @@ public class RequiredObjectsListViewModel : ReactiveObject, IDisposable
 		List<ObjectModelHeader>? headers;
 		try
 		{
-			headers = JsonSerializer.Deserialize<List<ObjectModelHeader>>(text, JsonSerializerOptions);
+			headers = JsonSerializer.Deserialize(text, GuiJsonContext.Default.ListObjectModelHeader);
 		}
 		catch (JsonException)
 		{
@@ -195,6 +198,4 @@ public class RequiredObjectsListViewModel : ReactiveObject, IDisposable
 
 		disposed = true;
 	}
-
-	static readonly JsonSerializerOptions JsonSerializerOptions = new() { WriteIndented = false };
 }

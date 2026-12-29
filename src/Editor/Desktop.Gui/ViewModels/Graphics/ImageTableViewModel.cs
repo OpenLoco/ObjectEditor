@@ -25,8 +25,11 @@ using System.Windows.Input;
 using Gui.Views;
 using Gui.Models;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Graphics;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	public string DisplayName

@@ -31,8 +31,11 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 public class SCV5ViewModel : BaseFileViewModel<S5File>
 {
 	readonly CompositeDisposable subscriptions = [];

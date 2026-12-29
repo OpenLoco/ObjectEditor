@@ -1,6 +1,7 @@
 using Dat.Converters;
 using Dat.Data;
 using Dat.FileParsing;
+using Definitions;
 using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Types;
 using Microsoft.Extensions.Logging;
@@ -10,11 +11,6 @@ namespace Shared.Files;
 
 public static class ObjectFile
 {
-	static readonly JsonSerializerOptions jsonOptions = new()
-	{
-		WriteIndented = true,
-	};
-
 	public static LocoObjectFile? Load(string fileName, ILogger logger, PaletteMap? paletteMap = null, bool loadExtra = true)
 	{
 		ArgumentNullException.ThrowIfNull(logger);
@@ -84,7 +80,7 @@ public static class ObjectFile
 		}
 
 		using var stream = new FileStream(fileName, FileMode.Create, FileAccess.Write);
-		JsonSerializer.Serialize(stream, file.LocoObject, jsonOptions);
+		JsonSerializer.Serialize(stream, file.LocoObject, DefinitionsJsonContext.Default.LocoObject);
 
 		logger.LogInformation("{ObjName} successfully saved to {Filename}", file.DatInfo.S5Header.Name, fileName);
 		return true;

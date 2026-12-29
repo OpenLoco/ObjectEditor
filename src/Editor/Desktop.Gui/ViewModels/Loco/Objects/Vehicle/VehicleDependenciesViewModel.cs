@@ -10,12 +10,15 @@ using System.ComponentModel.DataAnnotations;
 using System.Reactive;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
 
 /// <summary>
 /// Edits the objects a vehicle depends on: the track or road it runs on, its rack rail, the vehicles it
 /// can be coupled to, and the track extras it requires.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.DataAnnotations)]
 public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposable
 {
 	readonly VehicleObject model;

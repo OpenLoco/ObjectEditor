@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Gui.ViewModels;
 
@@ -37,6 +38,7 @@ public class DesignerObjectModelHeaderViewModel : ObjectModelHeaderViewModel
 /// object types, which is how reference type restrictions (eg Building.ProducedCargoType only being
 /// able to reference Cargo objects) are enforced at the type level.
 /// </summary>
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "MaxLengthAttribute uses reflection only for non-ICollection types; this string property is preserved with the rooted object-model metadata.")]
 public class ObjectModelHeaderViewModel : BaseViewModel<ObjectModelHeader>
 {
 	static readonly IReadOnlySet<ObjectType> AnyObjectType = new HashSet<ObjectType>(Enum.GetValues<ObjectType>());

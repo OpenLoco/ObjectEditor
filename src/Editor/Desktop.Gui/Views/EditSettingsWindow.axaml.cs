@@ -5,8 +5,11 @@ using ReactiveUI.Avalonia;
 using System;
 using System.Reactive.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace Gui.Views;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ViewMetadata)]
 public partial class EditSettingsWindow : ReactiveWindow<EditorSettingsWindowViewModel>
 {
 	public EditSettingsWindow()

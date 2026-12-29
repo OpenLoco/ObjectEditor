@@ -31,6 +31,7 @@ using Shared.Files;
 using Shared.Validation;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -65,6 +66,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		? "Save"
 		: SyncToCloudIsVisible ? "Upload new version" : "Download";
 
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 	public ObjectEditorViewModel(FileSystemItem currentFile, ObjectEditorContext editorContext)
 		: base(currentFile, editorContext)
 	{
@@ -243,6 +245,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Type?> StructToViewModelTypeCache = new();
 
 	/// <summary>Finds the view model type for an object model type.</summary>
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The ObjectEditor assembly is rooted for trimming, so GetTypes returns every view model type.")]
 	public static Type? FindViewModelType(Type structType)
 		=> StructToViewModelTypeCache.GetOrAdd(structType, t =>
 			Assembly
@@ -255,6 +258,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 					&& type.BaseType.GetGenericTypeDefinition() == typeof(BaseViewModel<>)
 					&& type.BaseType.GenericTypeArguments.Single() == t));
 
+	[UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "View model types and their constructors are preserved by rooting the ObjectEditor assembly.")]
 	public IViewModel? GetViewModelFromStruct(LocoObject locoObject)
 	{
 		var locoStruct = locoObject.Object;

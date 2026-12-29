@@ -10,8 +10,13 @@ using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 
+using System.Diagnostics.CodeAnalysis;
+
+using Gui;
+
 namespace Gui.ViewModels.Loco.Objects.Building;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.BindingList)]
 public class BuildingViewModel : BaseViewModel<BuildingObject>
 {
 	public BuildingViewModel(BuildingObject model) : base(model)
@@ -22,9 +27,9 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 		ProducedCargoQuantity = [with(model.ProducedCargoQuantity)];
 		ConsumedCargoQuantity = [with(model.ConsumedCargoQuantity)];
 
-		BuildingVariations = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingList()).ToBindingList())];
-		BuildingHeights = model.BuildingComponents.BuildingHeights.ToBindingList();
-		BuildingAnimations = model.BuildingComponents.BuildingAnimations.ToBindingList();
+		BuildingVariations = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingListSafe()).ToBindingListSafe())];
+		BuildingHeights = model.BuildingComponents.BuildingHeights.ToBindingListSafe();
+		BuildingAnimations = model.BuildingComponents.BuildingAnimations.ToBindingListSafe();
 
 		ElevatorSequence1 = model.ElevatorHeightSequences.Count > 0 ? new(model.ElevatorHeightSequences[0]) : null;
 		ElevatorSequence2 = model.ElevatorHeightSequences.Count > 1 ? new(model.ElevatorHeightSequences[1]) : null;

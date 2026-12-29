@@ -5,6 +5,7 @@ using ReactiveUI;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
@@ -27,6 +28,7 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 	INotifyPropertyChanged? subscribedReference;
 	bool isManualEditorVisible;
 
+	[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.ReactiveUi)]
 	public ObjectReferenceEntryViewModel(
 		Func<ObjectModelHeaderViewModel?> getReference,
 		Type referenceViewModelType,
@@ -157,6 +159,7 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 		Refresh();
 	}
 
+	[UnconditionalSuppressMessage("Trimming", "IL2077", Justification = "The concrete reference view model type and its constructor are preserved by the ObjectEditor trimmer root.")]
 	async Task PickAsync()
 	{
 		var header = await ObjectPicker.PickAsync(AllowedObjectTypes);
@@ -174,6 +177,7 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 	IEnumerable<ObjectIndexEntry> GetCandidateObjects()
 		=> ObjectPicker.GetCandidateObjects(AllowedObjectTypes);
 
+	[UnconditionalSuppressMessage("Trimming", "IL2077", Justification = "The concrete reference view model type and its constructor are preserved by the ObjectEditor trimmer root.")]
 	ObjectModelHeaderViewModel CreatePrototype()
 		=> (ObjectModelHeaderViewModel)Activator.CreateInstance(referenceViewModelType)!;
 

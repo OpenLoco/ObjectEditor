@@ -5,22 +5,18 @@ using Definitions.Web;
 using Microsoft.Extensions.Logging;
 using System.IO.Hashing;
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 namespace ObjectService;
 
 public partial class ApiClient
 {
-	static readonly JsonSerializerOptions WebJsonOptions = new(JsonSerializerDefaults.Web);
-
 	// ---- identity / account ----
 
 	public async Task<IReadOnlyList<DtoExternalProviderDescriptor>> GetExternalProvidersAsync(CancellationToken cancellationToken = default)
 	{
 		using var client = CreateAnonymousHttpClient();
-		return await SendRequiredAsync<IReadOnlyList<DtoExternalProviderDescriptor>>(
+		return await SendRequiredAsync<List<DtoExternalProviderDescriptor>>(
 			client,
 			() => new HttpRequestMessage(HttpMethod.Get, Routes.Prefix + Routes.IdentityExternalProviders),
 			cancellationToken).ConfigureAwait(false);
@@ -37,7 +33,7 @@ public partial class ApiClient
 			client,
 			() => new HttpRequestMessage(HttpMethod.Post, Routes.Prefix + Routes.IdentityExternalExchange)
 			{
-				Content = JsonContent.Create(new DtoExternalExchangeRequest(code, codeVerifier), options: WebJsonOptions),
+				Content = WebJson.CreateContent(new DtoExternalExchangeRequest(code, codeVerifier)),
 			},
 			cancellationToken).ConfigureAwait(false);
 	}
@@ -51,7 +47,7 @@ public partial class ApiClient
 		using var client = CreateAnonymousHttpClient();
 		using var request = new HttpRequestMessage(HttpMethod.Post, Routes.Prefix + Routes.IdentityRefresh)
 		{
-			Content = JsonContent.Create(new { refreshToken }, options: WebJsonOptions),
+			Content = WebJson.CreateContent(new DtoRefreshTokenRequest(refreshToken)),
 		};
 		using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
 		if (!response.IsSuccessStatusCode)
@@ -61,7 +57,7 @@ public partial class ApiClient
 			throw new ObjectServiceApiException(response.StatusCode, message);
 		}
 
-		var token = await response.Content.ReadFromJsonAsync<DtoAccessTokenResponse>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		var token = await WebJson.ReadAsync<DtoAccessTokenResponse>(response.Content, cancellationToken).ConfigureAwait(false);
 		return token ?? throw new ObjectServiceApiException(HttpStatusCode.BadGateway, "The Object Service returned an empty refresh response.");
 	}
 
@@ -80,7 +76,7 @@ public partial class ApiClient
 		using var response = await SendAuthenticatedAsync(
 			() => new HttpRequestMessage(HttpMethod.Get, $"{Routes.Prefix}{Routes.Objects}{Routes.Mine}"),
 			cancellationToken).ConfigureAwait(false);
-		return await ReadRequiredAsync<IReadOnlyList<DtoObjectEntry>>(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<List<DtoObjectEntry>>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -129,7 +125,7 @@ public partial class ApiClient
 		using var response = await SendAuthenticatedAsync(
 			() => new HttpRequestMessage(HttpMethod.Get, Routes.Prefix + Routes.MeLikes),
 			cancellationToken).ConfigureAwait(false);
-		return await ReadRequiredAsync<IReadOnlyList<DtoObjectEntry>>(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<List<DtoObjectEntry>>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<bool> DeleteObjectAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
@@ -152,7 +148,7 @@ public partial class ApiClient
 		}
 
 		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-		return await response.Content.ReadFromJsonAsync<DtoObjectPostResponse>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		return await WebJson.ReadAsync<DtoObjectPostResponse>(response.Content, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<IReadOnlyList<DtoObjectPackListEntry>> ListMyObjectPacksAsync(CancellationToken cancellationToken = default)
@@ -160,7 +156,7 @@ public partial class ApiClient
 		using var response = await SendAuthenticatedAsync(
 			() => new HttpRequestMessage(HttpMethod.Get, Routes.Prefix + Routes.MeObjectPacks),
 			cancellationToken).ConfigureAwait(false);
-		return await ReadRequiredAsync<IReadOnlyList<DtoObjectPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<List<DtoObjectPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<IReadOnlyList<DtoScenarioPackListEntry>> ListMyScenarioPacksAsync(CancellationToken cancellationToken = default)
@@ -168,7 +164,7 @@ public partial class ApiClient
 		using var response = await SendAuthenticatedAsync(
 			() => new HttpRequestMessage(HttpMethod.Get, Routes.Prefix + Routes.MeScenarioPacks),
 			cancellationToken).ConfigureAwait(false);
-		return await ReadRequiredAsync<IReadOnlyList<DtoScenarioPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<List<DtoScenarioPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<IReadOnlyList<DtoObjectPackListEntry>> ListObjectPackEntriesAsync(CancellationToken cancellationToken = default)
@@ -176,7 +172,7 @@ public partial class ApiClient
 		using var response = await SendAuthenticatedAsync(
 			() => new HttpRequestMessage(HttpMethod.Get, Routes.Prefix + Routes.ObjectPacks),
 			cancellationToken).ConfigureAwait(false);
-		return await ReadRequiredAsync<IReadOnlyList<DtoObjectPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<List<DtoObjectPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<IReadOnlyList<DtoScenarioPackListEntry>> ListScenarioPackEntriesAsync(CancellationToken cancellationToken = default)
@@ -184,7 +180,7 @@ public partial class ApiClient
 		using var response = await SendAuthenticatedAsync(
 			() => new HttpRequestMessage(HttpMethod.Get, Routes.Prefix + Routes.ScenarioPacks),
 			cancellationToken).ConfigureAwait(false);
-		return await ReadRequiredAsync<IReadOnlyList<DtoScenarioPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<List<DtoScenarioPackListEntry>>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<DtoObjectPackDescriptor?> GetObjectPackDescriptorAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
@@ -198,7 +194,7 @@ public partial class ApiClient
 		}
 
 		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-		return await response.Content.ReadFromJsonAsync<DtoObjectPackDescriptor>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		return await WebJson.ReadAsync<DtoObjectPackDescriptor>(response.Content, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<DtoItemPackEntry> CreateObjectPackAsync(DtoItemPackDescriptor<DtoObjectEntry> request, CancellationToken cancellationToken = default)
@@ -221,7 +217,7 @@ public partial class ApiClient
 		}
 
 		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-		return await response.Content.ReadFromJsonAsync<DtoObjectPackDescriptor>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		return await WebJson.ReadAsync<DtoObjectPackDescriptor>(response.Content, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<bool> DeleteObjectPackAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
@@ -249,7 +245,7 @@ public partial class ApiClient
 		}
 
 		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-		return await response.Content.ReadFromJsonAsync<DtoScenarioPackDescriptor>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		return await WebJson.ReadAsync<DtoScenarioPackDescriptor>(response.Content, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<DtoItemPackDescriptor<DtoScenarioEntry>> CreateScenarioPackAsync(DtoItemPackDescriptor<DtoScenarioEntry> request, CancellationToken cancellationToken = default)
@@ -272,7 +268,7 @@ public partial class ApiClient
 		}
 
 		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-		return await response.Content.ReadFromJsonAsync<DtoScenarioPackDescriptor>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		return await WebJson.ReadAsync<DtoScenarioPackDescriptor>(response.Content, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<bool> DeleteScenarioPackAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
@@ -325,13 +321,13 @@ public partial class ApiClient
 	static HttpRequestMessage JsonRequest(HttpMethod method, string route, object? body = null)
 		=> new(method, route)
 		{
-			Content = body is null ? null : JsonContent.Create(body, body.GetType(), options: WebJsonOptions),
+			Content = body is null ? null : WebJson.CreateContent(body),
 		};
 
 	static async Task<T> ReadRequiredAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
 	{
 		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
-		var value = await response.Content.ReadFromJsonAsync<T>(WebJsonOptions, cancellationToken).ConfigureAwait(false);
+		var value = await WebJson.ReadAsync<T>(response.Content, cancellationToken).ConfigureAwait(false);
 		return value ?? throw new ObjectServiceApiException(HttpStatusCode.BadGateway, "The Object Service returned an empty or invalid response.");
 	}
 

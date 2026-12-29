@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>preview</LangVersion>
     <Nullable>enable</Nullable>
-    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Gui</RootNamespace>
@@ -22,6 +22,28 @@
     <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
     <ApplicationIcon>Assets\loco_icon.ico</ApplicationIcon>
     <UserSecretsId>bf384273-e7b4-474c-8282-c6354ec799f7</UserSecretsId>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+  </PropertyGroup>
+
+  <!--
+    These reflection-heavy third-party libraries are not trim-safe but are required for the Avalonia UI
+    and the property grid. Copy them (and their tightly-coupled dependencies) intact through ILLink so
+    runtime reflection keeps working while the rest of the application/framework is trimmed.
+  -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="ObjectEditor" />
+    <TrimmerRootDescriptor Include="ILLink.Descriptors.xml" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <!--
+      The assemblies copied above are shipped unmodified by ILLink, so their own trim annotations do not
+      apply. The nowarn arguments below only affect ILLink (the Roslyn trim analyzers stay enabled for all
+      project code); they filter the known third-party-only warnings so the release log stays actionable.
+    -->
+    <_ExtraTrimmerArgs>$(_ExtraTrimmerArgs) --action copy ReactiveUI --action copy ReactiveUI.Avalonia --action copy ReactiveUI.Fody.Helpers --action copy ReactiveUI.Validation --action copy Avalonia --action copy Avalonia.Base --action copy Avalonia.Controls --action copy Avalonia.Controls.ColorPicker --action copy Avalonia.Controls.DataGrid --action copy Avalonia.Controls.ItemsRepeater --action copy Avalonia.Controls.TreeDataGrid --action copy Avalonia.Desktop --action copy Avalonia.Dialogs --action copy Avalonia.Fonts.Inter --action copy Avalonia.HarfBuzz --action copy Avalonia.Markup --action copy Avalonia.Markup.Xaml --action copy Avalonia.Metal --action copy Avalonia.MicroCom --action copy Avalonia.OpenGL --action copy Avalonia.PropertyGrid --action copy Avalonia.Remote.Protocol --action copy Avalonia.Skia --action copy Avalonia.Themes.Fluent --action copy Avalonia.Vulkan --action copy Avalonia.Win32 --action copy Avalonia.Win32.Automation --action copy Avalonia.FreeDesktop --action copy Avalonia.X11 --action copy Avalonia.Native --action copy PropertyModels --action copy DynamicData --action copy System.Reactive --action copy Splat --action copy Splat.Builder --action copy Splat.Core --action copy Splat.Logging --nowarn IL2026 --nowarn IL2046 --nowarn IL2055 --nowarn IL2057 --nowarn IL2062 --nowarn IL2067 --nowarn IL2070 --nowarn IL2072 --nowarn IL2075 --nowarn IL2077 --nowarn IL2091 --nowarn IL2092 --nowarn IL2095</_ExtraTrimmerArgs>
   </PropertyGroup>
 
   <ItemGroup>

@@ -125,7 +125,7 @@ jobs:
           rid="${{ matrix.rid }}"
           framework=$(grep '<TargetFramework>' src/Editor/Desktop.Gui/Desktop.Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
 
-          dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
+          dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:PublishTrimmed=true -p:Version="$version" --self-contained --runtime "$rid"
           dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
 
           publish_dir="src/Editor/Desktop.Gui/bin/Release/$framework/$rid/publish"

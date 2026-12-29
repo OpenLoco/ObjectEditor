@@ -12,8 +12,13 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+using System.Diagnostics.CodeAnalysis;
+
+using Gui;
+
 namespace Gui.ViewModels;
 
+[UnconditionalSuppressMessage("Trimming", "IL2026", Justification = TrimmingJustifications.BindingList)]
 public class SoundEffectsViewModel : BaseFileViewModel<DummyModel>
 {
 	public SoundEffectsViewModel(FileSystemItem currentFile, ObjectEditorContext editorContext)
@@ -32,7 +37,7 @@ public class SoundEffectsViewModel : BaseFileViewModel<DummyModel>
 		var soundIdNames = Enum.GetValues<DatSoundId>();
 		AudioViewModels = SawyerStreamReader.LoadSoundEffectsFromCSS(CurrentFile.FileName)
 			.Select((x, i) => new AudioViewModel(Logger, soundIdNames[i].ToString(), x.header, x.data))
-			.ToBindingList();
+			.ToBindingListSafe();
 	}
 
 	[Reactive]

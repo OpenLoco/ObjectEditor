@@ -1,11 +1,13 @@
 using System.Collections;
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Definitions.ObjectModels.Validation;
 
 [AttributeUsage(AttributeTargets.Property)]
 public class CountEqualToAttribute(string otherProperty) : ValidationAttribute
 {
+	[UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "ValidationContext.ObjectType is an object-model type whose public properties are preserved by the Definitions trimmer root.")]
 	protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
 	{
 		var otherPropertyInfo = validationContext.ObjectType.GetProperty(otherProperty);

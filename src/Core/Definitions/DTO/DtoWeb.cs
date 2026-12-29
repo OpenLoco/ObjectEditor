@@ -3,6 +3,9 @@ using Definitions.ObjectModels.Types;
 
 namespace Definitions.DTO;
 
+/// <summary>An empty JSON request body (serialized as <c>{}</c>).</summary>
+public sealed record DtoEmptyRequest;
+
 /// <summary>
 /// A lightweight <c>id + name</c> reference to another entity, used by the descriptor
 /// DTOs to describe relationships without duplicating the full entity payload.

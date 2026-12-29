@@ -1,5 +1,6 @@
 using Dat.Types;
 using Definitions.ObjectModels;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Dat.FileParsing;
 
@@ -177,6 +178,8 @@ public static class ByteReader
 	public static T ReadLocoStruct<T>(ReadOnlySpan<byte> data) where T : class
 		=> (T)ReadLocoStruct(data, typeof(T));
 
+	[UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "Object model types and their constructors/properties are preserved by the Definitions/Dat trimmer roots.")]
+	[UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "Nested object model property types and their constructors are preserved by the Definitions/Dat trimmer roots.")]
 	public static ILocoStruct ReadLocoStruct(ReadOnlySpan<byte> data, Type t)
 	{
 		var properties = LocoStructMetadata.GetStructProperties(t);

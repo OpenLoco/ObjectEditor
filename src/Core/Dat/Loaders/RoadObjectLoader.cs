@@ -145,10 +145,10 @@ public abstract class RoadObjectLoader : IDatObjectLoader
 		None = 0,
 		IsOneWay = 1 << 0,
 		IsRailTransport = 1 << 1,
-		unk_02 = 1 << 2,
+		AllowsJunctions = 1 << 2,
 		AnyRoadTypeCompatible = 1 << 3,
 		NoWheelSlip = 1 << 4,
-		unk_05 = 1 << 5,
+		HasRackRail = 1 << 5, // not used
 		IsRoad = 1 << 6, // If not set this is tram track
 		AllowUseByAllCompanies = 1 << 7, // If set, all companies can use this road. If unset, only the player company can use it.
 		CanHaveStreetLights = 1 << 8,
@@ -171,11 +171,11 @@ public abstract class RoadObjectLoader : IDatObjectLoader
 		VerySmallCurve = 1 << 1,
 		Slope = 1 << 2,
 		SteepSlope = 1 << 3,
-		unk_04 = 1 << 4, // intersection?
+		unk_04 = 1 << 4, // OpenLoco: unk4; required by company AI pathfinding
 		Turnaround = 1 << 5,
-		unk_06 = 1 << 6, // overtake?
-		unk_07 = 1 << 7,
-		unk_08 = 1 << 8, // streetlight?
+		Junction = 1 << 6, // OpenLoco: unk6; overtake?
+		unk_07 = 1 << 7, // OpenLoco: unk7
+		unk_08 = 1 << 8, // OpenLoco: unk8; streetlight?
 	}
 }
 

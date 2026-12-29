@@ -804,7 +804,7 @@ public class LoadSaveTests
 
 				Assert.That(struc.Flags, Is.EqualTo(
 					RoadObjectFlags.IsOneWay
-					| RoadObjectFlags.unk_02
+					| RoadObjectFlags.AllowsJunctions
 					| RoadObjectFlags.AnyRoadTypeCompatible
 					| RoadObjectFlags.NoWheelSlip
 					| RoadObjectFlags.IsRoad

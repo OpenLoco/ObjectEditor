@@ -5,6 +5,7 @@ using Dat.Converters;
 using Dat.Data;
 using Definitions.DTO;
 using Definitions.ObjectModels;
+using Definitions.ObjectModels.Objects.Building;
 using Definitions.ObjectModels.Objects.Common;
 using Definitions.ObjectModels.Objects.Sound;
 using Definitions.ObjectModels.Types;
@@ -301,7 +302,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 						var bc = (Model.LocoObject.Object as IHasBuildingComponents)?.BuildingComponents;
 						if (bc != null)
 						{
-							AddViewModelToGroup(new BuildingComponentsViewModel(bc, Model.LocoObject.ImageTable), mediaGroup);
+							AddViewModelToGroup(new BuildingComponentsViewModel(bc, Model.LocoObject.ImageTable, Model.LocoObject.Object as BuildingObject), mediaGroup);
 						}
 					}
 				}

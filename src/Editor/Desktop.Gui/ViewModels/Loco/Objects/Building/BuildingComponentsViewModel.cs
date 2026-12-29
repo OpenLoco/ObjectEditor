@@ -49,6 +49,8 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 
 	protected ImageTable ImageTable { get; set; } = new();
 
+	protected BuildingObject? BuildingObject { get; set; }
+
 	public BuildingComponentsViewModel()
 	{
 		_ = this.WhenAnyValue(x => x.BuildingVariations)
@@ -64,12 +66,13 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 			.DisposeWith(_subscriptions);
 	}
 
-	public BuildingComponentsViewModel(BuildingComponents buildingComponents, ImageTable imageTable) : this()
+	public BuildingComponentsViewModel(BuildingComponents buildingComponents, ImageTable imageTable, BuildingObject? buildingObject = null) : this()
 	{
 		ArgumentNullException.ThrowIfNull(buildingComponents);
 		ArgumentNullException.ThrowIfNull(imageTable);
 
 		ImageTable = imageTable;
+		BuildingObject = buildingObject;
 		UpdateBuildingComponents(buildingComponents);
 	}
 
@@ -109,13 +112,24 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 		MaxWidth = maxElementWidth + 16;
 		MaxHeight = (maxElementHeight * buildingHeights.Count) + buildingHeights.Sum(x => (int)x) + (maxVariationCount * VerticalLayerSpacing * 2);
 
+		var hasShadows = BuildingObject?.Flags.HasFlag(BuildingObjectFlags.HasShadows) ?? false;
+
+		// OpenLoco stores one shadow image group (4 rotations) per variation, after all base part
+		// groups and elevator groups. See BuildingObject::getBuildingParts and paintBuilding.
+		var shadowGroupStartIndex = buildingHeights.Count + (BuildingObject?.ElevatorHeightSequences.Count ?? 0);
+
 		var x = 0;
-		foreach (var variation in buildingVariations)
+		for (var variationIndex = 0; variationIndex < buildingVariations.Count; ++variationIndex)
 		{
+			var variation = buildingVariations[variationIndex];
 			var bv = new BuildingVariationViewModel()
 			{
 				VariationName = $"Variation {x++}",
 			};
+
+			var shadowLayer = hasShadows
+				? GetGroupAt(layers, shadowGroupStartIndex + variationIndex)
+				: null;
 
 			const int numDirections = 4;
 			for (var i = 0; i < numDirections; ++i)
@@ -126,28 +140,28 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 				};
 
 				var cumulativeOffset = 0;
+
+				// Shadows render first (below) the base layers, at the same base position.
+				if (shadowLayer != null && i < shadowLayer.Count)
+				{
+					bs.Layers.Add(CreateLayerViewModel(shadowLayer[i], cumulativeOffset));
+				}
+
 				foreach (var variationItem in variation)
 				{
-					if (layers.Count > variationItem)
+					var layer = GetGroupAt(layers, variationItem);
+					if (layer == null || i >= layer.Count)
 					{
-						var layer = layers[variationItem];
-						var bl = new BuildingLayerViewModel
-						{
-							XBase = layer[i].XOffset + (MaxWidth / 2),
-							YBase = layer[i].YOffset - cumulativeOffset + MaxHeight * 0.80,
-							DisplayedImage = layer[i].ToAvaloniaBitmap(PaletteMapLoader.Current),
-							XOffset = 0,
-							YOffset = 0,
-						};
+						continue;
+					}
 
-						// this shouldn't be necessary to check, but some objects are fully invalid, eg USFIFACT, so without this
-						// check the editor will crash but we'd instead prefer to show the invalid object to allow fixing it
-						if (variationItem < buildingHeights.Count)
-						{
-							cumulativeOffset += buildingHeights[variationItem];
-						}
+					bs.Layers.Add(CreateLayerViewModel(layer[i], cumulativeOffset));
 
-						bs.Layers.Add(bl);
+					// this shouldn't be necessary to check, but some objects are fully invalid, eg USFIFACT, so without this
+					// check the editor will crash but we'd instead prefer to show the invalid object to allow fixing it
+					if (variationItem < buildingHeights.Count)
+					{
+						cumulativeOffset += buildingHeights[variationItem];
 					}
 				}
 
@@ -156,6 +170,19 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 
 			BuildingVariationViewModels.Add(bv);
 		}
+
+		static List<GraphicsElement>? GetGroupAt(List<List<GraphicsElement>> groups, int index)
+			=> index >= 0 && index < groups.Count ? groups[index] : null;
+
+		BuildingLayerViewModel CreateLayerViewModel(GraphicsElement element, int cumulativeOffset)
+			=> new()
+			{
+				XBase = element.XOffset + (MaxWidth / 2),
+				YBase = element.YOffset - cumulativeOffset + (MaxHeight * 0.80),
+				DisplayedImage = element.ToAvaloniaBitmap(PaletteMapLoader.Current),
+				XOffset = 0,
+				YOffset = 0,
+			};
 	}
 
 	private void ApplyOffsetToAllLayers(int offset)

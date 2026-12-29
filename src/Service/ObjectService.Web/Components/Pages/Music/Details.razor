@@ -1,0 +1,7 @@
+@page "/music/{Id:long}"
+
+<GameDataDetails Category="GameDataCatalog.Music" Id="Id" />
+
+@code {
+    [Parameter] public long Id { get; set; }
+}

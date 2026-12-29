@@ -8,7 +8,7 @@
 
   <!--
     Both SixLabors.ImageSharp v4+ and Avalonia v12+ require a commercial license at build
-    time. To keep the keys out of source control, we resolve them from the Gui project's
+    time. To keep the keys out of source control, we resolve them from the Desktop.Gui project's
     dotnet user-secrets store (UserSecretsId bf384273-e7b4-474c-8282-c6354ec799f7),
     falling back to environment variables, and propagate the resulting MSBuild properties
     to every project in the solution.

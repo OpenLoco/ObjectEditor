@@ -1,0 +1,61 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+	x:Class="Gui.Views.RequiredObjectsView"
+	x:DataType="vm:RequiredObjectsListViewModel">
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Orientation="Horizontal" Spacing="4">
+				<Button Classes="toolbar" Command="{Binding AddItemCommand}"
+						ToolTip.Tip="Select and add an object from the current folder to the list">
+					Add object
+				</Button>
+				<Button Classes="danger toolbar" Command="{Binding RemoveSelectedItemCommand}"
+						ToolTip.Tip="Remove the currently selected object from the list (Delete)">
+					Remove selected
+				</Button>
+				<Separator Width="1" Height="NaN" Margin="4,0" />
+				<Button Classes="toolbar" Command="{Binding PopulateFromFolderCommand}"
+						ToolTip.Tip="Clear the list and populate it with all objects from a selected folder">
+					Populate from folder
+				</Button>
+				<Button Classes="toolbar" Command="{Binding CopyCommand}"
+						ToolTip.Tip="Copy the required objects list to clipboard as JSON">
+					Copy list
+				</Button>
+				<Button Classes="toolbar" Command="{Binding PasteCommand}"
+						ToolTip.Tip="Replace the required objects list with objects from clipboard (JSON format)">
+					Paste list
+				</Button>
+				<Button Classes="danger toolbar" Command="{Binding ClearCommand}"
+						ToolTip.Tip="Remove all required objects from the list">
+					Clear
+				</Button>
+				<TextBlock Classes="muted" VerticalAlignment="Center" Margin="4,0"
+						   Text="{Binding Items.Count, StringFormat='({0} items)'}" />
+			</StackPanel>
+		</Border>
+		<DataGrid
+			ItemsSource="{Binding Items}"
+			SelectedItem="{Binding SelectedItem}"
+			AutoGenerateColumns="False"
+			CanUserSortColumns="True"
+			CanUserResizeColumns="True"
+			IsReadOnly="True">
+			<DataGrid.KeyBindings>
+				<KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedItemCommand}" />
+			</DataGrid.KeyBindings>
+			<DataGrid.Columns>
+				<DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+				<DataGridTextColumn Header="Type" Binding="{Binding ObjectType}" Width="Auto" />
+				<DataGridTextColumn Header="Source" Binding="{Binding ObjectSource}" Width="Auto" />
+				<DataGridTextColumn Header="Checksum" Binding="{Binding DatChecksum}" Width="Auto" />
+			</DataGrid.Columns>
+		</DataGrid>
+	</DockPanel>
+</UserControl>

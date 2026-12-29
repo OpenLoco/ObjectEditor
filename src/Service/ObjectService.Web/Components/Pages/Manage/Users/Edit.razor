@@ -1,0 +1,628 @@
+@page "/manage/users/{Id:long}"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Manage user - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Administration</p>
+        <h1>Manage user: @(_detail?.UserName ?? "...")</h1>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/manage/users">Back to users</a>
+    </div>
+</div>
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert--error" role="alert">@_errorMessage</div>
+}
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="alert">Unable to load this user right now.</div>
+}
+else if (_notFound)
+{
+    <div class="panel empty-state">
+        <p>User not found.</p>
+        <a class="btn btn--secondary" href="/manage/users">Back to users</a>
+    </div>
+}
+else if (_detail is null)
+{
+    <p class="muted">Loading user...</p>
+}
+else
+{
+    <div class="account-sections">
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">User details</h2>
+            </div>
+            <div class="meta-grid">
+                <div class="meta-cell"><span class="meta-cell__label">ID</span><span class="meta-cell__value">@_detail.Id</span></div>
+                <div class="meta-cell"><span class="meta-cell__label">Username</span><span class="meta-cell__value">@_detail.UserName</span></div>
+                <div class="meta-cell"><span class="meta-cell__label">Email</span><span class="meta-cell__value">@_detail.Email</span></div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Email confirmed</span>
+                    <span class="meta-cell__value">
+                        <span class="badge @(_detail.EmailConfirmed ? "badge--success" : "badge--warning")">@(_detail.EmailConfirmed ? "Yes" : "No")</span>
+                    </span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Lockout status</span>
+                    <span class="meta-cell__value">
+                        <span class="badge @(_detail.IsLockedOut ? "badge--error" : "badge--success")">@(_detail.IsLockedOut ? "Locked" : "Active")</span>
+                    </span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Linked authors</span>
+                    <span class="meta-cell__value">
+                        @if (_detail.LinkedAuthors.Count == 0)
+                        {
+                            <span class="muted">None</span>
+                        }
+                        else
+                        {
+                            @string.Join(", ", _detail.LinkedAuthors.Select(a => a.Name))
+                        }
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Display name</h2>
+            </div>
+            <EditForm Model="DisplayNameInput" FormName="user-display-name" method="post" OnValidSubmit="UpdateDisplayNameAsync">
+                <DataAnnotationsValidator />
+                <input type="hidden" name="DisplayNameInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="userDisplayName">Display name</label>
+                        <InputText @bind-Value="DisplayNameInput.DisplayName" id="userDisplayName" class="field-input" />
+                        <ValidationMessage For="() => DisplayNameInput.DisplayName" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Update name</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Linked authors</h2>
+            </div>
+            <p class="hint">Author pseudonyms linked to this account. Linked authors may edit objects attributed to them. Users cannot claim authors for themselves.</p>
+            @if (_detail.LinkedAuthors.Count == 0)
+            {
+                <p class="muted">No author pseudonyms are linked to this user.</p>
+            }
+            else
+            {
+                <div class="row row--wrap">
+                    @foreach (var author in _detail.LinkedAuthors)
+                    {
+                        var authorId = author.Id;
+                        <EditForm Model="UnlinkAuthorInput" FormName="user-author-unlink" method="post" OnValidSubmit="UnlinkAuthorAsync">
+                            <input type="hidden" name="UnlinkAuthorInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                            <input type="hidden" name="UnlinkAuthorInput.AuthorId" value="@authorId.ToString(CultureInfo.InvariantCulture)" />
+                            <span class="row">
+                                <a href="@($"/authors/{authorId}")">@author.Name</a>
+                                <button class="btn btn--secondary btn--sm" type="submit" data-confirm="Unlink author '@author.Name' from this user?">Unlink</button>
+                            </span>
+                        </EditForm>
+                    }
+                </div>
+            }
+
+            @if (AvailableAuthors.Count > 0)
+            {
+                <EditForm Model="LinkAuthorInput" FormName="user-author-link" method="post" OnValidSubmit="LinkAuthorAsync">
+                    <input type="hidden" name="LinkAuthorInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                    <div class="inline-control-row">
+                        <div class="field">
+                            <label class="field-label" for="linkAuthorSelect">Link an author pseudonym</label>
+                            <InputSelect @bind-Value="LinkAuthorInput.AuthorId" id="linkAuthorSelect" class="field-select">
+                                <option value="">Select an author...</option>
+                                @foreach (var author in AvailableAuthors)
+                                {
+                                    <option value="@author.Id.ToString(CultureInfo.InvariantCulture)">@author.Name</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="field" style="flex: 0 0 auto;">
+                            <button class="btn btn--primary" type="submit">Link author</button>
+                        </div>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <p class="muted">No other authors are available to link.</p>
+            }
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Roles</h2>
+            </div>
+            <p class="hint">
+                Current roles:
+                @if (_detail.Roles.Count == 0)
+                {
+                    <em>None</em>
+                }
+                else
+                {
+                    @string.Join(", ", _detail.Roles)
+                }
+            </p>
+            <div class="row row--wrap">
+                @foreach (var role in _roles)
+                {
+                    var inRole = _detail.Roles.Contains(role.Name);
+                    var isSelfAdminRemoval = inRole && role.Name == WebPermissions.AdminRole && IsSelf;
+                    <EditForm Model="RoleInput" FormName="user-role" method="post" OnValidSubmit="ToggleRoleAsync">
+                        <input type="hidden" name="RoleInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                        <input type="hidden" name="RoleInput.Role" value="@role.Name" />
+                        <button class="btn @(inRole ? "btn--primary" : "btn--secondary") btn--sm" type="submit"
+                                disabled="@isSelfAdminRemoval"
+                                title="@(isSelfAdminRemoval ? "You cannot remove yourself from the Admin role" : (inRole ? "Click to remove" : "Click to add"))">
+                            @(inRole ? $"Remove {role.Name}" : $"Add {role.Name}")
+                        </button>
+                    </EditForm>
+                }
+            </div>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Direct permissions</h2>
+            </div>
+            <p class="hint">These are user-level permission claims. Role-based permissions are inherited automatically.</p>
+            <div class="row row--wrap">
+                @foreach (var permission in _permissions)
+                {
+                    var hasClaim = _detail.PermissionClaims.Contains(permission);
+                    <EditForm Model="PermissionInput" FormName="user-permission" method="post" OnValidSubmit="TogglePermissionAsync">
+                        <input type="hidden" name="PermissionInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                        <input type="hidden" name="PermissionInput.Permission" value="@permission" />
+                        <button class="btn @(hasClaim ? "btn--primary" : "btn--secondary") btn--sm" type="submit"
+                                title="@(hasClaim ? "Click to revoke" : "Click to grant")">
+                            @(hasClaim ? $"Revoke {permission}" : $"Grant {permission}")
+                        </button>
+                    </EditForm>
+                }
+            </div>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Account actions</h2>
+            </div>
+            <div class="row row--wrap">
+                <EditForm Model="PasswordResetInput" FormName="user-force-password-reset" method="post" OnValidSubmit="ForcePasswordResetAsync">
+                    <input type="hidden" name="PasswordResetInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                    <button class="btn btn--primary" type="submit" data-confirm="Generate a password reset token for this user?">Force password reset</button>
+                </EditForm>
+
+                <EditForm Model="ToggleEmailInput" FormName="user-toggle-email" method="post" OnValidSubmit="ToggleEmailConfirmedAsync">
+                    <input type="hidden" name="ToggleEmailInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                    <button class="btn @(_detail.EmailConfirmed ? "btn--warning" : "btn--primary")" type="submit">
+                        @(_detail.EmailConfirmed ? "Revoke email confirmation" : "Confirm email")
+                    </button>
+                </EditForm>
+
+                <EditForm Model="ToggleLockoutInput" FormName="user-toggle-lockout" method="post" OnValidSubmit="ToggleLockoutAsync">
+                    <input type="hidden" name="ToggleLockoutInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                    <button class="btn @(_detail.IsLockedOut ? "btn--primary" : "btn--warning")" type="submit">
+                        @(_detail.IsLockedOut ? "Unlock account" : "Lock account")
+                    </button>
+                </EditForm>
+            </div>
+        </section>
+
+        <section class="panel panel--danger stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Danger zone</h2>
+            </div>
+            <p class="hint">Deleting a user is permanent and cannot be undone. Owned objects will be disassociated.</p>
+            <EditForm Model="DeleteInput" FormName="user-delete" method="post" OnValidSubmit="DeleteUserAsync">
+                <input type="hidden" name="DeleteInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                <button class="btn btn--danger" type="submit" data-confirm="Are you absolutely sure you want to delete this user? This action CANNOT be undone.">Delete this user</button>
+            </EditForm>
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "user-display-name")] private DisplayNameForm DisplayNameInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-role")] private RoleForm RoleInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-permission")] private PermissionForm PermissionInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-force-password-reset")] private UserActionForm PasswordResetInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-toggle-email")] private UserActionForm ToggleEmailInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-toggle-lockout")] private UserActionForm ToggleLockoutInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-delete")] private UserActionForm DeleteInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-author-link")] private LinkAuthorForm LinkAuthorInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "user-author-unlink")] private AuthorActionForm UnlinkAuthorInput { get; set; } = new();
+
+    private DtoUserDetailDescriptor? _detail;
+    private List<DtoRoleEntry> _roles = [];
+    private List<DtoAuthorEntry> _authors = [];
+    private string[] _permissions = [];
+    private string? _currentUserId;
+    private string? _errorMessage;
+    private bool _notFound;
+    private bool _loadFailed;
+
+    private UniqueObjectId UserId => (UniqueObjectId)Id;
+    private bool IsSelf => _currentUserId is not null && string.Equals(_currentUserId, Id.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    private IReadOnlyList<DtoAuthorEntry> AvailableAuthors => _detail is null
+        ? []
+        : [.. _authors.Where(a => _detail.LinkedAuthors.All(l => l.Id != a.Id))];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _currentUserId = state.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        }
+
+        _permissions = LocoPermissions.All;
+
+        try
+        {
+            _detail = await ApiClient.GetUserDetailAsync(UserId);
+            if (_detail is null)
+            {
+                _notFound = true;
+                return;
+            }
+
+            _roles = [.. (await ApiClient.ListRolesAsync()).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)];
+            _authors = [.. (await ApiClient.ListAuthorsAsync()).OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DisplayNameInput.DisplayName))
+        {
+            DisplayNameInput.DisplayName = _detail.UserName;
+        }
+    }
+
+    private async Task UpdateDisplayNameAsync()
+    {
+        var name = DisplayNameInput.DisplayName?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Display name cannot be empty.";
+            return;
+        }
+
+        try
+        {
+            var result = await ApiClient.UpdateUserDisplayNameAsync(UserId, name);
+            if (result is not null)
+            {
+                RedirectManager.RedirectToWithStatus(CurrentPath, $"Display name updated to \"{name}\".", HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to update display name.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update display name." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update display name.";
+        }
+    }
+
+    private async Task LinkAuthorAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        if (!UniqueObjectId.TryParse(LinkAuthorInput.AuthorId, CultureInfo.InvariantCulture, out var authorId) || authorId == 0)
+        {
+            _errorMessage = "Select an author to link.";
+            return;
+        }
+
+        try
+        {
+            _ = await ApiClient.LinkUserAuthorAsync(UserId, authorId);
+            RedirectManager.RedirectToWithStatus(CurrentPath, $"Author pseudonym linked to \"{_detail.UserName}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to link author." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to link author.";
+        }
+    }
+
+    private async Task UnlinkAuthorAsync()
+    {
+        if (_detail is null || UnlinkAuthorInput.AuthorId == 0)
+        {
+            return;
+        }
+
+        var authorId = UnlinkAuthorInput.AuthorId;
+        var author = _detail.LinkedAuthors.FirstOrDefault(a => a.Id == authorId);
+        try
+        {
+            _ = await ApiClient.UnlinkUserAuthorAsync(UserId, authorId);
+            RedirectManager.RedirectToWithStatus(CurrentPath, $"Author pseudonym \"{author?.Name}\" unlinked from \"{_detail.UserName}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to unlink author." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to unlink author.";
+        }
+    }
+
+    private async Task ToggleRoleAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        var role = RoleInput.Role;
+        if (string.IsNullOrWhiteSpace(role))
+        {
+            return;
+        }
+
+        var isInRole = _detail.Roles.Contains(role);
+        if (isInRole && role == WebPermissions.AdminRole && IsSelf)
+        {
+            _errorMessage = "You cannot remove yourself from the Admin role.";
+            return;
+        }
+
+        try
+        {
+            var updated = await ApiClient.ToggleUserRoleAsync(UserId, role);
+            if (updated is not null)
+            {
+                var message = isInRole
+                    ? $"Removed \"{_detail.UserName}\" from role \"{role}\"."
+                    : $"Added \"{_detail.UserName}\" to role \"{role}\".";
+                RedirectManager.RedirectToWithStatus(CurrentPath, message, HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to toggle role.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to toggle role." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to toggle role.";
+        }
+    }
+
+    private async Task TogglePermissionAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        var permission = PermissionInput.Permission;
+        if (string.IsNullOrWhiteSpace(permission))
+        {
+            return;
+        }
+
+        var hasClaim = _detail.PermissionClaims.Contains(permission);
+        try
+        {
+            var updated = await ApiClient.ToggleUserClaimAsync(UserId, permission);
+            if (updated is not null)
+            {
+                var message = hasClaim
+                    ? $"Revoked permission \"{permission}\"."
+                    : $"Granted permission \"{permission}\".";
+                RedirectManager.RedirectToWithStatus(CurrentPath, message, HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to toggle permission.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to toggle permission." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to toggle permission.";
+        }
+    }
+
+    private async Task ForcePasswordResetAsync()
+    {
+        try
+        {
+            var result = await ApiClient.GeneratePasswordResetTokenAsync(UserId);
+            if (result is not null)
+            {
+                RedirectManager.RedirectToWithStatus(CurrentPath, $"Password reset token generated: {result.Token}", HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to generate a password reset token.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to generate a password reset token." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to generate a password reset token.";
+        }
+    }
+
+    private async Task ToggleEmailConfirmedAsync()
+    {
+        try
+        {
+            var updated = await ApiClient.ToggleUserEmailConfirmedAsync(UserId);
+            if (updated is not null)
+            {
+                var message = updated.EmailConfirmed
+                    ? $"Email for \"{updated.UserName}\" has been confirmed."
+                    : $"Email confirmation for \"{updated.UserName}\" has been revoked.";
+                RedirectManager.RedirectToWithStatus(CurrentPath, message, HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to toggle email confirmation.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to toggle email confirmation." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to toggle email confirmation.";
+        }
+    }
+
+    private async Task ToggleLockoutAsync()
+    {
+        try
+        {
+            var updated = await ApiClient.ToggleUserLockoutAsync(UserId);
+            if (updated is not null)
+            {
+                var message = updated.IsLockedOut
+                    ? $"\"{updated.UserName}\" has been locked out."
+                    : $"\"{updated.UserName}\" has been unlocked.";
+                RedirectManager.RedirectToWithStatus(CurrentPath, message, HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to toggle lockout.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to toggle lockout." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to toggle lockout.";
+        }
+    }
+
+    private async Task DeleteUserAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        if (IsSelf)
+        {
+            _errorMessage = "You cannot delete your own account.";
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteUserAsync(UserId);
+            if (deleted)
+            {
+                RedirectManager.RedirectToWithStatus("/manage/users", $"User \"{_detail.UserName}\" has been deleted.", HttpContext!);
+            }
+            else
+            {
+                _errorMessage = "Failed to delete user.";
+            }
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete user." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete user.";
+        }
+    }
+
+    private string CurrentPath => $"/manage/users/{Id.ToString(CultureInfo.InvariantCulture)}";
+
+    public sealed class DisplayNameForm
+    {
+        public UniqueObjectId UserId { get; set; }
+
+        [Required(ErrorMessage = "Display name cannot be empty.")]
+        [MaxLength(256, ErrorMessage = "Display name must be at most 256 characters.")]
+        public string? DisplayName { get; set; }
+    }
+
+    public sealed class RoleForm
+    {
+        public UniqueObjectId UserId { get; set; }
+        public string? Role { get; set; }
+    }
+
+    public sealed class PermissionForm
+    {
+        public UniqueObjectId UserId { get; set; }
+        public string? Permission { get; set; }
+    }
+
+    public sealed class UserActionForm
+    {
+        public UniqueObjectId UserId { get; set; }
+    }
+
+    public sealed class LinkAuthorForm
+    {
+        public UniqueObjectId UserId { get; set; }
+        public string? AuthorId { get; set; }
+    }
+
+    public sealed class AuthorActionForm
+    {
+        public UniqueObjectId UserId { get; set; }
+        public UniqueObjectId AuthorId { get; set; }
+    }
+}

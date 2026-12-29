@@ -1,0 +1,770 @@
+@page "/account/manage"
+@attribute [Authorize]
+@inject BffAccountService AccountService
+@inject IdentityRedirectManager RedirectManager
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>My account - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Account</p>
+        <h1>My account</h1>
+        <p class="lead">Manage your profile, sign-in methods, linked content and uploaded objects.</p>
+    </div>
+</div>
+
+@if (_loadError is not null)
+{
+    <div class="alert alert--error" role="alert">@_loadError</div>
+}
+else if (_info is null)
+{
+    <p class="muted">Loading your account...</p>
+}
+else
+{
+    @if (_statusMessage is not null)
+    {
+        <div class="alert alert--success" role="status">@_statusMessage</div>
+    }
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="alert">@_errorMessage</div>
+    }
+
+    <div class="account-sections">
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Account overview</h2>
+            </div>
+            <div class="meta-grid">
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Username</span>
+                    <span class="meta-cell__value">@_username</span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Email</span>
+                    <span class="meta-cell__value">@_info.Email</span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Email confirmed</span>
+                    <span class="meta-cell__value">
+                        <span class="badge @(_info.IsEmailConfirmed ? "badge--success" : "badge--warning")">@(_info.IsEmailConfirmed ? "Yes" : "No")</span>
+                    </span>
+                </div>
+                <div class="meta-cell">
+                    <span class="meta-cell__label">Objects owned</span>
+                    <span class="meta-cell__value">@_ownedObjects.Count</span>
+                </div>
+            </div>
+
+            @if (!_info.IsEmailConfirmed)
+            {
+                <div class="alert alert--warning row row--between row--wrap">
+                    <span>Your email address has not been confirmed yet.</span>
+                    <EditForm Model="ResendInput" FormName="account-resend" method="post" OnValidSubmit="ResendAsync">
+                        <button class="btn btn--secondary btn--sm" type="submit">Resend confirmation email</button>
+                    </EditForm>
+                </div>
+            }
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Sign-in methods</h2>
+            </div>
+            <p class="hint">Discord is the default sign-in method. Local email and password sign-in remains available as a secondary method. You can connect additional providers to this account.</p>
+            @if (_accountProviders is null)
+            {
+                <p class="muted">Unable to load your sign-in methods right now.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Method</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Local password</td>
+                                <td>
+                                    <span class="badge @(_accountProviders.HasLocalPassword ? "badge--success" : "badge--neutral")">@(_accountProviders.HasLocalPassword ? "Connected" : "Not set")</span>
+                                </td>
+                                <td class="col-actions">
+                                    <span class="muted">@(_accountProviders.HasLocalPassword ? "Manage below" : "Set a password below")</span>
+                                </td>
+                            </tr>
+                            @foreach (var provider in _accountProviders.Providers)
+                            {
+                                <tr>
+                                    <td>@provider.DisplayName</td>
+                                    <td>
+                                        <span class="badge @(provider.IsLinked ? "badge--success" : "badge--neutral")">@(provider.IsLinked ? "Connected" : "Not connected")</span>
+                                    </td>
+                                    <td class="col-actions">
+                                        @if (provider.IsLinked && provider.CanUnlink)
+                                        {
+                                            <form method="post" action="@($"/bff/account/providers/{provider.Provider}/unlink")">
+                                                <AntiforgeryToken />
+                                                <button class="btn btn--secondary btn--sm" type="submit" data-confirm="Disconnect @provider.DisplayName from your account?">Disconnect</button>
+                                            </form>
+                                        }
+                                        else if (provider.IsLinked)
+                                        {
+                                            <span class="muted">Your only sign-in method</span>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" action="@($"/bff/auth/{provider.Provider}/link/start")">
+                                                <AntiforgeryToken />
+                                                <button class="btn btn--secondary btn--sm" type="submit">Connect @provider.DisplayName</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Linked authors</h2>
+            </div>
+            <p class="hint">Author pseudonyms linked to your account by an administrator or curator. Your login account is separate from author pseudonyms, and objects or packs you create can credit these authors.</p>
+            @if (_currentUser?.LinkedAuthors is { Count: > 0 } linkedAuthors)
+            {
+                <ItemRefList Items="linkedAuthors.Select(a => new DtoItemRef(a.Id, a.Name)).ToList()" BasePath="/authors" />
+            }
+            else
+            {
+                <p class="muted">No author pseudonyms are linked to your account yet.</p>
+            }
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Display name</h2>
+            </div>
+            <p class="hint">This is the name shown across the Object Service.</p>
+            <EditForm Model="DisplayNameInput" FormName="account-display-name" method="post" OnValidSubmit="UpdateDisplayNameAsync">
+                <DataAnnotationsValidator />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="accountDisplayName">Display name</label>
+                        <InputText @bind-Value="DisplayNameInput.DisplayName" id="accountDisplayName" class="field-input" autocomplete="username" />
+                        <ValidationMessage For="() => DisplayNameInput.DisplayName" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Update display name</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Change email or password</h2>
+            </div>
+            <p class="hint">Leave a field blank to keep it unchanged. Setting a new password requires your current password.</p>
+            <EditForm Model="ChangeInfoInput" FormName="account-change-info" method="post" OnValidSubmit="ChangeInfoAsync">
+                <DataAnnotationsValidator />
+                <div class="form-grid">
+                    <div class="field field--full">
+                        <label class="field-label" for="accountNewEmail">New email</label>
+                        <InputText @bind-Value="ChangeInfoInput.NewEmail" id="accountNewEmail" class="field-input" autocomplete="email" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="accountOldPassword">Current password</label>
+                        <InputText @bind-Value="ChangeInfoInput.OldPassword" id="accountOldPassword" type="password" class="field-input" autocomplete="current-password" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="accountNewPassword">New password</label>
+                        <InputText @bind-Value="ChangeInfoInput.NewPassword" id="accountNewPassword" type="password" class="field-input" autocomplete="new-password" />
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn--primary" type="submit">Update account details</button>
+                </div>
+            </EditForm>
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Liked objects</h2>
+            </div>
+            @if (_likedObjects.Count == 0)
+            {
+                <p class="muted">You have not liked any objects yet.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Uploaded</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var obj in _likedObjects)
+                            {
+                                var title = ObjectBrowseService.ResolveTitle(obj);
+                                <tr>
+                                    <td><a href="@($"/objects/{obj.Id}")">@title</a></td>
+                                    <td>@obj.ObjectType</td>
+                                    <td>@obj.ObjectSource</td>
+                                    <td class="nowrap">@DisplayFormat.Date(obj.UploadedDate)</td>
+                                    <td class="col-actions">
+                                        <a class="btn btn--secondary btn--sm" href="@($"/objects/{obj.Id}")">View</a>
+                                        <EditForm Model="UnlikeInput" FormName="account-unlike" method="post" OnValidSubmit="UnlikeAsync">
+                                            <input type="hidden" name="UnlikeInput.Id" value="@obj.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--secondary btn--sm" type="submit">Unlike</button>
+                                        </EditForm>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Your object packs</h2>
+            </div>
+            @if (_myObjectPacks.Count == 0)
+            {
+                <p class="muted">You have not created any object packs yet. <a href="/objectpacks">Browse object packs</a>.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Uploaded</th>
+                                <th scope="col">Authors</th>
+                                <th scope="col">Tags</th>
+                                <th scope="col">Objects</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pack in _myObjectPacks)
+                            {
+                                <tr>
+                                    <td><a href="@($"/objectpacks/{pack.Id}")">@pack.Name</a></td>
+                                    <td class="nowrap">@DisplayFormat.Date(pack.UploadedDate)</td>
+                                    <td>@pack.AuthorCount</td>
+                                    <td>@pack.TagCount</td>
+                                    <td>@pack.ObjectCount</td>
+                                    <td class="col-actions">
+                                        <a class="btn btn--secondary btn--sm" href="@($"/objectpacks/{pack.Id}")">View</a>
+                                        <EditForm Model="DeleteObjectPackInput" FormName="account-delete-objectpack" method="post" OnValidSubmit="DeleteObjectPackAsync">
+                                            <input type="hidden" name="DeleteObjectPackInput.Id" value="@pack.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete object pack '@pack.Name'?">Delete</button>
+                                        </EditForm>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Your scenario packs</h2>
+            </div>
+            @if (_myScenarioPacks.Count == 0)
+            {
+                <p class="muted">You have not created any scenario packs yet. <a href="/scenariopacks">Browse scenario packs</a>.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Uploaded</th>
+                                <th scope="col">Authors</th>
+                                <th scope="col">Tags</th>
+                                <th scope="col">Files</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var pack in _myScenarioPacks)
+                            {
+                                <tr>
+                                    <td><a href="@($"/scenariopacks/{pack.Id}")">@pack.Name</a></td>
+                                    <td class="nowrap">@DisplayFormat.Date(pack.UploadedDate)</td>
+                                    <td>@pack.AuthorCount</td>
+                                    <td>@pack.TagCount</td>
+                                    <td>@pack.FileCount</td>
+                                    <td class="col-actions">
+                                        <a class="btn btn--secondary btn--sm" href="@($"/scenariopacks/{pack.Id}")">View</a>
+                                        <EditForm Model="DeleteScenarioPackInput" FormName="account-delete-scenariopack" method="post" OnValidSubmit="DeleteScenarioPackAsync">
+                                            <input type="hidden" name="DeleteScenarioPackInput.Id" value="@pack.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete scenario pack '@pack.Name'?">Delete</button>
+                                        </EditForm>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Your objects</h2>
+            </div>
+            @if (_ownedObjects.Count == 0)
+            {
+                <p class="muted">You have not uploaded any objects yet.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Uploaded</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var obj in _ownedObjects)
+                            {
+                                var title = string.IsNullOrWhiteSpace(obj.DisplayName) ? obj.InternalName : obj.DisplayName;
+                                <tr>
+                                    <td><a href="@($"/objects/{obj.Id}")">@title</a></td>
+                                    <td>@obj.ObjectType</td>
+                                    <td>@obj.ObjectSource</td>
+                                    <td class="nowrap">@DisplayFormat.Date(obj.UploadedDate)</td>
+                                    <td class="col-actions">
+                                        <a class="btn btn--secondary btn--sm" href="@($"/objects/{obj.Id}")">View</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="row row--between row--wrap">
+                <div>
+                    <h2 class="section-heading">Your data</h2>
+                    <p class="hint">Download a JSON copy of the personal data stored about your account, including your profile, likes, linked authors and packs.</p>
+                </div>
+                <a class="btn btn--secondary" href="/bff/account/export">Download my data</a>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="row row--between row--wrap">
+                <div>
+                    <h2 class="section-heading">Sign out</h2>
+                    <p class="hint">End your session on this device.</p>
+                </div>
+                <form method="post" action="/bff/logout">
+                    <AntiforgeryToken />
+                    <button class="btn btn--secondary" type="submit">Log out</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel panel--danger stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete account</h2>
+            </div>
+            <p class="hint">This action cannot be undone. Deleting your account removes your sign-in methods and sessions, your likes and linked authors, and deletes the object packs and scenario packs you own. Objects you uploaded remain available but are no longer associated with your account, and author pseudonyms are kept.</p>
+            <EditForm Model="DeleteInput" FormName="account-delete" method="post" OnValidSubmit="DeleteAccountAsync">
+                <DataAnnotationsValidator />
+                <div class="field field--checkbox">
+                    <InputCheckbox @bind-Value="DeleteInput.Confirmed" id="accountDeleteConfirm" />
+                    <label for="accountDeleteConfirm">I understand that deleting my account cannot be undone.</label>
+                    <ValidationMessage For="() => DeleteInput.Confirmed" />
+                </div>
+                <button class="btn btn--danger" type="submit">Delete my account</button>
+            </EditForm>
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "linked")] public string? LinkedProvider { get; set; }
+    [SupplyParameterFromQuery(Name = "linkError")] public string? LinkError { get; set; }
+
+    [SupplyParameterFromForm(FormName = "account-resend")] private EmptyModel ResendInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-display-name")] private DisplayNameModel DisplayNameInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-change-info")] private ChangeInfoModel ChangeInfoInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-delete")] private DeleteAccountModel DeleteInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-unlike")] private IdModel UnlikeInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-delete-objectpack")] private IdModel DeleteObjectPackInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "account-delete-scenariopack")] private IdModel DeleteScenarioPackInput { get; set; } = new();
+
+    private InfoResponse? _info;
+    private string _username = string.Empty;
+    private DtoAccountProviders? _accountProviders;
+    private DtoCurrentUser? _currentUser;
+    private List<DtoObjectEntry> _ownedObjects = [];
+    private List<DtoObjectEntry> _likedObjects = [];
+    private List<DtoObjectPackListEntry> _myObjectPacks = [];
+    private List<DtoScenarioPackListEntry> _myScenarioPacks = [];
+    private string? _loadError;
+    private string? _errorMessage;
+    private string? _statusMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _username = state.User.Identity?.Name ?? string.Empty;
+        }
+
+        try
+        {
+            _info = await AccountService.GetInfoAsync();
+        }
+        catch (ApiException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            RedirectManager.RedirectTo("/account/login?returnUrl=%2Faccount%2Fmanage");
+            return;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadError = "Unable to load your account right now.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(DisplayNameInput.DisplayName))
+        {
+            DisplayNameInput.DisplayName = _username;
+        }
+
+        try
+        {
+            _accountProviders = await ApiClient.GetAccountProvidersAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _accountProviders = null;
+        }
+
+        try
+        {
+            _currentUser = await ApiClient.GetCurrentUserAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _currentUser = null;
+        }
+
+        ApplyLinkStatusMessages();
+
+        await LoadUserContentAsync();
+    }
+
+    private void ApplyLinkStatusMessages()
+    {
+        if (!string.IsNullOrWhiteSpace(LinkedProvider))
+        {
+            var name = _accountProviders?.Providers
+                .FirstOrDefault(p => string.Equals(p.Provider, LinkedProvider, StringComparison.OrdinalIgnoreCase))?.DisplayName
+                ?? "the provider";
+            _statusMessage = $"Connected {name} to your account.";
+        }
+        else if (!string.IsNullOrWhiteSpace(LinkError))
+        {
+            _errorMessage = LinkError switch
+            {
+                "linked" => "That sign-in method is already connected to another account.",
+                "expired" => "The connection request expired. Please try again.",
+                _ => "Unable to connect that sign-in method right now.",
+            };
+        }
+    }
+
+    private async Task LoadUserContentAsync()
+    {
+        try
+        {
+            _ownedObjects = [.. (await ApiClient.ListMineObjectsAsync()).OrderByDescending(o => o.UploadedDate)];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _ownedObjects = [];
+        }
+
+        try
+        {
+            _likedObjects = [.. await ApiClient.ListLikedObjectsAsync()];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _likedObjects = [];
+        }
+
+        try
+        {
+            _myObjectPacks = [.. (await ApiClient.ListMyObjectPacksAsync()).OrderByDescending(p => p.UploadedDate)];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _myObjectPacks = [];
+        }
+
+        try
+        {
+            _myScenarioPacks = [.. (await ApiClient.ListMyScenarioPacksAsync()).OrderByDescending(p => p.UploadedDate)];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _myScenarioPacks = [];
+        }
+    }
+
+    private async Task UpdateDisplayNameAsync()
+    {
+        var name = DisplayNameInput.DisplayName?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Display name cannot be empty.";
+            return;
+        }
+
+        try
+        {
+            var updated = await AccountService.UpdateDisplayNameAsync(name);
+            RedirectManager.RedirectToWithStatus("/account/manage", $"Display name updated to \"{updated}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update display name." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update display name.";
+        }
+    }
+
+    private async Task ChangeInfoAsync()
+    {
+        var newEmail = string.IsNullOrWhiteSpace(ChangeInfoInput.NewEmail) ? null : ChangeInfoInput.NewEmail.Trim();
+        var oldPassword = string.IsNullOrWhiteSpace(ChangeInfoInput.OldPassword) ? null : ChangeInfoInput.OldPassword;
+        var newPassword = string.IsNullOrWhiteSpace(ChangeInfoInput.NewPassword) ? null : ChangeInfoInput.NewPassword;
+
+        if (newEmail is null && newPassword is null)
+        {
+            _errorMessage = "Enter a new email address or a new password.";
+            return;
+        }
+
+        if (newPassword is not null && oldPassword is null)
+        {
+            _errorMessage = "Enter your current password to set a new password.";
+            return;
+        }
+
+        try
+        {
+            var previousEmail = _info?.Email;
+            var result = await AccountService.ChangeInfoAsync(new InfoRequest(newEmail, oldPassword, newPassword));
+            var message = newEmail is not null && !string.Equals(result.Email, previousEmail, StringComparison.OrdinalIgnoreCase)
+                ? "Account details updated. Please check your email to confirm your new address."
+                : "Account details updated.";
+            RedirectManager.RedirectToWithStatus("/account/manage", message, HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update account details." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update account details.";
+        }
+    }
+
+    private async Task ResendAsync()
+    {
+        try
+        {
+            await AccountService.ResendConfirmationAsync(_info?.Email ?? string.Empty);
+            RedirectManager.RedirectToWithStatus("/account/manage", "Confirmation email sent.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to resend the confirmation email." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to resend the confirmation email.";
+        }
+    }
+
+    private async Task UnlikeAsync()
+    {
+        if (UnlikeInput?.Id is not { } id || id == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApiClient.UnlikeObjectAsync(id);
+            RedirectManager.RedirectToWithStatus("/account/manage", "Object removed from your likes.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update your likes." : ex.Message;
+            await LoadUserContentAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update your likes.";
+            await LoadUserContentAsync();
+        }
+    }
+
+    private async Task DeleteObjectPackAsync()
+    {
+        if (DeleteObjectPackInput?.Id is not { } id || id == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteObjectPackAsync(id);
+            if (!deleted)
+            {
+                _errorMessage = "Failed to delete object pack.";
+                await LoadUserContentAsync();
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/account/manage", "Object pack deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete object pack." : ex.Message;
+            await LoadUserContentAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete object pack.";
+            await LoadUserContentAsync();
+        }
+    }
+
+    private async Task DeleteScenarioPackAsync()
+    {
+        if (DeleteScenarioPackInput?.Id is not { } id || id == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteScenarioPackAsync(id);
+            if (!deleted)
+            {
+                _errorMessage = "Failed to delete scenario pack.";
+                await LoadUserContentAsync();
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/account/manage", "Scenario pack deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete scenario pack." : ex.Message;
+            await LoadUserContentAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete scenario pack.";
+            await LoadUserContentAsync();
+        }
+    }
+
+    private async Task DeleteAccountAsync()
+    {
+        try
+        {
+            await AccountService.DeleteOwnAccountAsync();
+            RedirectManager.RedirectToWithStatus("/", "Your account has been deleted. Thank you for using OpenLoco Object Service.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete your account." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete your account.";
+        }
+    }
+
+    public sealed class EmptyModel
+    {
+    }
+
+    public sealed class IdModel
+    {
+        public ulong Id { get; set; }
+    }
+
+    public sealed class DeleteAccountModel
+    {
+        [Range(typeof(bool), "true", "true", ErrorMessage = "Please confirm that you want to delete your account.")]
+        public bool Confirmed { get; set; }
+    }
+
+    public sealed class DisplayNameModel
+    {
+        [Required(ErrorMessage = "Display name cannot be empty.")]
+        [MaxLength(256, ErrorMessage = "Display name must be at most 256 characters.")]
+        public string? DisplayName { get; set; }
+    }
+
+    public sealed class ChangeInfoModel
+    {
+        [EmailAddress(ErrorMessage = "Please enter a valid email address.")]
+        public string? NewEmail { get; set; }
+
+        [DataType(DataType.Password)]
+        public string? OldPassword { get; set; }
+
+        [DataType(DataType.Password)]
+        public string? NewPassword { get; set; }
+    }
+}

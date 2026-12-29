@@ -1,0 +1,77 @@
+@page "/account/resend-confirmation"
+@inject BffAccountService AccountService
+@attribute [AllowAnonymous]
+
+<PageTitle>Resend confirmation email - OpenLoco Object Service</PageTitle>
+
+<section class="auth-shell">
+    <div class="auth-card stack">
+        <div class="auth-card__header">
+            <p class="eyebrow">Account</p>
+            <h1>Resend confirmation email</h1>
+            <p class="lead">We will send a new confirmation link to your email address.</p>
+        </div>
+
+        @if (_sent)
+        {
+            <div class="alert alert--success" role="status">If your email is registered and unconfirmed, a confirmation email has been sent.</div>
+        }
+        else
+        {
+            @if (_errorMessage is not null)
+            {
+                <div class="alert alert--error" role="alert">@_errorMessage</div>
+            }
+
+            <EditForm Model="Input" FormName="resend-confirmation" method="post" OnValidSubmit="ResendAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+
+                <div class="field">
+                    <label class="field-label" for="resendEmail">Email</label>
+                    <InputText @bind-Value="Input.Email" id="resendEmail" class="field-input" autocomplete="email" />
+                    <ValidationMessage For="() => Input.Email" />
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn btn--primary" type="submit">Resend confirmation email</button>
+                </div>
+            </EditForm>
+        }
+
+        <div class="auth-links">
+            <a href="/account/login">Back to log in</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromForm(FormName = "resend-confirmation")] private ResendModel Input { get; set; } = new();
+
+    private string? _errorMessage;
+    private bool _sent;
+
+    private async Task ResendAsync()
+    {
+        try
+        {
+            await AccountService.ResendConfirmationAsync(Input.Email);
+            _sent = true;
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to resend the confirmation email." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Unable to reach the Object Service API. Please try again later.";
+        }
+    }
+
+    public sealed class ResendModel
+    {
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string Email { get; set; } = string.Empty;
+    }
+}

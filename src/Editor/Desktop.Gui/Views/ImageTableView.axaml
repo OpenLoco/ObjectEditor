@@ -1,0 +1,318 @@
+<UserControl
+xmlns="https://github.com/avaloniaui"
+xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+xmlns:amxc="using:Avalonia.Markup.Xaml.Converters"
+xmlns:avc="using:Avalonia.Controls"
+xmlns:paz="using:Avalonia.Controls.PanAndZoom"
+xmlns:vi="using:Gui.Views"
+xmlns:cnv="using:Gui.Converters"
+xmlns:vmg="using:Gui.ViewModels.Graphics"
+xmlns:vmlt="using:Gui.ViewModels.LocoTypes"
+xmlns:system="clr-namespace:System;assembly=mscorlib"
+mc:Ignorable="d"
+d:DesignWidth="1280"
+d:DesignHeight="720"
+x:Class="Gui.Views.ImageTableView"
+x:DataType="vmg:ImageTableViewModel">
+
+	<UserControl.Resources>
+		<amxc:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
+		<cnv:NegativeValueConverter x:Key="NegativeValueConverter"/>
+		<cnv:ColourArrayToGradientStopsConverter x:Key="ColourArrayToGradientStopsConverter" />
+	</UserControl.Resources>
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<WrapPanel Orientation="Horizontal">
+				<TextBlock Classes="muted" VerticalAlignment="Center" Margin="4,0,8,0" Text="{Binding ImageCount}" />
+				<SplitButton Command="{Binding ImportImagesCommand}" ToolTip.Tip="Import a directory of .pngs">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Kind="FolderUpload" Width="16" Height="16" />
+						<TextBlock VerticalAlignment="Center">Import</TextBlock>
+					</StackPanel>
+					<SplitButton.Flyout>
+						<MenuFlyout Placement="BottomEdgeAlignedRight">
+							<MenuItem Header="Import json offsets" Command="{Binding ImportJsonOffsetsCommand}" ToolTip.Tip="Import only the sprites.json offsets" />
+						</MenuFlyout>
+					</SplitButton.Flyout>
+				</SplitButton>
+				<SplitButton Command="{Binding ExportImagesCommand}" CommandParameter="{x:False}" ToolTip.Tip="Export all images as .pngs to a directory, using the image table index as the filename">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Kind="FolderDownload" Width="16" Height="16" />
+						<TextBlock VerticalAlignment="Center">Export</TextBlock>
+					</StackPanel>
+					<SplitButton.Flyout>
+						<MenuFlyout Placement="BottomEdgeAlignedRight">
+							<MenuItem Header="Export with image and group names" Command="{Binding ExportImagesCommand}" CommandParameter="{x:True}" ToolTip.Tip="Export all images as .pngs to a directory, using the image and group names as the filename" />
+						</MenuFlyout>
+					</SplitButton.Flyout>
+				</SplitButton>
+				<Button Classes="toolbar" Command="{Binding ReloadImageTableGroupingCommand}" ToolTip.Tip="Reload image table grouping from the JSON configuration file">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+						<TextBlock VerticalAlignment="Center">Reload grouping</TextBlock>
+					</StackPanel>
+				</Button>
+				<Button Classes="toolbar">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Kind="Palette" Width="16" Height="16" />
+						<TextBlock VerticalAlignment="Center">Colours</TextBlock>
+					</StackPanel>
+					<Button.Flyout>
+						<Flyout>
+							<StackPanel Spacing="4" MinWidth="220">
+								<Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="Background colour">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Kind="PaletteOutline" Width="16" Height="16" />
+										<TextBlock VerticalAlignment="Center">Background colour</TextBlock>
+									</StackPanel>
+									<Button.Flyout>
+										<Flyout>
+											<ColorView Name="ImageBackgroundColorView" Color="{DynamicResource ImagePreviewBackgroundColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+												<ColorView.Palette>
+													<avc:FluentColorPalette />
+												</ColorView.Palette>
+											</ColorView>
+										</Flyout>
+									</Button.Flyout>
+								</Button>
+								<ComboBox ItemsSource="{Binding ColourSwatches}" SelectedItem="{Binding SelectedPrimarySwatch}" HorizontalAlignment="Stretch" ToolTip.Tip="Primary remap swatch">
+									<ComboBox.ItemContainerTheme>
+										<ControlTheme TargetType="ComboBoxItem">
+											<Setter Property="Padding" Value="0" />
+											<Setter Property="Margin" Value="0" />
+										</ControlTheme>
+									</ComboBox.ItemContainerTheme>
+									<ComboBox.ItemTemplate>
+										<DataTemplate>
+											<Border Margin="0">
+												<Border.Background>
+													<LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+														<LinearGradientBrush.GradientStops>
+															<Binding Path="GradientColours">
+																<Binding.Converter>
+																	<cnv:ColourArrayToGradientStopsConverter />
+																</Binding.Converter>
+															</Binding>
+														</LinearGradientBrush.GradientStops>
+													</LinearGradientBrush>
+												</Border.Background>
+												<TextBlock Text="{Binding Swatch}" Margin="5" VerticalAlignment="Center"/>
+											</Border>
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+								<ComboBox ItemsSource="{Binding ColourSwatches}" SelectedItem="{Binding SelectedSecondarySwatch}" HorizontalAlignment="Stretch" ToolTip.Tip="Secondary remap swatch">
+									<ComboBox.ItemContainerTheme>
+										<ControlTheme TargetType="ComboBoxItem">
+											<Setter Property="Padding" Value="0" />
+											<Setter Property="Margin" Value="0" />
+										</ControlTheme>
+									</ComboBox.ItemContainerTheme>
+									<ComboBox.ItemTemplate>
+										<DataTemplate>
+											<Border Margin="0">
+												<Border.Background>
+													<LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+														<LinearGradientBrush.GradientStops>
+															<Binding Path="GradientColours">
+																<Binding.Converter>
+																	<cnv:ColourArrayToGradientStopsConverter />
+																</Binding.Converter>
+															</Binding>
+														</LinearGradientBrush.GradientStops>
+													</LinearGradientBrush>
+												</Border.Background>
+												<TextBlock Text="{Binding Swatch}" Margin="5" VerticalAlignment="Center"/>
+											</Border>
+										</DataTemplate>
+									</ComboBox.ItemTemplate>
+								</ComboBox>
+							</StackPanel>
+						</Flyout>
+					</Button.Flyout>
+				</Button>
+				<Button Classes="toolbar" ToolTip.Tip="Bulk image editing options">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Kind="FolderEdit" Width="16" Height="16" />
+						<TextBlock VerticalAlignment="Center">Bulk editing</TextBlock>
+					</StackPanel>
+					<Button.Flyout>
+						<Flyout>
+							<StackPanel Spacing="4" MinWidth="220">
+								<Button Command="{Binding CropAllImagesCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="Crops all images and adjusts offsets">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Kind="Crop" Width="16" Height="16" />
+										<TextBlock VerticalAlignment="Center">Crop</TextBlock>
+									</StackPanel>
+								</Button>
+								<Button Command="{Binding DitherAllImagesCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" ToolTip.Tip="Applies the chosen dithering method to all images">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Kind="Palette" Width="16" Height="16" />
+										<TextBlock VerticalAlignment="Center">Dither</TextBlock>
+									</StackPanel>
+								</Button>
+								<TextBlock Classes="section" Margin="0,4,0,0" Text="Offsets"/>
+								<UniformGrid Columns="2">
+									<Button Command="{Binding ZeroOffsetAllImagesCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Sets all image offsets to 0">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<materialIcons:MaterialIcon Kind="PanTopLeft" Width="16" Height="16" />
+											<TextBlock VerticalAlignment="Center">Zero</TextBlock>
+										</StackPanel>
+									</Button>
+									<Button Command="{Binding CenterOffsetAllImagesCommand}" HorizontalAlignment="Stretch" ToolTip.Tip="Sets all image offsets to the centre of the image">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<materialIcons:MaterialIcon Kind="Pan" Width="16" Height="16" />
+											<TextBlock VerticalAlignment="Center">Center</TextBlock>
+										</StackPanel>
+									</Button>
+									<Button Command="{Binding TranslateXOffsetAllImagesCommand}" CommandParameter="-1" HorizontalAlignment="Stretch" ToolTip.Tip="Move all image offsets left">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<materialIcons:MaterialIcon Kind="ArrowLeft" Width="16" Height="16" />
+											<TextBlock VerticalAlignment="Center">X--</TextBlock>
+										</StackPanel>
+									</Button>
+									<Button Command="{Binding TranslateXOffsetAllImagesCommand}" CommandParameter="1" HorizontalAlignment="Stretch" ToolTip.Tip="Move all image offsets right">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<materialIcons:MaterialIcon Kind="ArrowRight" Width="16" Height="16" />
+											<TextBlock VerticalAlignment="Center">X++</TextBlock>
+										</StackPanel>
+									</Button>
+									<Button Command="{Binding TranslateYOffsetAllImagesCommand}" CommandParameter="-1" HorizontalAlignment="Stretch" ToolTip.Tip="Move all image offsets up">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<materialIcons:MaterialIcon Kind="ArrowUp" Width="16" Height="16" />
+											<TextBlock VerticalAlignment="Center">Y--</TextBlock>
+										</StackPanel>
+									</Button>
+									<Button Command="{Binding TranslateYOffsetAllImagesCommand}" CommandParameter="1" HorizontalAlignment="Stretch" ToolTip.Tip="Move all image offsets down">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<materialIcons:MaterialIcon Kind="ArrowDown" Width="16" Height="16" />
+											<TextBlock VerticalAlignment="Center">Y++</TextBlock>
+										</StackPanel>
+									</Button>
+								</UniformGrid>
+							</StackPanel>
+						</Flyout>
+					</Button.Flyout>
+				</Button>
+			</WrapPanel>
+		</Border>
+		<Grid ColumnDefinitions="*, Auto, *">
+			<ScrollViewer Grid.Column="0" Margin="8">
+				<DockPanel>
+					<Panel Width="16" DockPanel.Dock="Right"></Panel>
+					<ItemsControl ItemsSource="{Binding GroupedImageViewModels}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Expander Header="{Binding GroupName}" IsExpanded="True" HorizontalAlignment="Stretch">
+									<ListBox ItemsSource="{Binding Images}" SelectionMode="Multiple" Selection="{Binding SelectionModel}" Background="{Binding #ImageBackgroundColorView.Color, ConverterParameter={x:Static Brushes.Transparent}, Converter={StaticResource ColorToBrushConverter}}">
+										<!--<ListBox.ContextMenu>
+										<ContextMenu>
+										<MenuItem Header="Append new image" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).AppendImageCommand}" CommandParameter="{Binding GroupName}"/>
+										</ContextMenu>
+										</ListBox.ContextMenu>-->
+										<ListBox.ItemsPanel>
+											<ItemsPanelTemplate>
+												<WrapPanel/>
+											</ItemsPanelTemplate>
+										</ListBox.ItemsPanel>
+										<ListBox.ItemTemplate>
+											<DataTemplate>
+												<Image Source="{Binding DisplayedImage}" Stretch="None" Margin="0">
+													<Image.ContextMenu>
+														<ContextMenu>
+															<MenuItem Header="Export" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).ExportImageCommand}" CommandParameter="{Binding}"/>
+															<MenuItem Header="Replace" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).ReplaceImageCommand}" CommandParameter="{Binding}"/>
+															<MenuItem Header="Dither" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).DitherImageCommand}" CommandParameter="{Binding}"/>
+															<MenuItem Header="Crop" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).CropImageCommand}"/>
+															<MenuItem Header="Delete" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).DeleteImageCommand}"/>
+															<MenuItem Header="Insert before" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).InsertImageAtCommand}" CommandParameter="{x:True}"/>
+															<MenuItem Header="Insert after" Command="{Binding $parent[Grid].((vmg:ImageTableViewModel)DataContext).InsertImageAtCommand}" CommandParameter="{x:False}"/>
+														</ContextMenu>
+													</Image.ContextMenu>
+												</Image>
+											</DataTemplate>
+										</ListBox.ItemTemplate>
+									</ListBox>
+								</Expander>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</ScrollViewer>
+			<GridSplitter Grid.Column="1" />
+			<DockPanel Grid.Column="2" Margin="8">
+				<StackPanel DockPanel.Dock="Top" Orientation="Vertical" VerticalAlignment="Center" Spacing="4">
+					<DockPanel>
+						<TextBlock Classes="muted" Width="128" VerticalAlignment="Center" Text="{Binding AnimationSpeed, StringFormat='Animation FPS: {0}'}" />
+						<Slider DockPanel.Dock="Right" Value="{Binding AnimationSpeed, Mode=TwoWay}" TickPlacement="Outside" Minimum="1" Maximum="80" TickFrequency="10"/>
+					</DockPanel>
+					<UniformGrid Rows="1">
+						<Button Classes="toolbar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Select preview background colour">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Kind="Palette" Width="16" Height="16" />
+								<TextBlock VerticalAlignment="Center">Background</TextBlock>
+							</StackPanel>
+							<Button.Flyout >
+								<Flyout>
+									<ColorView Name="ImageColorViewPreviewBackground" Color="{DynamicResource ImagePreviewBackgroundColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+										<ColorView.Palette>
+											<avc:FluentColorPalette />
+										</ColorView.Palette>
+									</ColorView>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+						<Button Classes="toolbar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Select border preview colour">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Kind="Palette" Width="16" Height="16" />
+								<TextBlock VerticalAlignment="Center">Border</TextBlock>
+							</StackPanel>
+							<Button.Flyout >
+								<Flyout>
+									<ColorView Name="ImageColorViewBorder" Color="{DynamicResource ImagePreviewBorderColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+										<ColorView.Palette>
+											<avc:FluentColorPalette />
+										</ColorView.Palette>
+									</ColorView>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+						<Button Classes="toolbar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Select origin point colour">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Kind="Palette" Width="16" Height="16" />
+								<TextBlock VerticalAlignment="Center">Origin</TextBlock>
+							</StackPanel>
+							<Button.Flyout >
+								<Flyout>
+									<ColorView Name="ImageColorViewOriginPoint" Color="{DynamicResource ImagePreviewOriginColor}" IsColorModelVisible="False" IsColorSpectrumVisible="False" IsColorComponentsVisible="False">
+										<ColorView.Palette>
+											<avc:FluentColorPalette />
+										</ColorView.Palette>
+									</ColorView>
+								</Flyout>
+							</Button.Flyout>
+						</Button>
+					</UniformGrid>
+					<paz:ZoomBorder Name="ZoomBorder" MinHeight="256" Stretch="None" ZoomSpeed="2.0" MinZoomX="0.5" MaxZoomX="64" MinZoomY="0.5" MaxZoomY="64" ClipToBounds="True" Focusable="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" PanButton="Left" Background="{DynamicResource PreviewBackgroundBrush}">
+						<!-- Image list -->
+						<Canvas HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource PreviewBackgroundBrush}">
+							<!--Bounding box-->
+							<Rectangle Canvas.Left="{Binding SelectedImage.SelectedBitmapPreviewBorder.X}" Canvas.Top="{Binding SelectedImage.SelectedBitmapPreviewBorder.Y}"  StrokeThickness="1.0" Width="{Binding SelectedImage.SelectedBitmapPreviewBorder.Width}" Height="{Binding SelectedImage.SelectedBitmapPreviewBorder.Height}" Opacity="1.0" Fill="{Binding #ImageColorViewPreviewBackground.Color, ConverterParameter={x:Static Brushes.Transparent}, Converter={StaticResource ColorToBrushConverter}}" Stroke="{Binding #ImageColorViewBorder.Color, ConverterParameter={x:Static Brushes.Transparent}, Converter={StaticResource ColorToBrushConverter}}" />
+							<!--Image-->
+							<Image Canvas.Left="{Binding SelectedImage.XOffset}" Canvas.Top="{Binding SelectedImage.YOffset}" Source="{Binding SelectedImage.DisplayedImage}" RenderOptions.BitmapInterpolationMode="None" Stretch="None"/>
+							<!--Origin point-->
+							<Rectangle Canvas.Left="0" Canvas.Top="0" Width="1" Height="1" Opacity="1.0" Fill="{Binding #ImageColorViewOriginPoint.Color, ConverterParameter={x:Static Brushes.Transparent}, Converter={StaticResource ColorToBrushConverter}}" />
+						</Canvas>
+					</paz:ZoomBorder>
+					<TextBlock Classes="muted" HorizontalAlignment="Center" Text="{Binding #ZoomBorder.ZoomX, StringFormat='Zoom: {0:F2}x | \'R\' to reset'}"></TextBlock>
+				</StackPanel>
+				<ContentControl Content="{Binding SelectedImage}"/>
+			</DockPanel>
+		</Grid>
+	</DockPanel>
+</UserControl>

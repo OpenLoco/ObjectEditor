@@ -3,6 +3,14 @@
 		"avalonia-docs": {
 			"url": "https://docs-mcp.avaloniaui.net/mcp",
 			"type": "http"
+		},
+		"aspire": {
+			"type": "stdio",
+			"command": "aspire",
+				"args": [
+				"agent",
+				"mcp"
+			]
 		}
 	}
 }

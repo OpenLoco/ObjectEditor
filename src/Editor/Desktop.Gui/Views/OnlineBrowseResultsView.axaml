@@ -1,0 +1,155 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	xmlns:mo="using:Gui.Models"
+	xmlns:cnv="using:Gui.Converters"
+	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+	mc:Ignorable="d"
+	d:DesignWidth="448"
+	d:DesignHeight="768"
+	x:Class="Gui.Views.OnlineBrowseResultsView"
+	x:DataType="vm:FolderTreeViewModel">
+
+	<Design.DataContext>
+		<vm:DesignerOnlineBrowseResultsViewModel/>
+	</Design.DataContext>
+
+	<UserControl.Resources>
+		<cnv:EnumToMaterialIconConverter x:Key="EnumToMaterialIconConverter"/>
+	</UserControl.Resources>
+
+	<UserControl.DataTemplates>
+		<DataTemplate DataType="mo:OnlineAuthorBrowseResult">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+					<materialIcons:MaterialIcon Kind="Account" Width="16" Height="16" Margin="2" />
+					<StackPanel Grid.Column="1" Spacing="2">
+						<TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" />
+						<TextBlock Classes="muted" Text="{Binding Id}" />
+					</StackPanel>
+				</Grid>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate DataType="mo:OnlineTagBrowseResult">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+					<materialIcons:MaterialIcon Kind="Tag" Width="16" Height="16" Margin="2" />
+					<StackPanel Grid.Column="1" Spacing="2">
+						<TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" />
+						<TextBlock Classes="muted" Text="{Binding Id}" />
+					</StackPanel>
+				</Grid>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate DataType="mo:OnlineLicenceBrowseResult">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Expander IsExpanded="True">
+					<Expander.Header>
+						<Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+							<materialIcons:MaterialIcon Kind="License" Width="16" Height="16" Margin="2" />
+							<StackPanel Grid.Column="1" Spacing="2">
+								<TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" />
+								<TextBlock Classes="muted" Text="{Binding Id}" />
+							</StackPanel>
+						</Grid>
+					</Expander.Header>
+					<TextBox Margin="0,8,0,0" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" Text="{Binding Text}" IsVisible="{Binding HasText}" />
+				</Expander>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate DataType="mo:OnlineMissingObjectBrowseResult">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+					<materialIcons:MaterialIcon Kind="{Binding ObjectType, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" />
+					<StackPanel Grid.Column="1" Spacing="2">
+						<TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding DatName}" />
+						<TextBlock Classes="muted" Text="{Binding Id}" />
+					</StackPanel>
+					<StackPanel Grid.Column="2" HorizontalAlignment="Right" Spacing="2">
+						<TextBlock HorizontalAlignment="Right" FontWeight="SemiBold" Text="{Binding ObjectType}" />
+						<TextBlock Classes="muted" HorizontalAlignment="Right" FontFamily="Consolas" Text="{Binding DatChecksumHex}" />
+					</StackPanel>
+				</Grid>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate DataType="mo:OnlineGameFileBrowseResult">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Expander IsExpanded="True">
+					<Expander.Header>
+						<Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+							<materialIcons:MaterialIcon Kind="FileMusic" Width="16" Height="16" Margin="2" />
+							<StackPanel Grid.Column="1" Spacing="2">
+								<TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" />
+								<TextBlock Classes="muted" Text="{Binding Id}" />
+							</StackPanel>
+						</Grid>
+					</Expander.Header>
+					<StackPanel Spacing="6">
+						<TextBlock TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+						<TextBlock Classes="muted" Text="{Binding UploadedDate, StringFormat='Uploaded: {0}'}" />
+						<TextBlock Classes="muted" Text="{Binding ObjectSource, StringFormat='Source: {0}'}" />
+						<TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding AuthorsText, StringFormat='Authors: {0}'}" IsVisible="{Binding HasAuthors}" />
+						<TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding TagsText, StringFormat='Tags: {0}'}" IsVisible="{Binding HasTags}" />
+						<TextBlock Classes="muted" Text="{Binding LicenceName, StringFormat='Licence: {0}'}" />
+					</StackPanel>
+				</Expander>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate DataType="mo:OnlineItemPackBrowseResult">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Expander IsExpanded="True">
+					<Expander.Header>
+						<Grid ColumnDefinitions="Auto,*,Auto, Auto" ColumnSpacing="8">
+							<materialIcons:MaterialIcon Grid.Column="0" Kind="PackageVariantClosed" Width="16" Height="16" />
+							<TextBlock Grid.Column="1" FontSize="14" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Name}" />
+							<TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center" Text="{Binding ItemCountText}" />
+							<Button Grid.Column="3" Classes="icon" ToolTip.Tip="Download pack" Command="{Binding $parent[UserControl].((vm:FolderTreeViewModel)DataContext).DownloadOnlinePackCommand}" CommandParameter="{Binding}">
+								<materialIcons:MaterialIcon Kind="Download" Width="16" Height="16" />
+							</Button>
+						</Grid>
+					</Expander.Header>
+
+					<StackPanel Spacing="6">
+						<TextBlock TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+						<TextBlock Classes="muted" Text="{Binding CreatedDate, StringFormat='Created: {0}'}" IsVisible="{Binding HasModifiedDate}"/>
+						<TextBlock Classes="muted" Text="{Binding ModifiedDate, StringFormat='Modified: {0}'}" IsVisible="{Binding HasModifiedDate}"/>
+						<TextBlock Classes="muted" Text="{Binding UploadedDate, StringFormat='Uploaded: {0}'}" />
+						<TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding AuthorsText, StringFormat='Authors: {0}'}" IsVisible="{Binding HasAuthors}" />
+						<TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding TagsText, StringFormat='Tags: {0}'}" IsVisible="{Binding HasTags}" />
+						<TextBlock Classes="muted" Text="{Binding LicenceName, StringFormat='Licence: {0}'}" />
+
+						<StackPanel Spacing="4">
+							<TextBlock FontWeight="SemiBold" Text="{Binding ItemCountText}" />
+							<ItemsControl ItemsSource="{Binding Items}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="mo:FileSystemItem">
+										<Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="6" Command="{Binding $parent[UserControl].((vm:FolderTreeViewModel)DataContext).SelectOnlineBrowseFileSystemItem}" CommandParameter="{Binding}">
+											<Grid ColumnDefinitions="Auto, Auto, Auto, Auto" ColumnSpacing="8">
+												<materialIcons:MaterialIcon Grid.Column="0" VerticalAlignment="Center" Kind="{Binding ObjectType, Converter={StaticResource EnumToMaterialIconConverter}}" Width="16" Height="16" Margin="2" />
+												<TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding DisplayName}" />
+												<TextBlock Grid.Column="2" Classes="muted" VerticalAlignment="Center" Text="{Binding ObjectSource}" />
+												<TextBlock Grid.Column="3" Classes="muted" VerticalAlignment="Center" Text="{Binding ObjectType}" />
+											</Grid>
+										</Button>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</StackPanel>
+					</StackPanel>
+				</Expander>
+			</Border>
+		</DataTemplate>
+	</UserControl.DataTemplates>
+
+	<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+		<ItemsControl ItemsSource="{Binding CurrentOnlineBrowseResults}" Margin="8" />
+	</ScrollViewer>
+</UserControl>

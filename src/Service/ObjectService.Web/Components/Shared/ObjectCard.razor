@@ -1,0 +1,31 @@
+<article class="object-card">
+    <div class="object-card__media" data-preview-frame>
+        @if (IsDownloadable)
+        {
+            <img src="@($"/files/objects/{Object.Id}/images/0")" alt="" loading="lazy" decoding="async" data-preview-image />
+        }
+        <span class="object-card__media-placeholder" hidden="@IsDownloadable">No preview</span>
+    </div>
+    <span class="object-card__eyebrow">@Object.ObjectType@(Object.VehicleType is { } vehicleType ? $" / {vehicleType}" : string.Empty)</span>
+    <a class="object-card__title" href="@($"/objects/{Object.Id}")">@ObjectBrowseService.ResolveTitle(Object)</a>
+    @if (!string.IsNullOrWhiteSpace(Object.Description))
+    {
+        <p class="object-card__description">@Object.Description</p>
+    }
+    <div class="object-card__footer">
+        <span class="@DisplayFormat.AvailabilityClass(Object.Availability)">@Object.Availability</span>
+        <div class="object-card__links">
+            <a href="@($"/v2/objects/{Object.Id}")" target="_blank" rel="noopener">API</a>
+            @if (IsDownloadable)
+            {
+                <a href="@($"/files/objects/{Object.Id}/file")">Download</a>
+            }
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public DtoObjectEntry Object { get; set; } = default!;
+
+    private bool IsDownloadable => ObjectBrowseService.IsDownloadable(Object);
+}

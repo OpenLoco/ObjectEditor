@@ -1,0 +1,321 @@
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>@Category.Singular - OpenLoco Object Service</PageTitle>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="@Category.Route">@Category.Title</a>
+    <span aria-hidden="true">/</span>
+    <span>@(_detail is null ? Id.ToString(CultureInfo.InvariantCulture) : _detail.Name)</span>
+</nav>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">@Category.Singular not found</p>
+        <h1>We could not find that @Category.Singular.ToLowerInvariant()</h1>
+        <a class="btn btn--primary" href="@Category.Route">Back to @Category.Title.ToLowerInvariant()</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+    <a class="btn btn--secondary" href="@Category.Route">Back to @Category.Title.ToLowerInvariant()</a>
+}
+else if (_detail is null)
+{
+    <p class="muted">Loading @Category.Singular.ToLowerInvariant()...</p>
+}
+else
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">@Category.Title</p>
+            <h1>@_detail.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(_detail.Description))
+            {
+                <p class="lead">@_detail.Description</p>
+            }
+        </div>
+        <div class="page-header__actions">
+            <a class="btn btn--secondary" href="@($"/files/{Category.FileSegment}/{_detail.Id}/file")">Download file</a>
+        </div>
+    </div>
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (_canEdit && Input is not null)
+    {
+        <EditForm Model="Input" FormName="gamedata-edit" method="post" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <div class="edit-layout">
+                <div class="stack stack--xl">
+                    <CatalogEditFields Input="Input" Authors="_authors" Tags="_tags" Licences="_licences" ShowSource="true" />
+                </div>
+                <aside class="edit-aside">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Save changes</h2>
+                        </div>
+                        <p class="muted">Changes take effect immediately in the public API and catalogue.</p>
+                        <div class="edit-actions">
+                            <button class="btn btn--primary" type="submit">Save changes</button>
+                            <a class="btn btn--secondary" href="@($"{Category.Route}/{_detail.Id}")">Cancel</a>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <div class="stack stack--xl">
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Metadata</h2>
+                </div>
+                <MetaGrid>
+                    <MetaCell Label="Created">@DisplayFormat.Date(_detail.CreatedDate)</MetaCell>
+                    <MetaCell Label="Modified">@DisplayFormat.Date(_detail.ModifiedDate)</MetaCell>
+                    <MetaCell Label="Uploaded">@DisplayFormat.Date(_detail.UploadedDate)</MetaCell>
+                    <MetaCell Label="Source">@DisplayFormat.EnumLabel(_detail.ObjectSource)</MetaCell>
+                    <MetaCell Label="Availability"><span class="@DisplayFormat.AvailabilityClass(_detail.Availability)">@DisplayFormat.EnumLabel(_detail.Availability)</span></MetaCell>
+                    <MetaCell Label="Licence">
+                        @if (_detail.Licence is null)
+                        {
+                            <span class="muted">None</span>
+                        }
+                        else
+                        {
+                            <a href="@($"/licences/{_detail.Licence.Id}")">@_detail.Licence.Name</a>
+                        }
+                    </MetaCell>
+                </MetaGrid>
+                @if (_detail.Licence is not null && !string.IsNullOrWhiteSpace(_detail.Licence.Text))
+                {
+                    <div class="note-block">
+                        <p class="note-block__label">Licence terms</p>
+                        <p>@_detail.Licence.Text</p>
+                    </div>
+                }
+            </section>
+
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Relationships</h2>
+                </div>
+                <div class="grid grid-2">
+                    <div class="stack stack--sm">
+                        <p class="sidebar-title">Authors</p>
+                        <ItemRefList Items="_detail.Authors.Select(a => new DtoItemRef(a.Id, a.Name)).ToList()" BasePath="/authors" />
+                    </div>
+                    <div class="stack stack--sm">
+                        <p class="sidebar-title">Tags</p>
+                        <ItemRefList Items="_detail.Tags.Select(t => new DtoItemRef(t.Id, t.Name)).ToList()" BasePath="/tags" />
+                    </div>
+                </div>
+            </section>
+        </div>
+    }
+
+    @if (_canEdit)
+    {
+        <section class="panel panel--danger stack" style="margin-top: 1.5rem">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete @Category.Singular.ToLowerInvariant()</h2>
+            </div>
+            <p>Deleting this file removes its metadata entry from the catalogue. The file on disk is not removed by this action.</p>
+            <form method="post" @formname="gamedata-delete">
+                <AntiforgeryToken />
+                <input type="hidden" name="DeleteInput.Id" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
+                <button class="btn btn--danger" type="submit" data-confirm="Delete @Category.Singular.ToLowerInvariant() '@_detail.Name'?">Delete</button>
+            </form>
+        </section>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public GameDataCategory Category { get; set; } = default!;
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    [SupplyParameterFromForm(FormName = "gamedata-edit")] private CatalogEditModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "gamedata-delete")] private DeleteModel? DeleteInput { get; set; }
+
+    private GameDataDescriptor? _detail;
+    private IReadOnlyList<DtoAuthorEntry>? _authors;
+    private IReadOnlyList<DtoTagEntry>? _tags;
+    private IReadOnlyList<DtoLicenceEntry>? _licences;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool _canEdit;
+    private bool _isReadOnly = true;
+    private bool _isAuthenticated;
+    private ClaimsPrincipal _user = new();
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _detail = await Category.GetAsync(ApiClient, (ulong)Id, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : $"Unable to load this {Category.Singular.ToLowerInvariant()} right now.";
+            return;
+        }
+
+        if (_detail is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _canEdit = _isAuthenticated && !_isReadOnly;
+        if (DeleteInput is not null && _canEdit)
+        {
+            await DeleteAsync(DeleteInput.Id);
+            return;
+        }
+
+        if (!_canEdit)
+        {
+            return;
+        }
+
+        try
+        {
+            _authors = await ApiClient.ListAuthorsAsync();
+            _tags = await ApiClient.ListTagsAsync();
+            _licences = await ApiClient.ListLicencesAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = $"Unable to load the supporting lists for this {Category.Singular.ToLowerInvariant()} right now.";
+            return;
+        }
+
+        Input ??= new CatalogEditModel
+        {
+            Name = _detail.Name,
+            Description = _detail.Description,
+            ObjectSource = _detail.ObjectSource,
+            CreatedDate = _detail.CreatedDate,
+            ModifiedDate = _detail.ModifiedDate,
+            UploadedDate = _detail.UploadedDate,
+            LicenceId = _detail.Licence?.Id.ToString(CultureInfo.InvariantCulture),
+            AuthorIds = _detail.Authors.Select(a => a.Id).ToArray(),
+            TagIds = _detail.Tags.Select(t => t.Id).ToArray(),
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Input is null || _detail is null)
+        {
+            return;
+        }
+
+        var name = Input.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        var authorIds = Input.AuthorIds ?? [];
+        var tagIds = Input.TagIds ?? [];
+        var licence = (_licences ?? []).FirstOrDefault(l => l.Id.ToString(CultureInfo.InvariantCulture) == Input.LicenceId);
+        var authors = (_authors ?? []).Where(a => authorIds.Contains(a.Id)).Select(a => new DtoAuthorEntry(a.Id, a.Name)).ToList();
+        var tags = (_tags ?? []).Where(t => tagIds.Contains(t.Id)).Select(t => new DtoTagEntry(t.Id, t.Name)).ToList();
+
+        var update = new GameDataUpdate(
+            name,
+            Input.Description?.Trim(),
+            Input.ObjectSource,
+            Input.CreatedDate,
+            Input.ModifiedDate,
+            licence,
+            authors,
+            tags);
+
+        try
+        {
+            var updated = await Category.UpdateAsync(ApiClient, _detail.Id, update, CancellationToken.None);
+            if (!updated)
+            {
+                _notFound = true;
+                _errorMessage = $"{Category.Singular} not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"{Category.Route}/{_detail.Id}", $"{Category.Singular} '{name}' updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = $"Failed to update {Category.Singular.ToLowerInvariant()}. Please try again later.";
+        }
+    }
+
+    private async Task DeleteAsync(ulong id)
+    {
+        try
+        {
+            var deleted = await Category.DeleteAsync(ApiClient, id, CancellationToken.None);
+            if (!deleted)
+            {
+                _errorMessage = $"{Category.Singular} not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus(Category.Route, $"{Category.Singular} '{_detail?.Name}' deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = $"Failed to delete {Category.Singular.ToLowerInvariant()}.";
+        }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

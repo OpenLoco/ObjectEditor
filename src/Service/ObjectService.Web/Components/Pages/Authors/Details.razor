@@ -1,0 +1,273 @@
+@page "/authors/{Id:long}"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Author - OpenLoco Object Service</PageTitle>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/authors">Authors</a>
+    <span aria-hidden="true">/</span>
+    <span>@(_author is null ? Id.ToString(CultureInfo.InvariantCulture) : _author.Name)</span>
+</nav>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">Author not found</p>
+        <h1>We could not find that author</h1>
+        <a class="btn btn--primary" href="/authors">Back to authors</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+    <a class="btn btn--secondary" href="/authors">Back to authors</a>
+}
+else if (_author is null)
+{
+    <p class="muted">Loading author...</p>
+}
+else
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">Author</p>
+            <h1>@_author.Name</h1>
+        </div>
+    </div>
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (_canEdit && Input is not null)
+    {
+        <EditForm Model="Input" FormName="author-edit" method="post" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <div class="edit-layout">
+                <div class="stack stack--xl">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Details</h2>
+                        </div>
+                        <ValidationSummary class="validation-summary" />
+                        <div class="form-grid">
+                            <div class="field field--full">
+                                <label class="field-label" for="authorName">Name</label>
+                                <InputText @bind-Value="Input.Name" id="authorName" class="field-input" />
+                                <ValidationMessage For="() => Input.Name" />
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <aside class="edit-aside">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Save changes</h2>
+                        </div>
+                        <p class="muted">Changes take effect immediately in the public API and catalogue.</p>
+                        <div class="edit-actions">
+                            <button class="btn btn--primary" type="submit">Save changes</button>
+                            <a class="btn btn--secondary" href="@($"/authors/{_author.Id}")">Cancel</a>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Referenced by</h2>
+            </div>
+            <div class="relation-grid">
+                <div class="relation-column">
+                    <p class="sidebar-title">Objects (@_author.Objects.Count)</p>
+                    <ItemRefList Items="_author.Objects.ToList()" BasePath="/objects" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Object packs (@_author.ObjectPacks.Count)</p>
+                    <ItemRefList Items="_author.ObjectPacks.ToList()" BasePath="/objectpacks" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Scenarios (@_author.Scenarios.Count)</p>
+                    <ItemRefList Items="_author.Scenarios.ToList()" BasePath="/scenarios" />
+                </div>
+                <div class="relation-column">
+                    <p class="sidebar-title">Scenario packs (@_author.ScenarioPacks.Count)</p>
+                    <ItemRefList Items="_author.ScenarioPacks.ToList()" BasePath="/scenariopacks" />
+                </div>
+            </div>
+        </section>
+    }
+
+    @if (_canDelete)
+    {
+        <section class="panel panel--danger stack" style="margin-top: 1.5rem">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete author</h2>
+            </div>
+            <p>Deleting this author removes it from all catalogue entries that reference it.</p>
+            <form method="post" @formname="author-delete">
+                <AntiforgeryToken />
+                <input type="hidden" name="DeleteInput.Id" value="@_author.Id.ToString(CultureInfo.InvariantCulture)" />
+                <button class="btn btn--danger" type="submit" data-confirm="Delete author '@_author.Name'?">Delete author</button>
+            </form>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    [SupplyParameterFromForm(FormName = "author-edit")] private EditModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "author-delete")] private DeleteModel? DeleteInput { get; set; }
+
+    private DtoAuthorDescriptor? _author;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool _isReadOnly = true;
+    private bool _isAuthenticated;
+    private bool _canEdit;
+    private bool _canDelete;
+    private ClaimsPrincipal _user = new();
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _author = await ApiClient.GetAuthorDescriptorAsync((UniqueObjectId)Id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : "Unable to load this author right now.";
+            return;
+        }
+
+        if (_author is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _canEdit = _isAuthenticated && !_isReadOnly && _user.CanCurate();
+        _canDelete = _canEdit;
+
+        if (DeleteInput is not null && _canDelete)
+        {
+            await DeleteAsync();
+            return;
+        }
+
+        if (!_canEdit)
+        {
+            return;
+        }
+
+        Input ??= new EditModel { Name = _author.Name };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Input is null || _author is null)
+        {
+            return;
+        }
+
+        var name = Input.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Author name is required.";
+            return;
+        }
+
+        try
+        {
+            var updated = await ApiClient.UpdateAuthorAsync(_author.Id, new DtoAuthorEntry(_author.Id, name));
+            if (updated is null)
+            {
+                _notFound = true;
+                _errorMessage = "Author not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"/authors/{_author.Id}", $"Author '{updated.Name}' updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update author. Please try again later.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (DeleteInput is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteAuthorAsync(DeleteInput.Id);
+            if (!deleted)
+            {
+                _errorMessage = "Author not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/authors", $"Author '{_author?.Name}' deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete author.";
+        }
+    }
+
+    public sealed class EditModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

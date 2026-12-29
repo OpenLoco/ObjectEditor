@@ -1,0 +1,7 @@
+@page "/soundeffects/{Id:long}"
+
+<GameDataDetails Category="GameDataCatalog.SoundEffects" Id="Id" />
+
+@code {
+    [Parameter] public long Id { get; set; }
+}

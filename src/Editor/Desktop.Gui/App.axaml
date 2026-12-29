@@ -1,0 +1,120 @@
+<Application
+xmlns="https://github.com/avaloniaui"
+xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+xmlns:local="using:Gui"
+xmlns:domc="using:Definitions.ObjectModels.Objects.Common"
+xmlns:domt="using:Definitions.ObjectModels.Types"
+xmlns:vm="using:Gui.ViewModels"
+xmlns:vi="using:Gui.Views"
+xmlns:log="using:Common.Logging"
+xmlns:cnv="using:Gui.Converters"
+xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+x:Class="Gui.App"
+RequestedThemeVariant="Default">
+	<!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+	<Application.Styles>
+		<FluentTheme />
+		<materialIcons:MaterialIconStyles />
+		<StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+		<StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+		<StyleInclude Source="avares://Avalonia.Controls.TreeDataGrid/Themes/Fluent.axaml" />
+		<StyleInclude Source="/Views/Pos3View.axaml"></StyleInclude>
+		<StyleInclude Source="/Views/InflatableCurrencyView.axaml"></StyleInclude>
+		<StyleInclude Source="/Views/ObjectReferenceView.axaml"></StyleInclude>
+		<StyleInclude Source="/Assets/Themes/AppStyles.axaml"></StyleInclude>
+	</Application.Styles>
+
+	<Application.DataTemplates>
+		<local:ViewLocator />
+		<DataTemplate DataType="vm:ObjectModelHeaderViewModel" >
+			<vi:ObjectModelHeaderView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:ObjectDatHeaderViewModel">
+			<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+		</DataTemplate>
+		<DataTemplate DataType="domt:ObjectModelHeader">
+			<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+		</DataTemplate>
+		<DataTemplate DataType="vm:SCV5ViewModel">
+			<vi:SCV5View />
+		</DataTemplate>
+		<DataTemplate DataType="vm:ScoresViewModel">
+			<vi:ScoresView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:RegionViewModel">
+			<vi:RegionView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Graphics.ImageViewModel">
+			<vi:ImageView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Graphics.ImageTableViewModel">
+			<vi:ImageTableView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:ObjectMetadataViewModel">
+			<vi:MetadataView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:StringTableViewModel">
+			<vi:StringTableView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:LanguageFileViewModel">
+			<vi:LanguageFileView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:ObjectEditorViewModel">
+			<vi:ObjectEditorView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:FolderTreeViewModel">
+			<vi:FolderTreeView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.Building.BuildingComponentsViewModel">
+			<vi:BuildingComponentsView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.SCV5.GameStateViewModel">
+			<vi:GameStateView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.TownNames.TownNamesViewModel">
+			<vi:TownNamesView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.TownNames.TownNamesPreviewViewModel">
+			<vi:TownNamesPreviewView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:G1ViewModel">
+			<ContentControl Content="{Binding ImageTableViewModel}" />
+		</DataTemplate>
+		<DataTemplate DataType="vm:IViewModel">
+			<ScrollViewer>
+				<vi:ExtendedPropertyGrid Background="{DynamicResource SurfaceBrush}" IsHeaderVisible="True" IsCategoryVisible="False" IsAutoNameWidth="True" IsQuickFilterVisible="True" DataContext="{Binding}" />
+			</ScrollViewer>
+		</DataTemplate>
+		<DataTemplate DataType="vm:Loco.Objects.TownNames.GeneratedNameEntry">
+			<TextBlock Text="{Binding Name}" Margin="0,2">
+				<ToolTip.Tip>
+					<ItemsControl ItemsSource="{Binding MorphemeComponents}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<StackPanel Orientation="Horizontal" Spacing="4"/>
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="3" Padding="4,2">
+									<TextBlock Text="{Binding .}"/>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</ToolTip.Tip>
+			</TextBlock>
+		</DataTemplate>
+	</Application.DataTemplates>
+
+	<Application.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceInclude Source="/Assets/Themes/ThemeResources.axaml" />
+			</ResourceDictionary.MergedDictionaries>
+		</ResourceDictionary>
+	</Application.Resources>
+</Application>

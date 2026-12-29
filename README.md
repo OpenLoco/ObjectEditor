@@ -135,6 +135,8 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
   - Saves the file to memory
   - Reloads the just-saved version of the file
   - Checks that the reloaded file is the same as the originally-loaded file, byte for byte. This is a byte comparison of the *decoded and decompressed* bytes, not the *on-disk* bytes
+- Some tests read the original Locomotion game data from a local path (see `tests/Shared/TestConstants.cs`). These are tagged `RequiresGameData` and are excluded from CI with `dotnet test tests/Desktop.Tests/Desktop.Tests.csproj --filter "TestCategory!=RequiresGameData"` and `dotnet test tests/ObjectService.Tests/ObjectService.Tests.csproj --filter "TestCategory!=RequiresGameData"`; run the suites without the filter locally to include them.
+- Frontend logic tests live in `tests/ObjectService.Web.Tests` and run with `dotnet test tests/ObjectService.Web.Tests/ObjectService.Web.Tests.csproj --filter "TestCategory!=RequiresGameData"` (they have no game-data dependent tests).
 
 # Future Plans/Features
 - [x] Better flag editing support
@@ -156,11 +158,59 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
 ...many more things
 
 # Building
-- Open `ObjectEditor.sln` in Visual Studio
+- Open `ObjectEditor.slnx` in Visual Studio (or one of the focused solutions below)
+  - `ObjectEditor.Desktop.slnx` contains the Avalonia Object Editor, its supporting projects and desktop tests
+  - `ObjectEditor.ObjectService.slnx` contains the .NET Aspire AppHost, API, web frontend, shared client and service tests
   - You'll need the `Avalonia for Visual Studio` plugin to use the visual XAML previewer, but it isn't required to actually build or run the editor
 
+## Repository layout
+- `src/Core`: shared libraries used by both applications (`Common`, `Dat`, `Definitions`, `Index`, `Shared`)
+- `src/Editor`: desktop applications and tools (`Desktop.Gui`, `Desktop.GuiUpdater`, `Cli.Console`, `Desktop.DatabaseTools`, `Cli.PaletteGenerator`)
+- `src/Service`: the object service and its .NET Aspire projects (`ObjectService.AppHost`, `ObjectService.Api`, `ObjectService.Web`, `ObjectService.ServiceDefaults`, `ObjectService.Client`)
+- `tests`: unit tests, split into `Desktop.Tests`, `ObjectService.Tests` and `ObjectService.Web.Tests`
+
+## Running the Object Service
+The object service is orchestrated with .NET Aspire. From the repository root:
+- `dotnet run --project src/Service/ObjectService.AppHost` (or `aspire run`) starts the API (`objectservice-api`) and the Blazor frontend (`objectservice-web`) and opens the Aspire dashboard
+- The Blazor frontend talks to the API through Aspire service discovery and keeps API tokens server-side behind an HttpOnly BFF session cookie
+- See `src/Service/ObjectService.Api/README.md` for service configuration, user-secrets and frontend details
+
+## Deploying the Object Service
+The Object Service is deployed to the live Ubuntu server (`192.168.1.155`) with `aspire deploy` via the local agent skill [`.github/skills/deploy-object-service/SKILL.md`](.github/skills/deploy-object-service/SKILL.md). The skill builds Linux amd64 API/Web container archives locally, streams them over SSH (no registry required), runs Docker Compose on the server, reuses the existing host `cloudflared` tunnel, and cuts over from the legacy systemd-hosted executable with health checks and rollback.
+
+Quick start from the repository root:
+
+```powershell
+# Read-only server discovery (needs an SSH user first)
+.\.github\skills\deploy-object-service\scripts\discover.ps1 -SshUser <user>
+
+# Copy the template and fill in server-specific values (gitignored)
+Copy-Item .github\skills\deploy-object-service\deployment.example.json .deploy\objectservice.deployment.json
+
+# Store required deployment secrets in the local Aspire Production secret store
+.\.github\skills\deploy-object-service\scripts\set-secrets.ps1 -GenerateJwtKey
+
+# Validate the pipeline, then deploy after approving cutover from the legacy service
+.\.github\skills\deploy-object-service\scripts\deploy.ps1 -ListSteps
+.\.github\skills\deploy-object-service\scripts\deploy.ps1 -ConfirmCutover
+```
+
+Server-specific configuration lives in `.deploy/objectservice.deployment.json` (gitignored) and the local Aspire Production secret store; never commit it. See the skill for the full parameter reference, cutover/data migration notes, cloudflared ingress requirements and rollback guidance.
+
 # Deploying
-See `build.sh` and `tag.sh`
+Releases are built and published by the [`Release` workflow](.github/workflows/release.yml), which runs whenever a version tag is pushed.
+
+1. Create and push the tag, e.g. `./tag.sh 5.14.0` (or `git tag -a 5.14.0 -m "tag 5.14.0" && git push origin refs/tags/5.14.0`).
+   - Tags must be bare `MAJOR.MINOR.PATCH` versions (no `v` prefix, no prerelease suffix) because the in-app updater parses the tag name as a semantic version.
+   - `tag.sh` refuses to run if the tag already exists locally or on the remote, because pushing an existing tag is a no-op and the release would silently never run.
+2. The workflow runs the tests, builds the editor and updater for `win-x64`, `linux-x64` and `osx-x64`, and creates a **draft** GitHub release with the archives attached.
+3. Fill in the release notes on GitHub and publish the draft.
+
+If a release fails part-way through, re-run the workflow from the Actions tab (`Run workflow`, selecting the version tag as the ref) rather than deleting and re-pushing the tag. The workflow refuses to overwrite a release that has already been published, but will happily replace a leftover draft.
+
+The workflow requires the `SIXLABORS_LICENSE_KEY` and `AVALONIA_LICENSE_KEY` repository secrets (Settings > Secrets and variables > Actions); the build fails with a clear error if either is missing.
+
+`build.sh` is still available for producing the same archives locally.
 
 # Database Schema Migration
 - `dotnet ef migrations add <MigrationName>`

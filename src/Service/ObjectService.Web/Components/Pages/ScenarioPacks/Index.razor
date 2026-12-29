@@ -1,0 +1,234 @@
+@page "/scenariopacks"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Scenario packs - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <h1>Scenario packs</h1>
+        <p class="lead">Curated collections of scenario files bundled together for download.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/scenarios">Browse scenarios</a>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load scenario packs right now.</div>
+}
+else if (_packs is null)
+{
+    <p class="muted">Loading scenario packs...</p>
+}
+else
+{
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (!_isAuthenticated)
+    {
+        <div class="alert alert--info">Log in to create or manage scenario packs.</div>
+    }
+    else if (_isReadOnly)
+    {
+        <div class="alert alert--warning">The server is in read-only mode. Scenario packs cannot be changed right now.</div>
+    }
+
+    @if (CanCreate)
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Create a scenario pack</h2>
+            </div>
+            <EditForm Model="CreateInput" FormName="scenariopack-create" method="post" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="newScenarioPackName">Name</label>
+                        <InputText @bind-Value="CreateInput.Name" id="newScenarioPackName" class="field-input" />
+                        <ValidationMessage For="() => CreateInput.Name" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="newScenarioPackDescription">Description</label>
+                        <InputText @bind-Value="CreateInput.Description" id="newScenarioPackDescription" class="field-input" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Create scenario pack</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_packs.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No scenario packs have been created yet.</p>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Uploaded</th>
+                            <th scope="col">Authors</th>
+                            <th scope="col">Tags</th>
+                            <th scope="col">Licence</th>
+                            <th scope="col">Scenarios</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pack in _packs)
+                        {
+                            <tr>
+                                <td><a href="@($"/scenariopacks/{pack.Id}")">@pack.Name</a></td>
+                                <td class="cell-wrap">@(string.IsNullOrWhiteSpace(pack.Description) ? "-" : pack.Description)</td>
+                                <td class="nowrap">@DisplayFormat.Date(pack.UploadedDate)</td>
+                                <td>@pack.AuthorCount</td>
+                                <td>@pack.TagCount</td>
+                                <td>@(pack.Licence?.Name ?? "None")</td>
+                                <td>@pack.FileCount</td>
+                                <td class="col-actions">
+                                    <a class="btn btn--secondary btn--sm" href="@($"/scenariopacks/{pack.Id}")">View</a>
+                                    @if (CanDelete)
+                                    {
+                                        <EditForm Model="DeleteInput" FormName="scenariopack-delete" method="post" OnValidSubmit="DeleteAsync">
+                                            <input type="hidden" name="DeleteInput.Id" value="@pack.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete scenario pack '@pack.Name'?">Delete</button>
+                                        </EditForm>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "scenariopack-create")] private CreateModel CreateInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "scenariopack-delete")] private DeleteModel DeleteInput { get; set; } = new();
+
+    private List<DtoScenarioPackListEntry>? _packs;
+    private ClaimsPrincipal? _user;
+    private bool _isAuthenticated;
+    private bool _isReadOnly = true;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    private bool CanCreate => _isAuthenticated && !_isReadOnly && _user.CanCreateObjectPacks();
+    private bool CanDelete => _isAuthenticated && !_isReadOnly && _user.CanModifyScenarioPacks();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _packs = (await ApiClient.ListScenarioPacksAsync())
+                .OrderByDescending(p => p.UploadedDate)
+                .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+
+        if (DeleteInput?.Id > 0 && CanDelete)
+        {
+            await DeleteAsync();
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        var name = CreateInput.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        try
+        {
+            var request = new DtoItemPackDescriptor<DtoScenarioEntry>(0, name, CreateInput.Description?.Trim(), null, null, DateOnly.FromDateTime(DateTime.UtcNow), [], [], [], null);
+            var created = await ApiClient.CreateScenarioPackAsync(request);
+            RedirectManager.RedirectToWithStatus($"/scenariopacks/{created.Id}", $"Scenario pack '{created.Name}' created.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to create scenario pack.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (DeleteInput is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApiClient.DeleteScenarioPackAsync(DeleteInput.Id);
+            RedirectManager.RedirectToWithStatus("/scenariopacks", "Scenario pack deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete scenario pack.";
+        }
+    }
+
+    public sealed class CreateModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+
+        public string? Description { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

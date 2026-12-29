@@ -1,0 +1,9 @@
+<div class="meta-cell">
+    <dt class="meta-cell__label">@Label</dt>
+    <dd class="meta-cell__value">@ChildContent</dd>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

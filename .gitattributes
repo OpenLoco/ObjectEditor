@@ -2,6 +2,8 @@
 *.cs eol=lf
 *.json eol=lf
 *.txt eol=lf
+*.yml eol=lf
+*.yaml eol=lf
 
 # Add any other file extensions that should use LF endings
 

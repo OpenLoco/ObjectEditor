@@ -1,0 +1,160 @@
+@page "/account/login"
+@inject BffAccountService AccountService
+@inject IdentityRedirectManager RedirectManager
+@inject ObjectServiceApiClient ApiClient
+@attribute [AllowAnonymous]
+
+<PageTitle>Log in - OpenLoco Object Service</PageTitle>
+
+<section class="auth-shell">
+    <div class="auth-card stack">
+        <div class="auth-card__header">
+            <p class="eyebrow">Account</p>
+            <h1>Log in</h1>
+            <p class="lead">Sign in to manage your objects, packs and catalogue data.</p>
+        </div>
+
+        @if (_readOnly)
+        {
+            <div class="alert alert--warning">The server is in read-only mode. Logging in is not available right now.</div>
+        }
+
+        @if (_errorMessage is not null)
+        {
+            <div class="alert alert--error" role="alert">@_errorMessage</div>
+        }
+
+        @if (_providers.Count > 0)
+        {
+            <div class="stack">
+                @foreach (var provider in _providers)
+                {
+                    <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
+                        <button class="btn btn--primary btn--full" type="submit" disabled="@_readOnly">Continue with @provider.DisplayName</button>
+                    </form>
+                }
+            </div>
+            <div class="auth-links"><span>Or sign in with a local account</span></div>
+        }
+
+        <EditForm Model="Input" FormName="login" method="post" OnValidSubmit="LogInAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+
+            <div class="field">
+                <label class="field-label" for="loginEmail">Email</label>
+                <InputText @bind-Value="Input.Email" id="loginEmail" class="field-input" autocomplete="username" />
+                <ValidationMessage For="() => Input.Email" />
+            </div>
+
+            <div class="field">
+                <label class="field-label" for="loginPassword">Password</label>
+                <InputText @bind-Value="Input.Password" id="loginPassword" type="password" class="field-input" autocomplete="current-password" />
+                <ValidationMessage For="() => Input.Password" />
+            </div>
+
+            <div class="form-actions">
+                <button class="btn btn--primary" type="submit" disabled="@_readOnly">Log in</button>
+            </div>
+        </EditForm>
+
+        <div class="auth-links">
+            <a href="/account/register">Create an account</a>
+            <a href="/account/forgot-password">Forgot your password?</a>
+            <a href="/account/resend-confirmation">Resend confirmation email</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrlAlt { get; set; }
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+
+    [SupplyParameterFromForm(FormName = "login")] private LoginModel Input { get; set; } = new();
+
+    private string? _errorMessage;
+    private bool _readOnly;
+    private List<DtoExternalProviderDescriptor> _providers = [];
+
+    private string EffectiveReturnUrl
+    {
+        get
+        {
+            var target = string.IsNullOrWhiteSpace(ReturnUrl) ? ReturnUrlAlt : ReturnUrl;
+            return !string.IsNullOrWhiteSpace(target)
+                && target.StartsWith('/')
+                && !target.StartsWith("//", StringComparison.Ordinal)
+                && !target.StartsWith("/\\", StringComparison.Ordinal)
+                && !target.Contains('\\')
+                    ? target
+                    : "/account/manage";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _errorMessage = Error switch
+        {
+            "access_denied" => "Sign-in was cancelled.",
+            "oauth_failed" => "Unable to sign in with that provider. Please try again.",
+            _ => _errorMessage,
+        };
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _readOnly = status.FrontendReadOnly;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _readOnly = false;
+        }
+
+        try
+        {
+            _providers = [.. await ApiClient.GetExternalProvidersAsync()];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _providers = [];
+        }
+    }
+
+    private async Task LogInAsync()
+    {
+        if (_readOnly)
+        {
+            _errorMessage = "The server is in read-only mode. Logging in is not available right now.";
+            return;
+        }
+
+        try
+        {
+            await AccountService.LoginAsync(Input.Email, Input.Password);
+            var target = string.IsNullOrWhiteSpace(ReturnUrl) ? ReturnUrlAlt : ReturnUrl;
+            RedirectManager.RedirectTo(string.IsNullOrWhiteSpace(target) ? "/account/manage" : target);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Invalid email or password." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Unable to reach the Object Service API. Please try again later.";
+        }
+    }
+
+    public sealed class LoginModel
+    {
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+    }
+}

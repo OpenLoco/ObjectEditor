@@ -1,0 +1,382 @@
+@page "/objects/{Id:long}/edit"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Edit object - OpenLoco Object Service</PageTitle>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/objects">Objects</a>
+    <span aria-hidden="true">/</span>
+    <a href="@($"/objects/{Id}")">@(_existing is null ? Id.ToString(CultureInfo.InvariantCulture) : ObjectBrowseService.ResolveTitle(_existing))</a>
+    <span aria-hidden="true">/</span>
+    <span>Edit</span>
+</nav>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">Object not found</p>
+        <h1>We could not find that object</h1>
+        <a class="btn btn--primary" href="/objects">Back to objects</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+    <a class="btn btn--secondary" href="/objects">Back to objects</a>
+}
+else if (_existing is null || Input is null)
+{
+    <p class="muted">Loading object...</p>
+}
+else if (!_editable)
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">Edit object</p>
+            <h1>@ObjectBrowseService.ResolveTitle(_existing)</h1>
+        </div>
+    </div>
+    <div class="panel empty-state">
+        <p>Vanilla game objects cannot be edited.</p>
+        <a class="btn btn--secondary" href="@($"/objects/{_existing.Id}")">Back to object</a>
+    </div>
+}
+else
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">Edit object</p>
+            <h1>@ObjectBrowseService.ResolveTitle(_existing)</h1>
+            <p class="lead">Update the metadata shown in the catalogue for this object. The DAT payload itself is not changed.</p>
+        </div>
+    </div>
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    <EditForm Model="Input" FormName="object-edit" method="post" OnValidSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <div class="edit-layout">
+            <div class="stack stack--xl">
+                <section class="panel stack">
+                    <div class="panel__header">
+                        <h2 class="panel__title">Object metadata</h2>
+                    </div>
+                    <ValidationSummary class="validation-summary" />
+                    <div class="form-grid">
+                        <div class="field field--full">
+                            <label class="field-label" for="name">Name</label>
+                            <InputText @bind-Value="Input.Name" id="name" class="field-input" />
+                            <ValidationMessage For="() => Input.Name" />
+                        </div>
+                        <div class="field field--full">
+                            <label class="field-label" for="description">Description</label>
+                            <InputTextArea @bind-Value="Input.Description" id="description" class="field-textarea" rows="4" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="createdDate">Created date</label>
+                            <InputDate @bind-Value="Input.CreatedDate" id="createdDate" class="field-input" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="modifiedDate">Modified date</label>
+                            <InputDate @bind-Value="Input.ModifiedDate" id="modifiedDate" class="field-input" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="uploadedDate">Uploaded date</label>
+                            <InputDate @bind-Value="Input.UploadedDate" id="uploadedDate" class="field-input" />
+                            <ValidationMessage For="() => Input.UploadedDate" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="availability">Availability</label>
+                            <InputSelect @bind-Value="Input.Availability" id="availability" class="field-select">
+                                @foreach (var availability in Enum.GetValues<ObjectAvailability>())
+                                {
+                                    <option value="@availability">@DisplayFormat.EnumLabel(availability)</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="field field--full">
+                            <label class="field-label" for="licence">Licence</label>
+                            <InputSelect @bind-Value="Input.LicenceId" id="licence" class="field-select">
+                                <option value="">No licence</option>
+                                @foreach (var licence in _licences ?? [])
+                                {
+                                    <option value="@licence.Id.ToString(CultureInfo.InvariantCulture)">@licence.Name</option>
+                                }
+                            </InputSelect>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="panel stack">
+                    <div class="panel__header">
+                        <h2 class="panel__title">Authors</h2>
+                    </div>
+                    @if ((_authors?.Count ?? 0) == 0)
+                    {
+                        <p class="muted">No authors are available.</p>
+                    }
+                    else
+                    {
+                        <div class="checkbox-grid">
+                            @foreach (var author in _authors ?? [])
+                            {
+                                <label class="check-row">
+                                    <input type="checkbox" name="Input.AuthorIds" value="@author.Id.ToString(CultureInfo.InvariantCulture)" checked="@(Input.AuthorIds?.Contains(author.Id) == true)" />
+                                    <span>@author.Name</span>
+                                </label>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="panel stack">
+                    <div class="panel__header">
+                        <h2 class="panel__title">Tags</h2>
+                    </div>
+                    @if ((_tags?.Count ?? 0) == 0)
+                    {
+                        <p class="muted">No tags are available.</p>
+                    }
+                    else
+                    {
+                        <div class="checkbox-grid">
+                            @foreach (var tag in _tags ?? [])
+                            {
+                                <label class="check-row">
+                                    <input type="checkbox" name="Input.TagIds" value="@tag.Id.ToString(CultureInfo.InvariantCulture)" checked="@(Input.TagIds?.Contains(tag.Id) == true)" />
+                                    <span>@tag.Name</span>
+                                </label>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="panel stack">
+                    <div class="panel__header">
+                        <h2 class="panel__title">Object packs</h2>
+                    </div>
+                    @if ((_objectPacks?.Count ?? 0) == 0)
+                    {
+                        <p class="muted">No object packs are available.</p>
+                    }
+                    else
+                    {
+                        <div class="checkbox-grid">
+                            @foreach (var pack in _objectPacks ?? [])
+                            {
+                                <label class="check-row">
+                                    <input type="checkbox" name="Input.ObjectPackIds" value="@pack.Id.ToString(CultureInfo.InvariantCulture)" checked="@(Input.ObjectPackIds?.Contains(pack.Id) == true)" />
+                                    <span>@pack.Name</span>
+                                </label>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+
+            <aside class="edit-aside">
+                <section class="panel stack">
+                    <div class="panel__header">
+                        <h2 class="panel__title">Save changes</h2>
+                    </div>
+                    <p class="muted">Changes take effect immediately in the public API and catalogue.</p>
+                    <div class="edit-actions">
+                        <button class="btn btn--primary" type="submit">Save changes</button>
+                        <a class="btn btn--secondary" href="@($"/objects/{Id}")">Cancel</a>
+                    </div>
+                </section>
+                <section class="panel panel--subtle stack">
+                    <div class="panel__header">
+                        <h2 class="panel__title">Object identity</h2>
+                    </div>
+                    <MetaGrid>
+                        <MetaCell Label="Internal name"><span class="mono">@_existing.Name</span></MetaCell>
+                        <MetaCell Label="Type">@DisplayFormat.EnumLabel(_existing.ObjectType)</MetaCell>
+                        <MetaCell Label="Source">@DisplayFormat.EnumLabel(_existing.ObjectSource)</MetaCell>
+                        <MetaCell Label="DAT checksum">@(_existing.DatChecksum is { } checksum ? DisplayFormat.Checksum(checksum) : "-")</MetaCell>
+                    </MetaGrid>
+                </section>
+            </aside>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "object-edit")] private EditModel? Input { get; set; }
+
+    private DtoObjectPostResponse? _existing;
+    private IReadOnlyList<DtoAuthorEntry>? _authors;
+    private IReadOnlyList<DtoTagEntry>? _tags;
+    private IReadOnlyList<DtoLicenceEntry>? _licences;
+    private IReadOnlyList<DtoObjectPackListEntry>? _objectPacks;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool _editable;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        try
+        {
+            _existing = await ApiClient.GetObjectAsync((UniqueObjectId)Id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : "Unable to load this object right now.";
+            return;
+        }
+
+        if (_existing is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _editable = _existing.ObjectSource is not (ObjectSource.LocomotionGoG or ObjectSource.LocomotionSteam);
+        if (!_editable)
+        {
+            return;
+        }
+
+        try
+        {
+            _authors = await ApiClient.ListAuthorsAsync();
+            _tags = await ApiClient.ListTagsAsync();
+            _licences = await ApiClient.ListLicencesAsync();
+            _objectPacks = await ApiClient.ListObjectPacksAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = "Unable to load the supporting lists for this object right now.";
+            return;
+        }
+
+        Input ??= new EditModel
+        {
+            Name = _existing.Name,
+            Description = _existing.Description,
+            CreatedDate = _existing.CreatedDate,
+            ModifiedDate = _existing.ModifiedDate,
+            UploadedDate = _existing.UploadedDate,
+            LicenceId = _existing.Licence?.Id.ToString(CultureInfo.InvariantCulture),
+            Availability = _existing.Availability,
+            AuthorIds = _existing.Authors.Select(a => a.Id).ToArray(),
+            TagIds = _existing.Tags.Select(t => t.Id).ToArray(),
+            ObjectPackIds = _existing.ObjectPacks.Select(p => p.Id).ToArray(),
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Input is null || _existing is null)
+        {
+            return;
+        }
+
+        var name = Input.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        DtoObjectPostResponse? current;
+        try
+        {
+            current = await ApiClient.GetObjectAsync((UniqueObjectId)Id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update object. It may no longer exist.";
+            return;
+        }
+
+        if (current is null)
+        {
+            _notFound = true;
+            _errorMessage = "Object not found.";
+            return;
+        }
+
+        var authorIds = Input.AuthorIds ?? [];
+        var tagIds = Input.TagIds ?? [];
+        var packIds = Input.ObjectPackIds ?? [];
+        var licence = (_licences ?? []).FirstOrDefault(l => l.Id.ToString(CultureInfo.InvariantCulture) == Input.LicenceId);
+        var authors = (_authors ?? []).Where(a => authorIds.Contains(a.Id)).Select(a => new DtoAuthorEntry(a.Id, a.Name)).ToList();
+        var tags = (_tags ?? []).Where(t => tagIds.Contains(t.Id)).Select(t => new DtoTagEntry(t.Id, t.Name)).ToList();
+        var packs = (_objectPacks ?? []).Where(p => packIds.Contains(p.Id)).Select(p => new DtoItemPackEntry(p.Id, p.Name, p.Description, null, null, p.UploadedDate, p.Licence)).ToList();
+
+        var request = new DtoObjectPostResponse(
+            current.Id,
+            name,
+            name,
+            current.DatChecksum,
+            Input.Description?.Trim(),
+            current.ObjectSource,
+            current.ObjectType,
+            current.VehicleType,
+            Input.Availability,
+            Input.CreatedDate,
+            Input.ModifiedDate,
+            Input.UploadedDate,
+            licence,
+            authors,
+            tags,
+            packs,
+            current.DatObjects,
+            current.StringTable,
+            current.SubObject);
+
+        try
+        {
+            var updated = await ApiClient.UpdateObjectAsync(current.Id, request);
+            if (updated is null)
+            {
+                _errorMessage = "Failed to update object. It may no longer exist.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"/objects/{current.Id}", $"Object '{updated.Name}' updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update object. Please try again later.";
+        }
+    }
+
+    public sealed class EditModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+
+        public string? Description { get; set; }
+        public DateOnly? CreatedDate { get; set; }
+        public DateOnly? ModifiedDate { get; set; }
+        public DateOnly UploadedDate { get; set; }
+        public string? LicenceId { get; set; }
+        public ulong[]? AuthorIds { get; set; }
+        public ulong[]? TagIds { get; set; }
+        public ulong[]? ObjectPackIds { get; set; }
+        public ObjectAvailability Availability { get; set; }
+    }
+}

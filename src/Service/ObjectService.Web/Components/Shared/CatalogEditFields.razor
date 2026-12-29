@@ -1,0 +1,83 @@
+<div class="stack stack--xl">
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Details</h2>
+        </div>
+        <ValidationSummary class="validation-summary" />
+        <div class="form-grid">
+            <div class="field field--full">
+                <label class="field-label" for="name">Name</label>
+                <InputText @bind-Value="Input.Name" id="name" class="field-input" />
+                <ValidationMessage For="() => Input.Name" />
+            </div>
+            <div class="field field--full">
+                <label class="field-label" for="description">Description</label>
+                <InputTextArea @bind-Value="Input.Description" id="description" class="field-textarea" rows="4" />
+            </div>
+            <div class="field">
+                <label class="field-label" for="createdDate">Created date</label>
+                <InputDate @bind-Value="Input.CreatedDate" id="createdDate" class="field-input" />
+            </div>
+            <div class="field">
+                <label class="field-label" for="modifiedDate">Modified date</label>
+                <InputDate @bind-Value="Input.ModifiedDate" id="modifiedDate" class="field-input" />
+            </div>
+            <div class="field">
+                <label class="field-label" for="uploadedDate">Uploaded date</label>
+                <InputDate @bind-Value="Input.UploadedDate" id="uploadedDate" class="field-input" />
+                <ValidationMessage For="() => Input.UploadedDate" />
+            </div>
+            @if (ShowSource)
+            {
+                <div class="field">
+                    <label class="field-label" for="objectSource">Source</label>
+                    <InputSelect @bind-Value="Input.ObjectSource" id="objectSource" class="field-select">
+                        @foreach (var source in Enum.GetValues<ObjectSource>())
+                        {
+                            <option value="@source">@DisplayFormat.EnumLabel(source)</option>
+                        }
+                    </InputSelect>
+                </div>
+            }
+            @if (ShowLicence)
+            {
+                <div class="field">
+                    <label class="field-label" for="licence">Licence</label>
+                    <InputSelect @bind-Value="Input.LicenceId" id="licence" class="field-select">
+                        <option value="">No licence</option>
+                        @foreach (var licence in Licences ?? [])
+                        {
+                            <option value="@licence.Id.ToString(CultureInfo.InvariantCulture)">@licence.Name</option>
+                        }
+                    </InputSelect>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Authors</h2>
+        </div>
+        <CheckboxList Name="Input.AuthorIds" Items="AuthorItems" SelectedIds="Input.AuthorIds is null ? null : new HashSet<ulong>(Input.AuthorIds)" EmptyMessage="No authors are available." />
+    </section>
+
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Tags</h2>
+        </div>
+        <CheckboxList Name="Input.TagIds" Items="TagItems" SelectedIds="Input.TagIds is null ? null : new HashSet<ulong>(Input.TagIds)" EmptyMessage="No tags are available." />
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CatalogEditModel Input { get; set; } = default!;
+    [Parameter] public IReadOnlyList<DtoAuthorEntry>? Authors { get; set; }
+    [Parameter] public IReadOnlyList<DtoTagEntry>? Tags { get; set; }
+    [Parameter] public IReadOnlyList<DtoLicenceEntry>? Licences { get; set; }
+    [Parameter] public bool ShowLicence { get; set; } = true;
+    [Parameter] public bool ShowSource { get; set; }
+
+    private IReadOnlyList<DtoItemRef>? AuthorItems => Authors?.Select(a => new DtoItemRef(a.Id, a.Name)).ToList();
+    private IReadOnlyList<DtoItemRef>? TagItems => Tags?.Select(t => new DtoItemRef(t.Id, t.Name)).ToList();
+}

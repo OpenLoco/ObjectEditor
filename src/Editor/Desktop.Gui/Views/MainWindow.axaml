@@ -1,0 +1,266 @@
+<Window x:Class="Gui.Views.MainWindow"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		xmlns:amxc="using:Avalonia.Markup.Xaml.Converters"
+		xmlns:cnv="using:Gui.Converters"
+		xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+		xmlns:generic="clr-namespace:System.Collections.Generic;assembly=System.Runtime"
+		xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+		xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+		xmlns:mo="using:Gui.Models"
+		xmlns:ol="using:ObjectEditor.Logging"
+		xmlns:old5="using:Dat.Types.SCV5"
+		xmlns:oldd="using:Dat.Data"
+		xmlns:oldo="using:Dat.Objects"
+		xmlns:oldt="using:Dat.Types"
+		xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+		xmlns:rtb="clr-namespace:AvRichTextBox;assembly=AvRichTextBox"
+		xmlns:sys="clr-namespace:System;assembly=mscorlib"
+		xmlns:vi="using:Gui.Views"
+		xmlns:vm="using:Gui.ViewModels"
+		xmlns:vmlt="using:Gui.ViewModels.Loco.Tutorial"
+		Width="1920" Height="1080" d:DesignHeight="900" d:DesignWidth="1440" x:DataType="vm:MainWindowViewModel" Icon="/Assets/loco_icon.png" mc:Ignorable="d">
+	<!--  https://docs.avaloniaui.net/docs/0.10.x/tutorials/music-store-app/creating-a-modern-looking-window  -->
+	<Design.DataContext>
+		<vm:MainWindowViewModel/>
+	</Design.DataContext>
+	<Window.Resources>
+		<amxc:ColorToBrushConverter x:Key="ColorToBrushConverter"/>
+		<cnv:EnumToMaterialIconConverter x:Key="EnumToMaterialIconConverter"/>
+		<cnv:EnumDescriptionConverter x:Key="EnumDescriptionConverter"/>
+		<cnv:EnumToBooleanConverter x:Key="EnumToBooleanConverter"/>
+		<cnv:LogLevelToRowBrushConverter x:Key="LogLevelToRowBrushConverter"/>
+		<cnv:WindowTitleConverter x:Key="WindowTitleConverter"/>
+	</Window.Resources>
+	<Window.Title>
+		<MultiBinding Converter="{StaticResource WindowTitleConverter}">
+			<Binding Path="WindowTitle"/>
+			<Binding Path="$self.FrameSize"/>
+			<Binding Path="$self.ClientSize"/>
+		</MultiBinding>
+	</Window.Title>
+
+	<Window.Styles>
+		<Style Selector="DataGridRow" >
+			<Setter Property="Background" Value="{Binding Converter={StaticResource LogLevelToRowBrushConverter}, ConverterParameter=Background}" />
+			<Setter Property="Foreground" Value="{Binding Converter={StaticResource LogLevelToRowBrushConverter}, ConverterParameter=Foreground}" />
+		</Style>
+	</Window.Styles>
+
+	<Window.DataTemplates>
+		<!--  Mind the order of the Templates. Begin with the most specific first.  -->
+		<DataTemplate DataType="old5:TileElement">
+			<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False"/>
+		</DataTemplate>
+		<DataTemplate DataType="vm:AudioViewModel">
+			<Border Classes="card">
+				<StackPanel Orientation="Vertical">
+					<StackPanel Margin="4" Orientation="Horizontal" Spacing="8">
+						<TextBlock VerticalAlignment="Center" Text="{Binding SoundName}"/>
+						<TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Duration}"/>
+					</StackPanel>
+					<OnPlatform>
+						<OnPlatform.Windows>
+							<StackPanel Margin="4" Orientation="Horizontal" Spacing="4">
+								<Button Classes="toolbar" Command="{Binding PlaySoundCommand}" ToolTip.Tip="Play audio">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Play"/>
+										<TextBlock VerticalAlignment="Center" Text="Play"/>
+									</StackPanel>
+								</Button>
+								<Button Classes="toolbar" Command="{Binding PauseSoundCommand}" ToolTip.Tip="Pause audio">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Pause"/>
+										<TextBlock VerticalAlignment="Center" Text="Pause"/>
+									</StackPanel>
+								</Button>
+								<Button Classes="toolbar" Command="{Binding StopSoundCommand}" ToolTip.Tip="Stop audio">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Stop"/>
+										<TextBlock VerticalAlignment="Center" Text="Stop"/>
+									</StackPanel>
+								</Button>
+								<Button Classes="toolbar" Command="{Binding ImportSoundCommand}" ToolTip.Tip="Import audio">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Import"/>
+										<TextBlock VerticalAlignment="Center" Text="Import"/>
+									</StackPanel>
+								</Button>
+								<Button Classes="toolbar" Command="{Binding ExportSoundCommand}" ToolTip.Tip="Export audio">
+									<StackPanel Orientation="Horizontal" Spacing="6">
+										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Export"/>
+										<TextBlock VerticalAlignment="Center" Text="Export"/>
+									</StackPanel>
+								</Button>
+							</StackPanel>
+						</OnPlatform.Windows>
+						<OnPlatform.Linux>
+							<TextBlock Classes="muted" Margin="4">Linux audio not currently supported :(</TextBlock>
+						</OnPlatform.Linux>
+						<OnPlatform.macOS>
+							<TextBlock Classes="muted" Margin="4">macOS audio not currently supported :(</TextBlock>
+						</OnPlatform.macOS>
+						<OnPlatform.Android>
+							<TextBlock Classes="muted" Margin="4">Android audio not currently supported :(</TextBlock>
+						</OnPlatform.Android>
+						<OnPlatform.iOS>
+							<TextBlock Classes="muted" Margin="4">iOS audio not currently supported :(</TextBlock>
+						</OnPlatform.iOS>
+					</OnPlatform>
+				</StackPanel>
+			</Border>
+		</DataTemplate>
+		<DataTemplate DataType="vm:MusicViewModel">
+			<DockPanel>
+				<ContentControl Content="{Binding AudioViewModel}" DockPanel.Dock="Left"/>
+				<ScrollViewer>
+					<pgc:PropertyGrid x:Name="propertyGrid_MusicInfo" DataContext="{Binding AudioViewModel.WaveStream.WaveFormat}"/>
+				</ScrollViewer>
+			</DockPanel>
+		</DataTemplate>
+		<DataTemplate DataType="vm:SoundEffectsViewModel">
+			<ScrollViewer>
+				<ItemsRepeater ItemsSource="{Binding AudioViewModels}">
+					<ItemsRepeater.Layout>
+						<UniformGridLayout Orientation="Horizontal"/>
+					</ItemsRepeater.Layout>
+					<ItemsRepeater.ItemTemplate>
+						<DataTemplate>
+							<ContentControl Margin="4" Content="{Binding}"/>
+						</DataTemplate>
+					</ItemsRepeater.ItemTemplate>
+				</ItemsRepeater>
+			</ScrollViewer>
+		</DataTemplate>
+		<DataTemplate DataType="vmlt:TutorialViewModel">
+			<ScrollViewer>
+				<ItemsRepeater Background="{DynamicResource SurfaceBrush}" ItemsSource="{Binding TutorialInputs}">
+					<ItemsRepeater.ItemTemplate>
+						<DataTemplate>
+							<TextBlock Margin="4,2" Text="{Binding}"/>
+						</DataTemplate>
+					</ItemsRepeater.ItemTemplate>
+				</ItemsRepeater>
+			</ScrollViewer>
+		</DataTemplate>
+	</Window.DataTemplates>
+	<DockPanel>
+		<DockPanel DockPanel.Dock="Top">
+			<Menu>
+				<MenuItem Header="_File">
+					<MenuItem Command="{Binding NewObjectCommand}" Header="New object..." HotKey="Ctrl+N" InputGesture="Ctrl+N"/>
+					<MenuItem Command="{Binding OpenSingleObject}" Header="Open single object (.DAT)" HotKey="Ctrl+O" InputGesture="Ctrl+O"/>
+					<MenuItem Command="{Binding OpenG1}" Header="Open G1 (.DAT)" HotKey="Ctrl+G" InputGesture="Ctrl+G"/>
+					<MenuItem Command="{Binding OpenSCV5}" Header="Open scenario/save game/landscape (.SC5/.SV5)" HotKey="Ctrl+H" InputGesture="Ctrl+H"/>
+					<MenuItem Command="{Binding OpenMusic}" Header="Open music file (.DAT)" HotKey="Ctrl+M" InputGesture="Ctrl+M"/>
+					<MenuItem Command="{Binding OpenSoundEffect}" Header="Open sound effect file (.DAT)" HotKey="Ctrl+F" InputGesture="Ctrl+F"/>
+					<MenuItem Command="{Binding OpenTutorial}" Header="Open tutorial (.DAT)" HotKey="Ctrl+T" InputGesture="Ctrl+T"/>
+					<MenuItem Command="{Binding OpenScores}" Header="Open scores file (.DAT)" HotKey="Ctrl+Shift+H" InputGesture="Ctrl+Shift+H"/>
+					<MenuItem Command="{Binding OpenLanguage}" Header="Open language file (.DAT)" HotKey="Ctrl+L" InputGesture="Ctrl+L"/>
+				</MenuItem>
+				<MenuItem Classes="SubItems" Header="_Objects" ItemsSource="{Binding ObjDataItems}">
+					<MenuItem.Styles>
+						<Style x:DataType="vm:MenuItemViewModel" Selector="MenuItem.SubItems MenuItem">
+							<Setter Property="Header" Value="{Binding Name}"/>
+							<Setter Property="Command" Value="{Binding MenuCommand}"/>
+						</Style>
+					</MenuItem.Styles>
+				</MenuItem>
+				<MenuItem Header="_Palette">
+					<MenuItem Command="{Binding UseDefaultPalette}" Header="Load default palette"/>
+					<MenuItem Command="{Binding UseCustomPalette}" Header="Load custom palette"/>
+				</MenuItem>
+				<MenuItem Header="_Settings">
+					<MenuItem Command="{Binding EditSettingsCommand}" Header="Edit settings"/>
+					<MenuItem Command="{Binding OpenSettingsFolder}" Header="Open settings folder"/>
+					<MenuItem Command="{Binding OpenDownloadFolder}" Header="Open user downloads folder"/>
+					<MenuItem Command="{Binding OpenCacheFolder}" Header="Open cached objects folder"/>
+					<MenuItem Command="{Binding ShowLogsCommand}" Header="Show logs"/>
+				</MenuItem>
+			</Menu>
+			<StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+				<Border Classes="card" Padding="6,4" IsVisible="{Binding IsUpdateAvailable}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<TextBlock Margin="4,0" VerticalAlignment="Center" Text="New version available!"/>
+						<Button Command="{Binding OpenDownloadLink}" Classes="information toolbar">
+							<StackPanel Orientation="Horizontal" Spacing="4">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="BookOpen"/>
+								<TextBlock VerticalAlignment="Center" Text="View release notes"/>
+							</StackPanel>
+						</Button>
+						<Button Command="{Binding DownloadLatestUpdate}" Classes="update toolbar">
+							<StackPanel Orientation="Horizontal" Spacing="4">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="Update"/>
+								<TextBlock VerticalAlignment="Center" Text="Update and restart"/>
+							</StackPanel>
+						</Button>
+					</StackPanel>
+				</Border>
+				<ToggleSwitch AutomationProperties.Name="Open objects in new tabs" IsChecked="{Binding CurrentTabModel.OpenInNewTab, Mode=TwoWay}" IsVisible="{Binding CurrentTabModel.OpenInNewTabIsVisible}" OffContent="{materialIcons:MaterialIconExt Kind=Tab}" OnContent="{materialIcons:MaterialIconExt Kind=TabAdd}" ToolTip.Tip="Open objects in new tabs"/>
+				<Separator Width="1" Height="NaN" IsVisible="{Binding CurrentTabModel.OpenInNewTabIsVisible}"/>
+				<ToggleSwitch IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" OffContent="{materialIcons:MaterialIconExt Kind=WeatherSunny}" OnContent="{materialIcons:MaterialIconExt Kind=MoonWaningCrescent}"/>
+			</StackPanel>
+		</DockPanel>
+		<Grid ColumnDefinitions="448, Auto, *" RowDefinitions="*">
+			<ContentControl Grid.Column="0" Content="{Binding FolderTreeViewModel}"/>
+			<GridSplitter Grid.Row="1" Grid.Column="1" Margin="4,0,4,0"/>
+			<DockPanel Grid.Column="2" Margin="8" DataContext="{Binding CurrentTabModel}">
+				<TabControl ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}" WrapSelection="True">
+					<TabControl.ItemTemplate>
+						<!-- TabControl.ItemTemplate templates the *header content* of each tab, not a TabItem
+						     container, so this returns the header (title + close button) directly. -->
+						<DataTemplate>
+							<StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+								<StackPanel.ContextMenu>
+									<ContextMenu>
+										<MenuItem Command="{Binding $parent[TabControl].((vm:TabViewPageViewModel)DataContext).CloseAllTabsCommand}" Header="Close All Tabs"/>
+										<MenuItem Command="{Binding $parent[TabControl].((vm:TabViewPageViewModel)DataContext).CloseOtherTabsCommand}" CommandParameter="{Binding}" Header="Close Other Tabs"/>
+									</ContextMenu>
+								</StackPanel.ContextMenu>
+								<TextBlock VerticalAlignment="Center" Text="{Binding CurrentFile.DisplayName}" TextAlignment="Left" ToolTip.Tip="{Binding CurrentFile.FileName}"/>
+								<Button Classes="ghost" Command="{Binding $parent[TabControl].((vm:TabViewPageViewModel)DataContext).RemoveTabCommand}" CommandParameter="{Binding}" FontSize="12" HotKey="Ctrl+F4" ToolTip.Tip="(Ctrl+F4)">
+									<materialIcons:MaterialIcon Kind="Close" Width="14" Height="14"/>
+								</Button>
+							</StackPanel>
+						</DataTemplate>
+					</TabControl.ItemTemplate>
+					<TabControl.ContentTemplate>
+						<DataTemplate DataType="vm:IFileViewModel">
+							<Border Classes="panel">
+								<Grid>
+									<ContentControl Content="{Binding}"/>
+									<StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0">
+										<Button Classes="warning toolbar" Command="{Binding ReloadCommand}" HotKey="F5" ToolTip.Tip="{Binding ReloadText}">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding ReloadIcon}"/>
+												<TextBlock VerticalAlignment="Center" Text="{Binding ReloadText}"/>
+											</StackPanel>
+										</Button>
+										<Button Classes="warning toolbar" Command="{Binding SaveCommand}" IsVisible="{Binding SaveIsVisible}" HotKey="Ctrl+S" ToolTip.Tip="{Binding SaveText}">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveIcon}"/>
+												<TextBlock VerticalAlignment="Center" Text="{Binding SaveText}"/>
+											</StackPanel>
+										</Button>
+										<Button Classes="warning toolbar" Command="{Binding SaveAsCommand}" IsVisible="{Binding SaveAsIsVisible}" HotKey="Ctrl+Shift+S" ToolTip.Tip="{Binding SaveAsText}">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveAsIcon}"/>
+												<TextBlock VerticalAlignment="Center" Text="{Binding SaveAsText}"/>
+											</StackPanel>
+										</Button>
+										<Button Classes="danger toolbar" Command="{Binding DeleteLocalFileCommand}" HotKey="Ctrl+D" IsEnabled="{Binding IsLocalMode}" IsVisible="{Binding IsLocalMode}" ToolTip.Tip="(Ctrl+D) WARNING: this will delete your local file! Only click this if you're sure you want to delete this file!">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding DeleteLocalFileIcon}"/>
+												<TextBlock VerticalAlignment="Center" Text="{Binding DeleteLocalFileText}"/>
+											</StackPanel>
+										</Button>
+									</StackPanel>
+								</Grid>
+							</Border>
+						</DataTemplate>
+					</TabControl.ContentTemplate>
+				</TabControl>
+			</DockPanel>
+		</Grid>
+	</DockPanel>
+</Window>

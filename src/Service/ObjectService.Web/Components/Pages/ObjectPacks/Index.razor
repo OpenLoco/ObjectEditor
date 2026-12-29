@@ -1,0 +1,257 @@
+@page "/objectpacks"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Object packs - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <h1>Object packs</h1>
+        <p class="lead">Curated collections of objects bundled together for download.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/objects">Browse objects</a>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">Unable to load object packs right now.</div>
+}
+else if (_packs is null)
+{
+    <p class="muted">Loading object packs...</p>
+}
+else
+{
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (!_isAuthenticated)
+    {
+        <div class="alert alert--info">Log in to create or manage object packs.</div>
+    }
+    else if (_isReadOnly)
+    {
+        <div class="alert alert--warning">The server is in read-only mode. Object packs cannot be changed right now.</div>
+    }
+
+    @if (CanCreate)
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Create an object pack</h2>
+            </div>
+            <EditForm Model="CreateInput" FormName="objectpack-create" method="post" OnValidSubmit="CreateAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="validation-summary" />
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="newPackName">Name</label>
+                        <InputText @bind-Value="CreateInput.Name" id="newPackName" class="field-input" />
+                        <ValidationMessage For="() => CreateInput.Name" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="newPackDescription">Description</label>
+                        <InputText @bind-Value="CreateInput.Description" id="newPackDescription" class="field-input" />
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit">Create object pack</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+    }
+
+    @if (_packs.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No object packs have been created yet.</p>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Uploaded</th>
+                            <th scope="col">Authors</th>
+                            <th scope="col">Tags</th>
+                            <th scope="col">Licence</th>
+                            <th scope="col">Objects</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pack in _packs)
+                        {
+                            <tr>
+                                <td><a href="@($"/objectpacks/{pack.Id}")">@pack.Name</a></td>
+                                <td class="cell-wrap">@(string.IsNullOrWhiteSpace(pack.Description) ? "-" : pack.Description)</td>
+                                <td class="nowrap">@DisplayFormat.Date(pack.UploadedDate)</td>
+                                <td>@pack.AuthorCount</td>
+                                <td>@pack.TagCount</td>
+                                <td>@(pack.Licence?.Name ?? "None")</td>
+                                <td>@pack.ObjectCount</td>
+                                <td class="col-actions">
+                                    <a class="btn btn--secondary btn--sm" href="@($"/objectpacks/{pack.Id}")">View</a>
+                                    @if (CanDelete)
+                                    {
+                                        <EditForm Model="DeleteInput" FormName="objectpack-delete" method="post" OnValidSubmit="DeleteAsync">
+                                            <input type="hidden" name="DeleteInput.Id" value="@pack.Id.ToString(CultureInfo.InvariantCulture)" />
+                                            <button class="btn btn--danger btn--sm" type="submit" data-confirm="Delete object pack '@pack.Name'?">Delete</button>
+                                        </EditForm>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "objectpack-create")] private CreateModel CreateInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "objectpack-delete")] private DeleteModel DeleteInput { get; set; } = new();
+
+    private List<DtoObjectPackListEntry>? _packs;
+    private ClaimsPrincipal? _user;
+    private bool _loadFailed;
+    private bool _isAuthenticated;
+    private bool _isReadOnly;
+    private string? _errorMessage;
+
+    private bool CanCreate => _isAuthenticated && !_isReadOnly && _user.CanCreateObjectPacks();
+    private bool CanDelete => _isAuthenticated && !_isReadOnly && _user.CanModifyObjectPacks();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthTask is not null)
+        {
+            _user = (await AuthTask).User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status.IsReadOnly;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var packs = await ApiClient.ListObjectPacksAsync();
+            _packs = packs.OrderByDescending(p => p.UploadedDate).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (CreateInput is null)
+        {
+            return;
+        }
+
+        var name = CreateInput.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Name is required.";
+            return;
+        }
+
+        try
+        {
+            var request = new DtoItemPackDescriptor<DtoObjectEntry>(
+                0,
+                name,
+                CreateInput.Description?.Trim(),
+                null,
+                null,
+                DateOnly.FromDateTime(DateTime.UtcNow),
+                [],
+                [],
+                [],
+                null);
+            await ApiClient.CreateObjectPackAsync(request);
+            RedirectManager.RedirectToWithStatus("/objectpacks", $"Object pack '{name}' created.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to create object pack.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        var id = DeleteInput.Id;
+        if (id == 0)
+        {
+            _errorMessage = "Failed to delete object pack.";
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteObjectPackAsync(id);
+            if (!deleted)
+            {
+                _errorMessage = "Failed to delete object pack.";
+                await LoadAsync();
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/objectpacks", "Object pack deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete object pack.";
+            await LoadAsync();
+        }
+    }
+
+    public sealed class CreateModel
+    {
+        [Required(ErrorMessage = "Name is required.")]
+        public string? Name { get; set; }
+
+        public string? Description { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

@@ -1,0 +1,81 @@
+@page "/dev/quick-login"
+@inject IHostEnvironment HostEnvironment
+@attribute [AllowAnonymous]
+
+<PageTitle>Developer quick login - OpenLoco Object Service</PageTitle>
+
+<section class="auth-shell">
+    <div class="auth-card stack">
+        <div class="auth-card__header">
+            <p class="eyebrow">Development</p>
+            <h1>Developer quick login</h1>
+            <p class="lead">Sign in as the configured development administrator without entering credentials.</p>
+        </div>
+
+        @if (!_isDevelopment)
+        {
+            <div class="alert alert--warning">Developer quick login is only available in the Development environment.</div>
+        }
+        else if (_isAuthenticated)
+        {
+            <div class="alert alert--success" role="status">You are signed in as <strong>@_userName</strong>.</div>
+            <div class="row row--wrap">
+                <a class="btn btn--primary" href="/account/manage">Manage account</a>
+                <form method="post" action="/bff/logout">
+                    <AntiforgeryToken />
+                    <button class="btn btn--secondary" type="submit">Log out</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(Error))
+            {
+                <div class="alert alert--error" role="alert">@Error</div>
+            }
+
+            <form method="post" action="/bff/dev-login" class="stack">
+                <AntiforgeryToken />
+                <input type="hidden" name="returnUrl" value="@_returnUrl" />
+                <div class="form-actions">
+                    <button class="btn btn--primary" type="submit">Log in as developer</button>
+                </div>
+            </form>
+        }
+
+        <div class="auth-links">
+            <a href="/account/login">Go to regular log in</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrlParam { get; set; }
+
+    private bool _isDevelopment;
+    private bool _isAuthenticated;
+    private string? _userName;
+    private string _returnUrl = "/account/manage";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isDevelopment = HostEnvironment.IsDevelopment();
+        _returnUrl = IsLocalUrl(ReturnUrlParam) ? ReturnUrlParam! : "/account/manage";
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _isAuthenticated = state.User.Identity?.IsAuthenticated == true;
+            _userName = state.User.Identity?.Name;
+        }
+    }
+
+    private static bool IsLocalUrl(string? candidate)
+        => !string.IsNullOrWhiteSpace(candidate)
+            && candidate.StartsWith('/')
+            && !candidate.StartsWith("//", StringComparison.Ordinal)
+            && !candidate.StartsWith("/\\", StringComparison.Ordinal);
+}

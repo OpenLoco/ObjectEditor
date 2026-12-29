@@ -1,0 +1,359 @@
+@page "/scenarios/{Id:long}"
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Scenario - OpenLoco Object Service</PageTitle>
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/scenarios">Scenarios</a>
+    <span aria-hidden="true">/</span>
+    <span>@(_scenario is null ? Id.ToString(CultureInfo.InvariantCulture) : _scenario.Name)</span>
+</nav>
+
+@if (_notFound)
+{
+    <div class="panel empty-state">
+        <p class="eyebrow">Scenario not found</p>
+        <h1>We could not find that scenario</h1>
+        <a class="btn btn--primary" href="/scenarios">Back to scenarios</a>
+    </div>
+}
+else if (_loadFailed)
+{
+    <div class="alert alert--error" role="status">@_errorMessage</div>
+    <a class="btn btn--secondary" href="/scenarios">Back to scenarios</a>
+}
+else if (_scenario is null)
+{
+    <p class="muted">Loading scenario...</p>
+}
+else
+{
+    <div class="page-header">
+        <div class="page-header__titles">
+            <p class="eyebrow">Scenario</p>
+            <h1>@_scenario.Name</h1>
+            @if (!string.IsNullOrWhiteSpace(_scenario.Description))
+            {
+                <p class="lead">@_scenario.Description</p>
+            }
+        </div>
+        <div class="page-header__actions">
+            <a class="btn btn--secondary" href="@($"/files/scenarios/{_scenario.Id}/file")">Download scenario</a>
+        </div>
+    </div>
+
+    @if (_errorMessage is not null)
+    {
+        <div class="alert alert--error" role="status">@_errorMessage</div>
+    }
+
+    @if (_canEdit && Input is not null)
+    {
+        <EditForm Model="Input" FormName="scenario-edit" method="post" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            <div class="edit-layout">
+                <div class="stack stack--xl">
+                    <CatalogEditFields Input="Input" Authors="_authors" Tags="_tags" Licences="_licences" ShowSource="true" />
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Scenario packs</h2>
+                        </div>
+                        <CheckboxList Name="Input.PackIds" Items="PackItems" SelectedIds="Input.PackIds is null ? null : new HashSet<ulong>(Input.PackIds)" EmptyMessage="No scenario packs are available." />
+                    </section>
+                </div>
+                <aside class="edit-aside">
+                    <section class="panel stack">
+                        <div class="panel__header">
+                            <h2 class="panel__title">Save changes</h2>
+                        </div>
+                        <p class="muted">Changes take effect immediately in the public API and catalogue.</p>
+                        <div class="edit-actions">
+                            <button class="btn btn--primary" type="submit">Save changes</button>
+                            <a class="btn btn--secondary" href="@($"/scenarios/{_scenario.Id}")">Cancel</a>
+                        </div>
+                    </section>
+                </aside>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <div class="stack stack--xl">
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Metadata</h2>
+                </div>
+                <MetaGrid>
+                    <MetaCell Label="Created">@DisplayFormat.Date(_scenario.CreatedDate)</MetaCell>
+                    <MetaCell Label="Modified">@DisplayFormat.Date(_scenario.ModifiedDate)</MetaCell>
+                    <MetaCell Label="Uploaded">@DisplayFormat.Date(_scenario.UploadedDate)</MetaCell>
+                    <MetaCell Label="Source">@DisplayFormat.EnumLabel(_scenario.ObjectSource)</MetaCell>
+                    <MetaCell Label="Availability"><span class="@DisplayFormat.AvailabilityClass(_scenario.Availability)">@DisplayFormat.EnumLabel(_scenario.Availability)</span></MetaCell>
+                    <MetaCell Label="Licence">
+                        @if (_scenario.Licence is null)
+                        {
+                            <span class="muted">None</span>
+                        }
+                        else
+                        {
+                            <a href="@($"/licences/{_scenario.Licence.Id}")">@_scenario.Licence.Name</a>
+                        }
+                    </MetaCell>
+                </MetaGrid>
+                @if (_scenario.Licence is not null && !string.IsNullOrWhiteSpace(_scenario.Licence.Text))
+                {
+                    <div class="note-block">
+                        <p class="note-block__label">Licence terms</p>
+                        <p>@_scenario.Licence.Text</p>
+                    </div>
+                }
+            </section>
+
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Relationships</h2>
+                </div>
+                <div class="grid grid-2">
+                    <div class="stack stack--sm">
+                        <p class="sidebar-title">Authors</p>
+                        <ItemRefList Items="_scenario.Authors.Select(a => new DtoItemRef(a.Id, a.Name)).ToList()" BasePath="/authors" />
+                    </div>
+                    <div class="stack stack--sm">
+                        <p class="sidebar-title">Tags</p>
+                        <ItemRefList Items="_scenario.Tags.Select(t => new DtoItemRef(t.Id, t.Name)).ToList()" BasePath="/tags" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Scenario packs (@_scenario.ScenarioPacks.Count)</h2>
+                </div>
+                @if (_scenario.ScenarioPacks.Count == 0)
+                {
+                    <p class="muted">This scenario is not part of any scenario pack.</p>
+                }
+                else
+                {
+                    <ItemRefList Items="_scenario.ScenarioPacks.ToList()" BasePath="/scenariopacks" />
+                }
+            </section>
+        </div>
+    }
+
+    @if (_canDelete)
+    {
+        <section class="panel panel--danger stack" style="margin-top: 1.5rem">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete scenario</h2>
+            </div>
+            <p>Deleting this scenario removes its metadata entry from the catalogue. The file on disk is not removed by this action.</p>
+            <form method="post" @formname="scenario-delete">
+                <AntiforgeryToken />
+                <input type="hidden" name="DeleteInput.Id" value="@_scenario.Id.ToString(CultureInfo.InvariantCulture)" />
+                <button class="btn btn--danger" type="submit" data-confirm="Delete scenario '@_scenario.Name'?">Delete scenario</button>
+            </form>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthTask { get; set; }
+
+    [SupplyParameterFromForm(FormName = "scenario-edit")] private CatalogEditModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "scenario-delete")] private DeleteModel? DeleteInput { get; set; }
+
+    private DtoScenarioDescriptor? _scenario;
+    private IReadOnlyList<DtoAuthorEntry>? _authors;
+    private IReadOnlyList<DtoTagEntry>? _tags;
+    private IReadOnlyList<DtoLicenceEntry>? _licences;
+    private IReadOnlyList<DtoScenarioPackListEntry>? _packs;
+    private bool _notFound;
+    private bool _loadFailed;
+    private bool _isReadOnly = true;
+    private bool _isAuthenticated;
+    private bool _canEdit;
+    private bool _canDelete;
+    private ClaimsPrincipal _user = new();
+    private string? _errorMessage;
+
+    private IReadOnlyList<DtoItemRef>? PackItems => _packs?
+        .Select(p => new DtoItemRef(p.Id, p.Name))
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (AuthTask is not null)
+        {
+            var state = await AuthTask;
+            _user = state.User;
+            _isAuthenticated = _user.Identity?.IsAuthenticated == true;
+        }
+
+        try
+        {
+            var status = await ApiClient.GetServerStatusAsync();
+            _isReadOnly = status?.IsReadOnly ?? true;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _isReadOnly = true;
+        }
+
+        try
+        {
+            _scenario = await ApiClient.GetScenarioAsync((UniqueObjectId)Id);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = ex is ApiException api ? api.Message : "Unable to load this scenario right now.";
+            return;
+        }
+
+        if (_scenario is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        _canEdit = _isAuthenticated && !_isReadOnly && (_user.IsAdmin() || _user.CanCurate());
+        _canDelete = _canEdit;
+
+        if (DeleteInput is not null && _canDelete)
+        {
+            await DeleteAsync(DeleteInput.Id);
+            return;
+        }
+
+        if (!_canEdit)
+        {
+            return;
+        }
+
+        try
+        {
+            _authors = await ApiClient.ListAuthorsAsync();
+            _tags = await ApiClient.ListTagsAsync();
+            _licences = await ApiClient.ListLicencesAsync();
+            _packs = (await ApiClient.ListScenarioPacksAsync())
+                .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            _errorMessage = "Unable to load the supporting lists for this scenario right now.";
+            return;
+        }
+
+        Input ??= new CatalogEditModel
+        {
+            Name = _scenario.Name,
+            Description = _scenario.Description,
+            ObjectSource = _scenario.ObjectSource,
+            CreatedDate = _scenario.CreatedDate,
+            ModifiedDate = _scenario.ModifiedDate,
+            UploadedDate = _scenario.UploadedDate,
+            LicenceId = _scenario.Licence?.Id.ToString(CultureInfo.InvariantCulture),
+            AuthorIds = _scenario.Authors.Select(a => a.Id).ToArray(),
+            TagIds = _scenario.Tags.Select(t => t.Id).ToArray(),
+            PackIds = _scenario.ScenarioPacks.Select(p => p.Id).ToArray(),
+        };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (Input is null || _scenario is null)
+        {
+            return;
+        }
+
+        var name = Input.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Scenario name is required.";
+            return;
+        }
+
+        var authorIds = Input.AuthorIds ?? [];
+        var tagIds = Input.TagIds ?? [];
+        var packIds = Input.PackIds ?? [];
+        var licence = (_licences ?? []).FirstOrDefault(l => l.Id.ToString(CultureInfo.InvariantCulture) == Input.LicenceId);
+        var authors = (_authors ?? []).Where(a => authorIds.Contains(a.Id)).Select(a => new DtoAuthorEntry(a.Id, a.Name)).ToList();
+        var tags = (_tags ?? []).Where(t => tagIds.Contains(t.Id)).Select(t => new DtoTagEntry(t.Id, t.Name)).ToList();
+        var packs = (_packs ?? []).Where(p => packIds.Contains(p.Id)).Select(p => new DtoItemRef(p.Id, p.Name)).ToList();
+
+        var request = new DtoScenarioDescriptor(
+            _scenario.Id,
+            name,
+            Input.Description?.Trim(),
+            Input.ObjectSource,
+            _scenario.Availability,
+            Input.CreatedDate,
+            Input.ModifiedDate,
+            _scenario.UploadedDate,
+            licence,
+            authors,
+            tags,
+            packs);
+
+        try
+        {
+            var updated = await ApiClient.UpdateScenarioAsync(_scenario.Id, request);
+            if (updated is null)
+            {
+                _notFound = true;
+                _errorMessage = "Scenario not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"/scenarios/{_scenario.Id}", $"Scenario '{updated.Name}' updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update scenario. Please try again later.";
+        }
+    }
+
+    private async Task DeleteAsync(ulong id)
+    {
+        try
+        {
+            var deleted = await ApiClient.DeleteScenarioAsync(id);
+            if (!deleted)
+            {
+                _errorMessage = "Scenario not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/scenarios", $"Scenario '{_scenario?.Name}' deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete scenario.";
+        }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}

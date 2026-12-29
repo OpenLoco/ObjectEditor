@@ -1,0 +1,105 @@
+@page "/manage/users"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+
+<PageTitle>Manage users - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Administration</p>
+        <h1>Manage users</h1>
+        <p class="lead">Review user accounts, assign roles and adjust account state.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/">Back to dashboard</a>
+    </div>
+</div>
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="alert">Unable to load users right now.</div>
+}
+else if (_users is null)
+{
+    <p class="muted">Loading users...</p>
+}
+else
+{
+    <div class="list-toolbar">
+        <form method="get" action="/manage/users" class="list-toolbar__search">
+            <label class="visually-hidden" for="userSearch">Search users</label>
+            <input id="userSearch" name="search" type="search" class="field-input" placeholder="Search by username or email" value="@Search" />
+            <button class="btn btn--secondary" type="submit">Search</button>
+            @if (!string.IsNullOrWhiteSpace(Search))
+            {
+                <a class="btn btn--secondary" href="/manage/users">Clear</a>
+            }
+        </form>
+        <span class="muted">@_users.Count user(s)</span>
+    </div>
+
+    @if (_users.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No users found.</p>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Username</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Roles</th>
+                            <th scope="col" class="col-actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in _users)
+                        {
+                            <tr>
+                                <td>@user.UserName</td>
+                                <td>@user.Email</td>
+                                <td>@(user.Roles.Count == 0 ? "None" : string.Join(", ", user.Roles))</td>
+                                <td class="col-actions">
+                                    <a class="btn btn--secondary btn--sm" href="@($"/manage/users/{user.Id}")">Manage</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "search")] public string? Search { get; set; }
+
+    private List<DtoUserListEntry>? _users;
+    private bool _loadFailed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var users = (await ApiClient.ListUsersAsync()).AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(Search))
+            {
+                var term = Search.Trim();
+                users = users.Where(u =>
+                    (u.UserName?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                    || (u.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+            }
+
+            _users = [.. users.OrderBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+}

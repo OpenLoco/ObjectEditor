@@ -1,0 +1,17 @@
+@inject NavigationManager NavigationManager
+
+@code {
+    [Parameter] public bool IsAuthenticated { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (IsAuthenticated)
+        {
+            NavigationManager.NavigateTo("/account/access-denied", forceLoad: true);
+        }
+        else
+        {
+            NavigationManager.NavigateTo($"/account/login?returnUrl={Uri.EscapeDataString(NavigationManager.Uri)}", forceLoad: true);
+        }
+    }
+}

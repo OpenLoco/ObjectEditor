@@ -1,0 +1,18 @@
+@if (Items is null || Items.Count == 0)
+{
+    <p class="muted">None.</p>
+}
+else
+{
+    <ul class="relation-list">
+        @foreach (var item in Items)
+        {
+            <li><a href="@($"{BasePath}/{item.Id}")">@item.Name</a></li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public ICollection<DtoItemRef>? Items { get; set; }
+    [Parameter, EditorRequired] public string BasePath { get; set; } = default!;
+}

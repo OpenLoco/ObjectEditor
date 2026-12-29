@@ -18,18 +18,32 @@
     <File Path="README.md" />
     <File Path="tag.sh" />
   </Folder>
-  <Project Path="Cli/Cli.csproj" />
-  <Project Path="Common/Common.csproj" />
-  <Project Path="Dat/Dat.csproj" />
-  <Project Path="DatabaseTools/DatabaseTools.csproj" />
-  <Project Path="Definitions/Definitions.csproj" />
-  <Project Path="Gui/Gui.csproj" />
-  <Project Path="GuiUpdater/GuiUpdater.csproj" />
-  <Project Path="Index/Index.csproj" />
-  <Project Path="ObjectService/ObjectService.csproj">
-    <BuildDependency Project="Dat/Dat.csproj" />
-  </Project>
-  <Project Path="PaletteGenerator/PaletteGenerator.csproj" />
-  <Project Path="Shared/Shared.csproj" />
-  <Project Path="Tests/Tests.csproj" />
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Common/Common.csproj" />
+    <Project Path="src/Core/Dat/Dat.csproj" />
+    <Project Path="src/Core/Definitions/Definitions.csproj" />
+    <Project Path="src/Core/Index/Index.csproj" />
+    <Project Path="src/Core/Shared/Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Editor/">
+    <Project Path="src/Editor/Cli.Console/Cli.Console.csproj" />
+    <Project Path="src/Editor/Cli.PaletteGenerator/Cli.PaletteGenerator.csproj" />
+    <Project Path="src/Editor/Desktop.DatabaseTools/Desktop.DatabaseTools.csproj" />
+    <Project Path="src/Editor/Desktop.Gui/Desktop.Gui.csproj" />
+    <Project Path="src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj" />
+  </Folder>
+  <Folder Name="/src/Service/">
+    <Project Path="src/Service/ObjectService.Api/ObjectService.Api.csproj">
+      <BuildDependency Project="src/Core/Dat/Dat.csproj" />
+    </Project>
+    <Project Path="src/Service/ObjectService.AppHost/ObjectService.AppHost.csproj" />
+    <Project Path="src/Service/ObjectService.Client/ObjectService.Client.csproj" />
+    <Project Path="src/Service/ObjectService.ServiceDefaults/ObjectService.ServiceDefaults.csproj" />
+    <Project Path="src/Service/ObjectService.Web/ObjectService.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Desktop.Tests/Desktop.Tests.csproj" />
+    <Project Path="tests/ObjectService.Tests/ObjectService.Tests.csproj" />
+    <Project Path="tests/ObjectService.Web.Tests/ObjectService.Web.Tests.csproj" />
+  </Folder>
 </Solution>

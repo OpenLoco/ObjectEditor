@@ -1,0 +1,31 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="build.sh" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/Common/Common.csproj" />
+    <Project Path="src/Core/Dat/Dat.csproj" />
+    <Project Path="src/Core/Definitions/Definitions.csproj" />
+    <Project Path="src/Core/Index/Index.csproj" />
+    <Project Path="src/Core/Shared/Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Editor/">
+    <Project Path="src/Editor/Cli.Console/Cli.Console.csproj" />
+    <Project Path="src/Editor/Cli.PaletteGenerator/Cli.PaletteGenerator.csproj" />
+    <Project Path="src/Editor/Desktop.DatabaseTools/Desktop.DatabaseTools.csproj" />
+    <Project Path="src/Editor/Desktop.Gui/Desktop.Gui.csproj" />
+    <Project Path="src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Desktop.Tests/Desktop.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,143 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+	x:Class="Gui.Views.ScoresView"
+	x:DataType="vm:ScoresViewModel">
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Spacing="2">
+				<TextBlock Classes="section" Text="{Binding HeaderSummary}" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding HeaderDetail}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<Border Classes="card" Margin="8" IsVisible="{Binding HasLoadError}">
+			<StackPanel Spacing="4">
+				<TextBlock Classes="section" Text="Unable to read scores.dat" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding LoadError}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<DockPanel IsVisible="{Binding !HasLoadError}">
+			<Border Classes="toolbar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+				<WrapPanel Orientation="Horizontal">
+					<TextBox Width="260" Margin="0,0,8,0" PlaceholderText="Search scenarios, filenames, high scores..." Text="{Binding SearchText, Mode=TwoWay}" />
+					<ComboBox Width="180" Margin="0,0,8,0" ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory, Mode=TwoWay}" />
+					<ComboBox Width="150" Margin="0,0,8,0" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus, Mode=TwoWay}" />
+					<StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+						<TextBlock Classes="muted" Text="Sort" VerticalAlignment="Center" />
+						<ComboBox Width="160" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort, Mode=TwoWay}" />
+					</StackPanel>
+				</WrapPanel>
+			</Border>
+
+			<Border Classes="toolbar" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0">
+				<TextBlock Classes="muted" Text="{Binding EntryCountText}" />
+			</Border>
+
+			<Grid ColumnDefinitions="340,1,*">
+				<DockPanel Grid.Column="0">
+					<TextBlock Classes="muted" DockPanel.Dock="Top" Margin="10,8,10,4" Text="{Binding EntryCountText}" IsVisible="{Binding !HasNoEntries}" />
+					<TextBlock Classes="muted" DockPanel.Dock="Top" Margin="10,12" Text="No scenarios match the current filter." TextWrapping="Wrap" IsVisible="{Binding HasNoEntries}" />
+					<ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}" IsVisible="{Binding !HasNoEntries}" BorderThickness="0,1,0,0" CornerRadius="0">
+						<ListBox.ItemTemplate>
+							<DataTemplate x:DataType="vm:ScoresEntryViewModel">
+								<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" Margin="2,3">
+									<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+									<Border Grid.Column="1" Background="{DynamicResource PrimarySubtleBrush}" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="{Binding IsCompleted}">
+										<TextBlock Text="Completed" FontSize="11" Foreground="{DynamicResource PrimaryBrush}" />
+									</Border>
+									<TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="muted" Text="{Binding Filename}" FontSize="11" TextTrimming="CharacterEllipsis" />
+								</Grid>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+
+				<Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
+
+				<ScrollViewer Grid.Column="2" IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}">
+					<StackPanel Margin="12" Spacing="10" DataContext="{Binding SelectedEntry}">
+						<Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+							<Border Background="{DynamicResource PreviewBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="4" HorizontalAlignment="Left" VerticalAlignment="Top">
+								<StackPanel Spacing="4">
+									<Image Width="256" Height="256" Source="{Binding $parent[UserControl].DataContext.PreviewBitmap}" RenderOptions.BitmapInterpolationMode="None" Stretch="Uniform" IsVisible="{Binding $parent[UserControl].DataContext.HasPreview}" />
+									<TextBlock Width="256" Classes="muted" Text="{Binding $parent[UserControl].DataContext.PreviewStatus}" TextWrapping="Wrap" FontSize="11" IsVisible="{Binding $parent[UserControl].DataContext.HasPreview}" />
+									<Border Width="256" Height="128" IsVisible="{Binding !$parent[UserControl].DataContext.HasPreview}">
+										<StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="4">
+											<TextBlock Classes="muted" Text="No preview image" HorizontalAlignment="Center" />
+											<TextBlock Classes="subtle" Text="{Binding $parent[UserControl].DataContext.PreviewStatus}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="220" FontSize="11" />
+										</StackPanel>
+									</Border>
+								</StackPanel>
+							</Border>
+
+							<StackPanel Grid.Column="1" Spacing="8">
+								<StackPanel Spacing="2">
+									<TextBlock Text="{Binding DisplayName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+									<TextBlock Classes="muted" Text="{Binding Filename}" TextWrapping="Wrap" />
+								</StackPanel>
+
+								<Border Classes="card">
+									<Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+										<TextBlock Classes="muted" Text="Scenario name" />
+										<TextBlock Grid.Column="1" Text="{Binding ScenarioName}" TextWrapping="Wrap" />
+										<TextBlock Grid.Row="1" Classes="muted" Text="Category" />
+										<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CategoryText}" />
+										<TextBlock Grid.Row="2" Classes="muted" Text="Start year" />
+										<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding StartYearText}" />
+										<TextBlock Grid.Row="3" Classes="muted" Text="Competitors" />
+										<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CompetitorsText}" TextWrapping="Wrap" />
+										<TextBlock Grid.Row="4" Classes="muted" Text="Status" />
+										<TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding CompletedStatusText}" />
+										<TextBlock Grid.Row="5" Classes="muted" Text="Completed months" />
+										<TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding CompletedMonthsText}" />
+										<TextBlock Grid.Row="6" Classes="muted" Text="High score name" />
+										<TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding HighscoreName}" TextWrapping="Wrap" />
+										<TextBlock Grid.Row="7" Classes="muted" Text="Flags" />
+										<TextBlock Grid.Row="7" Grid.Column="1" Text="{Binding FlagsText}" TextWrapping="Wrap" />
+									</Grid>
+								</Border>
+							</StackPanel>
+						</Grid>
+
+						<Border Classes="card">
+							<StackPanel Spacing="8">
+								<TextBlock Classes="section" Text="Description &amp; objective" Margin="0" />
+								<StackPanel Spacing="2">
+									<TextBlock Classes="muted" Text="Description" />
+									<TextBlock Text="{Binding Description}" TextWrapping="Wrap" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+									<TextBlock Classes="subtle" Text="(empty)" IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+								</StackPanel>
+								<StackPanel Spacing="2">
+									<TextBlock Classes="muted" Text="Objective" />
+									<TextBlock Text="{Binding Objective}" TextWrapping="Wrap" IsVisible="{Binding Objective, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+									<TextBlock Classes="subtle" Text="(empty)" IsVisible="{Binding Objective, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+								</StackPanel>
+							</StackPanel>
+						</Border>
+
+						<Border Classes="card">
+							<StackPanel Spacing="8">
+								<TextBlock Classes="section" Text="Currency object" Margin="0" />
+								<Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+									<TextBlock Classes="muted" Text="Object name" />
+									<TextBlock Grid.Column="1" Text="{Binding CurrencyName}" TextWrapping="Wrap" />
+									<TextBlock Grid.Row="1" Classes="muted" Text="Flags" />
+									<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CurrencyFlagsText}" FontFamily="Cascadia Mono, Consolas" />
+									<TextBlock Grid.Row="2" Classes="muted" Text="Checksum" />
+									<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding CurrencyChecksumText}" FontFamily="Cascadia Mono, Consolas" />
+								</Grid>
+							</StackPanel>
+						</Border>
+					</StackPanel>
+				</ScrollViewer>
+			</Grid>
+		</DockPanel>
+	</DockPanel>
+</UserControl>

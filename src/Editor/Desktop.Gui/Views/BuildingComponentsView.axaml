@@ -3,12 +3,12 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	xmlns:mo="using:Gui.Models"
 	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-	xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
-	xmlns:paz="using:Avalonia.Controls.PanAndZoom"
-	mc:Ignorable="d"
+	xmlns:controls="using:Gui.Controls"
 	xmlns:bvm="using:Gui.ViewModels.Loco.Objects.Building"
+	mc:Ignorable="d"
+	d:DesignWidth="1200"
+	d:DesignHeight="800"
 	x:DataType="bvm:BuildingComponentsViewModel"
 	x:Class="Gui.Views.BuildingComponentsView"
 	x:Name="Root">
@@ -16,61 +16,101 @@
 	<UserControl.DataTemplates>
 
 		<DataTemplate DataType="bvm:BuildingVariationViewModel">
-			<StackPanel>
-				<TextBlock Text="{Binding VariationName}"/>
-				<ItemsControl ItemsSource="{Binding Directions}" Background="{DynamicResource SurfaceBrush}">
-					<ItemsControl.ItemsPanel>
-						<ItemsPanelTemplate>
-							<WrapPanel/>
-						</ItemsPanelTemplate>
-					</ItemsControl.ItemsPanel>
-				</ItemsControl>
-			</StackPanel>
+			<Border Classes="card" Padding="8">
+				<DockPanel>
+					<TextBlock DockPanel.Dock="Top" Classes="section" Text="{Binding VariationName}" Margin="0,0,0,6" />
+					<ItemsControl ItemsSource="{Binding Directions}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<UniformGrid Columns="2" Rows="2" />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
 		</DataTemplate>
 
 		<DataTemplate DataType="bvm:BuildingStackViewModel">
-			<StackPanel>
-				<TextBlock Text="{Binding Direction}"/>
-				<paz:ZoomBorder Stretch="None" ZoomSpeed="2.0" MinZoomX="0.5" MaxZoomX="64" MinZoomY="0.5" MaxZoomY="64" ClipToBounds="True" Focusable="True" VerticalAlignment="Stretch" HorizontalAlignment="Stretch" PanButton="Left" Background="{DynamicResource PreviewBackgroundBrush}">
-					<StackPanel>
-						<ItemsControl ItemsSource="{Binding Layers}" Background="{DynamicResource SurfaceBrush}">
-							<ItemsControl.ItemsPanel>
-								<ItemsPanelTemplate>
-									<Canvas Background="{DynamicResource PreviewBackgroundBrush}" MinWidth="{Binding DataContext.MaxWidth, ElementName=Root}" MinHeight="{Binding DataContext.MaxHeight, ElementName=Root}" />
-								</ItemsPanelTemplate>
-							</ItemsControl.ItemsPanel>
-							<ItemsControl.ItemTemplate>
-								<DataTemplate>
-									<Image Source="{Binding DisplayedImage}" RenderOptions.BitmapInterpolationMode="None" Stretch="None">
-										<Image.RenderTransform>
-											<TranslateTransform X="{Binding X}" Y="{Binding Y}"/>
-										</Image.RenderTransform>
-									</Image>
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
-						</ItemsControl>
-					</StackPanel>
-				</paz:ZoomBorder>
-			</StackPanel>
+			<Border Margin="3" Background="{DynamicResource SurfaceSunkenBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+				<Grid RowDefinitions="Auto,*">
+					<Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+						<TextBlock Text="{Binding Direction}" FontSize="12" FontWeight="SemiBold" />
+					</Border>
+					<Border Grid.Row="1"
+							Name="DirectionViewport"
+							Classes="direction-viewport"
+							Height="200"
+							Background="{DynamicResource PreviewBackgroundBrush}"
+							ClipToBounds="True"
+							Cursor="SizeAll">
+						<Grid RenderTransformOrigin="0,0">
+							<Grid.RenderTransform>
+								<TranslateTransform X="{Binding DataContext.PanX, ElementName=Root}" Y="{Binding DataContext.PanY, ElementName=Root}" />
+							</Grid.RenderTransform>
+							<ItemsControl ItemsSource="{Binding Layers}"
+										  Width="{Binding DataContext.MaxWidth, ElementName=Root}"
+										  Height="{Binding DataContext.MaxHeight, ElementName=Root}"
+										  HorizontalAlignment="Center"
+										  VerticalAlignment="Center"
+										  RenderTransformOrigin="0.5,0.5">
+								<ItemsControl.RenderTransform>
+									<ScaleTransform ScaleX="{Binding DataContext.Zoom, ElementName=Root}" ScaleY="{Binding DataContext.Zoom, ElementName=Root}" />
+								</ItemsControl.RenderTransform>
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<Canvas />
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<ItemsControl.ItemTemplate>
+									<DataTemplate x:DataType="bvm:BuildingLayerViewModel">
+										<Image Source="{Binding DisplayedImage}" RenderOptions.BitmapInterpolationMode="None" Stretch="None">
+											<Image.RenderTransform>
+												<TranslateTransform X="{Binding X}" Y="{Binding Y}" />
+											</Image.RenderTransform>
+										</Image>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</Grid>
+					</Border>
+				</Grid>
+			</Border>
 		</DataTemplate>
 	</UserControl.DataTemplates>
 
 	<Design.DataContext>
-		<bvm:DesignBuildingComponentsViewModel/>
+		<bvm:DesignBuildingComponentsViewModel />
 	</Design.DataContext>
 
 	<DockPanel>
 		<Border Classes="toolbar" DockPanel.Dock="Top">
-			<DockPanel>
-				<TextBlock Classes="muted" Width="170" VerticalAlignment="Center" Text="{Binding VerticalLayerSpacing, StringFormat='Vertical Layer Offset: {0}'}"></TextBlock>
-				<Slider DockPanel.Dock="Right" Value="{Binding VerticalLayerSpacing, Mode=TwoWay}" TickPlacement="Outside" Minimum="0" Maximum="100" TickFrequency="10"/>
-			</DockPanel>
+			<WrapPanel Orientation="Horizontal">
+				<StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,12,0">
+					<Slider Width="160" Value="{Binding VerticalLayerSpacing, Mode=TwoWay}" TickPlacement="Outside" Minimum="0" Maximum="100" TickFrequency="10" VerticalAlignment="Center" />
+					<TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding VerticalLayerSpacing, StringFormat='Vertical Layer Offset: {0}'}" />
+				</StackPanel>
+				<Separator Width="1" Margin="0,0,12,0" />
+				<Button Classes="icon" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out">
+					<materialIcons:MaterialIcon Kind="MagnifyMinus" Width="16" Height="16" />
+				</Button>
+				<TextBlock Classes="muted" Width="52" TextAlignment="Center" VerticalAlignment="Center" Text="{Binding ZoomDisplay}" />
+				<Button Classes="icon" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in">
+					<materialIcons:MaterialIcon Kind="MagnifyPlus" Width="16" Height="16" />
+				</Button>
+				<Button Classes="toolbar" Command="{Binding ResetViewCommand}" ToolTip.Tip="Reset zoom and pan">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Kind="Refresh" Width="16" Height="16" />
+						<TextBlock VerticalAlignment="Center">Reset view</TextBlock>
+					</StackPanel>
+				</Button>
+				<TextBlock Classes="subtle" VerticalAlignment="Center" Margin="8,0,0,0" Text="Drag a view to pan · Wheel to zoom" />
+			</WrapPanel>
 		</Border>
-		<ScrollViewer DockPanel.Dock="Top">
-			<ItemsControl ItemsSource="{Binding BuildingVariationViewModels}" Background="{DynamicResource SurfaceBrush}" Margin="8">
+		<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Background="{DynamicResource SurfaceElevatedBrush}">
+			<ItemsControl ItemsSource="{Binding BuildingVariationViewModels}" Margin="12">
 				<ItemsControl.ItemsPanel>
 					<ItemsPanelTemplate>
-						<WrapPanel/>
+						<controls:ResponsiveGrid MinItemWidth="360" Spacing="12" />
 					</ItemsPanelTemplate>
 				</ItemsControl.ItemsPanel>
 			</ItemsControl>

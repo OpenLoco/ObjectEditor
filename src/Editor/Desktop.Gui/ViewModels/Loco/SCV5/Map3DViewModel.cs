@@ -1,4 +1,3 @@
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using ReactiveUI;
 using System;
@@ -6,8 +5,9 @@ using System;
 namespace Gui.ViewModels.Loco.SCV5;
 
 /// <summary>
-/// Owns the 3D scene, orbit camera, software renderer and auto-rotation loop for a save-game/scenario map.
-/// The scene is built once per load and the render loop only runs while the viewport is active and visible.
+/// Owns the 3D scene, orbit camera and auto-rotation loop for a save-game/scenario map.
+/// The scene and GPU-ready mesh are built once per load, and the render loop only runs while
+/// the viewport is active, visible and auto-rotation is enabled.
 /// </summary>
 public sealed class Map3DViewModel : ReactiveObject, IDisposable
 {
@@ -19,9 +19,9 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 	public const int DefaultViewportHeight = 480;
 	public const int MaxViewportSize = 2048;
 
-	readonly Map3DRenderer renderer = new();
+	readonly object renderLock = new();
 	Map3DScene? scene;
-	WriteableBitmap? bitmap;
+	Map3DMesh? mesh;
 	DispatcherTimer? timer;
 	bool isAutoRotating = true;
 	bool isActive;
@@ -33,7 +33,10 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 
 	public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ResetViewCommand { get; }
 
-	public event EventHandler? FrameRendered;
+	/// <summary>
+	/// Raised when the viewport should draw a new frame. The viewport control listens and schedules an OpenGL frame.
+	/// </summary>
+	public event EventHandler? RenderRequested;
 
 	public Map3DViewModel()
 	{
@@ -48,10 +51,15 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 
 	public bool HasScene => scene is not null;
 
-	public WriteableBitmap? Bitmap
+	public Map3DMesh? Mesh
 	{
-		get => bitmap;
-		private set => this.RaiseAndSetIfChanged(ref bitmap, value);
+		get
+		{
+			lock (renderLock)
+			{
+				return mesh;
+			}
+		}
 	}
 
 	public int ViewportWidth => viewportWidth;
@@ -90,7 +98,7 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 			UpdateRenderLoop();
 			if (value)
 			{
-				Render();
+				RequestRender();
 			}
 		}
 	}
@@ -104,28 +112,30 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 			return;
 		}
 
+		var builtMesh = scene is null ? null : Map3DMeshBuilder.Build(scene);
 		var previous = this.scene;
-		this.RaiseAndSetIfChanged(ref this.scene, scene, nameof(Scene));
+		lock (renderLock)
+		{
+			mesh = builtMesh;
+			if (scene is not null)
+			{
+				Camera.Frame(scene);
+			}
+
+			this.scene = scene;
+		}
+
 		if (!ReferenceEquals(previous, scene))
 		{
+			this.RaisePropertyChanged(nameof(Scene));
 			this.RaisePropertyChanged(nameof(HasScene));
 		}
 
-		if (scene is not null)
-		{
-			Camera.Frame(scene);
-		}
-
 		UpdateRenderLoop();
-
-		if (scene is null)
+		if (isActive)
 		{
-			Bitmap = null;
-			FrameRendered?.Invoke(this, EventArgs.Empty);
-		}
-		else if (isActive)
-		{
-			Render();
+			// Request a frame even when clearing the scene so the viewport erases the previous mesh.
+			RequestRender(redrawWithoutScene: true);
 		}
 	}
 
@@ -145,10 +155,7 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 
 		viewportWidth = width;
 		viewportHeight = height;
-		if (isActive && scene is not null)
-		{
-			Render();
-		}
+		RequestRender();
 	}
 
 	public void AdvanceAutoRotation(float deltaRadians = AutoRotateRadiansPerTick)
@@ -158,8 +165,12 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 			return;
 		}
 
-		Camera.Orbit(deltaRadians, 0f);
-		Render();
+		lock (renderLock)
+		{
+			Camera.Orbit(deltaRadians, 0f);
+		}
+
+		RequestRender();
 	}
 
 	public void OrbitByPixels(float deltaX, float deltaY)
@@ -169,8 +180,12 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 			return;
 		}
 
-		Camera.Orbit(deltaX * OrbitRadiansPerPixel, -deltaY * OrbitRadiansPerPixel);
-		Render();
+		lock (renderLock)
+		{
+			Camera.Orbit(deltaX * OrbitRadiansPerPixel, -deltaY * OrbitRadiansPerPixel);
+		}
+
+		RequestRender();
 	}
 
 	public void ZoomByWheelDelta(float delta)
@@ -180,8 +195,12 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 			return;
 		}
 
-		Camera.Zoom(MathF.Pow(ZoomInFactor, Math.Clamp(delta, -3f, 3f)));
-		Render();
+		lock (renderLock)
+		{
+			Camera.Zoom(MathF.Pow(ZoomInFactor, Math.Clamp(delta, -3f, 3f)));
+		}
+
+		RequestRender();
 	}
 
 	public void ResetView()
@@ -191,8 +210,30 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 			return;
 		}
 
-		Camera.Frame(scene);
-		Render();
+		lock (renderLock)
+		{
+			Camera.Frame(scene);
+		}
+
+		RequestRender();
+	}
+
+	/// <summary>
+	/// Copies an immutable mesh and camera snapshot for the OpenGL render thread.
+	/// </summary>
+	public bool TryGetRenderSnapshot(out Map3DRenderSnapshot snapshot)
+	{
+		lock (renderLock)
+		{
+			if (disposed || mesh is null)
+			{
+				snapshot = default;
+				return false;
+			}
+
+			snapshot = new Map3DRenderSnapshot(mesh, Camera.Capture());
+			return true;
+		}
 	}
 
 	public void Dispose()
@@ -204,27 +245,28 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 
 		disposed = true;
 		StopTimer();
-		FrameRendered = null;
-		Bitmap = null;
-		renderer.Dispose();
+		RenderRequested = null;
+		lock (renderLock)
+		{
+			mesh = null;
+		}
+
 		GC.SuppressFinalize(this);
 	}
 
-	void Render()
+	void RequestRender(bool redrawWithoutScene = false)
 	{
-		if (disposed || !isActive || scene is null)
+		if (disposed || !isActive)
 		{
 			return;
 		}
 
-		_ = renderer.Resize(viewportWidth, viewportHeight);
-		var rendered = renderer.Render(scene, Camera);
-		if (!ReferenceEquals(rendered, bitmap))
+		if (scene is null && !redrawWithoutScene)
 		{
-			Bitmap = rendered;
+			return;
 		}
 
-		FrameRendered?.Invoke(this, EventArgs.Empty);
+		RenderRequested?.Invoke(this, EventArgs.Empty);
 	}
 
 	void UpdateRenderLoop()
@@ -271,3 +313,6 @@ public sealed class Map3DViewModel : ReactiveObject, IDisposable
 		AdvanceAutoRotation();
 	}
 }
+
+/// <summary>Immutable mesh and camera state handed from the UI thread to the OpenGL render thread.</summary>
+public readonly record struct Map3DRenderSnapshot(Map3DMesh Mesh, Map3DCameraState Camera);

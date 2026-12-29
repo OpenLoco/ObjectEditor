@@ -1,14 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
-using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Dat.Types.SCV5;
 using Gui.ViewModels.Loco.SCV5;
 using Gui.Views;
 using NUnit.Framework;
 using System.Reactive;
-using System.Runtime.InteropServices;
 
 namespace Tests;
 
@@ -93,47 +91,6 @@ static class Map3DTestHelpers
 		}
 
 		return Map3DBuilder.Build(map, width, height);
-	}
-
-	public static byte[] ReadPixels(WriteableBitmap bitmap)
-	{
-		using var framebuffer = bitmap.Lock();
-		var bytes = new byte[framebuffer.RowBytes * framebuffer.Size.Height];
-		Marshal.Copy(framebuffer.Address, bytes, 0, bytes.Length);
-		return bytes;
-	}
-
-	public static (byte R, byte G, byte B) BackgroundAt(int y, int height)
-	{
-		var t = height > 1 ? y / (float)(height - 1) : 0f;
-		return (
-			(byte)MathF.Round(26 + ((10 - 26) * t)),
-			(byte)MathF.Round(36 + ((13 - 36) * t)),
-			(byte)MathF.Round(50 + ((18 - 50) * t)));
-	}
-
-	public static int CountNonBackgroundPixels(WriteableBitmap bitmap)
-	{
-		using var framebuffer = bitmap.Lock();
-		var bytes = new byte[framebuffer.RowBytes * framebuffer.Size.Height];
-		Marshal.Copy(framebuffer.Address, bytes, 0, bytes.Length);
-		var width = framebuffer.Size.Width;
-		var height = framebuffer.Size.Height;
-		var count = 0;
-		for (var y = 0; y < height; ++y)
-		{
-			var background = BackgroundAt(y, height);
-			for (var x = 0; x < width; ++x)
-			{
-				var index = (y * framebuffer.RowBytes) + (x * 4);
-				if (bytes[index] != background.R || bytes[index + 1] != background.G || bytes[index + 2] != background.B)
-				{
-					count++;
-				}
-			}
-		}
-
-		return count;
 	}
 }
 
@@ -597,107 +554,223 @@ public sealed class Map3DCameraTests
 }
 
 [TestFixture]
-public sealed class Map3DRendererTests
+public sealed class Map3DProjectionTests
 {
 	[AvaloniaTest]
-	public void ResizeClampsAndReusesDimensions()
+	public void CaptureCopiesCameraState()
 	{
-		using var renderer = new Map3DRenderer();
+		var camera = new Map3DCamera();
+		camera.Frame(Map3DTestHelpers.FlatScene(2, 2, 2));
+		camera.Orbit(0.3f, -0.1f);
+		camera.Zoom(0.5f);
 
-		Assert.That(renderer.Resize(0, 0), Is.True);
-		Assert.That(renderer.Bitmap, Is.Not.Null);
-		Assert.That(renderer.Bitmap!.PixelSize, Is.EqualTo(new PixelSize(1, 1)));
+		var state = camera.Capture();
 
-		Assert.That(renderer.Resize(1, 1), Is.False);
-		Assert.That(renderer.Resize(64, 32), Is.True);
-		Assert.That(renderer.Bitmap!.PixelSize, Is.EqualTo(new PixelSize(64, 32)));
-		Assert.That(renderer.Resize(99999, 10), Is.True);
-		Assert.That(renderer.Bitmap!.PixelSize, Is.EqualTo(new PixelSize(2048, 10)));
+		Assert.That(state.Target, Is.EqualTo(camera.Target));
+		Assert.That(state.Yaw, Is.EqualTo(camera.Yaw));
+		Assert.That(state.Pitch, Is.EqualTo(camera.Pitch));
+		Assert.That(state.Distance, Is.EqualTo(camera.Distance));
+		Assert.That(state.FieldOfView, Is.EqualTo(camera.FieldOfView));
+		Assert.That(state.SceneRadius, Is.EqualTo(camera.SceneRadius));
+	}
+
+	[AvaloniaTest]
+	public void WriteViewProjectionMapsTargetAndScreenCoordinates()
+	{
+		var camera = new Map3DCamera();
+		var scene = Map3DTestHelpers.FlatScene(4, 4, 4);
+		camera.Frame(scene);
+		var state = camera.Capture();
+		var projection = state.CreateProjection(640, 480);
+		var matrix = new float[16];
+
+		projection.WriteViewProjection(matrix, 640, 480, 1f, 1000f);
+
+		Assert.That(matrix.All(float.IsFinite), Is.True);
+
+		var targetClip = Clip(matrix, projection.Eye + projection.Forward * state.Distance);
+		Assert.That(targetClip.X, Is.EqualTo(0f).Within(1e-3f));
+		Assert.That(targetClip.Y, Is.EqualTo(0f).Within(1e-3f));
+		Assert.That(targetClip.W, Is.EqualTo(state.Distance).Within(1e-3f));
+
+		var nearClip = Clip(matrix, projection.Eye + projection.Forward * 1f);
+		var farClip = Clip(matrix, projection.Eye + projection.Forward * 1000f);
+		Assert.That(nearClip.Z / nearClip.W, Is.EqualTo(-1f).Within(1e-3f));
+		Assert.That(farClip.Z / farClip.W, Is.EqualTo(1f).Within(1e-3f));
+
+		var viewPoint = new Map3DViewPoint(3f, 4f, 5f);
+		projection.ProjectViewPoint(viewPoint, out var screenX, out var screenY);
+		var world = projection.Eye + (projection.Right * viewPoint.X) + (projection.Up * viewPoint.Y) + (projection.Forward * viewPoint.Z);
+		var clip = Clip(matrix, world);
+		var ndcX = clip.X / clip.W;
+		var ndcY = clip.Y / clip.W;
+		Assert.That((ndcX * 0.5f + 0.5f) * 640f, Is.EqualTo(screenX).Within(1e-2f));
+		Assert.That((0.5f - (ndcY * 0.5f)) * 480f, Is.EqualTo(screenY).Within(1e-2f));
+	}
+
+	[AvaloniaTest]
+	public void WriteViewProjectionRejectsShortSpan()
+	{
+		var camera = new Map3DCamera();
+		camera.Frame(Map3DTestHelpers.FlatScene(1, 1, 0));
+		var projection = camera.Capture().CreateProjection(640, 480);
+
+		Assert.Throws<ArgumentException>(() => projection.WriteViewProjection(new float[15], 640, 480, 1f, 100f));
+	}
+
+	[AvaloniaTest]
+	public void WriteViewProjectionClampsViewportAndPlanes()
+	{
+		var camera = new Map3DCamera();
+		var scene = Map3DTestHelpers.FlatScene(1, 1, 0);
+		camera.Frame(scene);
+		var state = camera.Capture();
+		var projection = state.CreateProjection(1, 1);
+		var matrix = new float[16];
+
+		projection.WriteViewProjection(matrix, 0, -5, -1f, 0f);
+
+		Assert.That(matrix.All(float.IsFinite), Is.True);
+		var targetClip = Clip(matrix, projection.Eye + projection.Forward * state.Distance);
+		Assert.That(targetClip.X, Is.EqualTo(0f).Within(1e-3f));
+		Assert.That(targetClip.Y, Is.EqualTo(0f).Within(1e-3f));
+		var nearClip = Clip(matrix, projection.Eye + projection.Forward * 0.01f);
+		Assert.That(nearClip.Z / nearClip.W, Is.EqualTo(-1f).Within(1e-2f));
+	}
+
+	private static (float X, float Y, float Z, float W) Clip(float[] matrix, Vec3 point)
+		=> (
+			(matrix[0] * point.X) + (matrix[4] * point.Y) + (matrix[8] * point.Z) + matrix[12],
+			(matrix[1] * point.X) + (matrix[5] * point.Y) + (matrix[9] * point.Z) + matrix[13],
+			(matrix[2] * point.X) + (matrix[6] * point.Y) + (matrix[10] * point.Z) + matrix[14],
+			(matrix[3] * point.X) + (matrix[7] * point.Y) + (matrix[11] * point.Z) + matrix[15]);
+}
+
+[TestFixture]
+public sealed class Map3DMeshBuilderTests
+{
+	[Test]
+	public void BuildRejectsNullScene()
+		=> Assert.Throws<ArgumentNullException>(() => Map3DMeshBuilder.Build(null!));
+
+	[Test]
+	public void EmptySceneProducesEmptyMesh()
+	{
+		var mesh = Map3DMeshBuilder.Build(new Map3DScene(0, 0));
+
+		Assert.That(mesh.TerrainQuadCount, Is.EqualTo(0));
+		Assert.That(mesh.FaceQuadCount, Is.EqualTo(0));
+		Assert.That(mesh.VertexCount, Is.EqualTo(0));
+		Assert.That(mesh.IndexCount, Is.EqualTo(0));
+		Assert.That(mesh.TriangleCount, Is.EqualTo(0));
 	}
 
 	[Test]
-	public void RenderGuardsNullArguments()
+	public void FlatSceneProducesIndexedTerrainMesh()
 	{
-		using var renderer = new Map3DRenderer();
-		_ = Assert.Throws<ArgumentNullException>(() => renderer.Render(null!, new Map3DCamera()));
-		_ = Assert.Throws<ArgumentNullException>(() => renderer.Render(new Map3DScene(0, 0), null!));
-		Assert.That(renderer.Render(new Map3DScene(0, 0), new Map3DCamera()), Is.Null);
+		var mesh = Map3DMeshBuilder.Build(Map3DTestHelpers.FlatScene(2, 2, 0));
+
+		Assert.That(mesh.TerrainQuadCount, Is.EqualTo(4));
+		Assert.That(mesh.FaceQuadCount, Is.EqualTo(0));
+		Assert.That(mesh.VertexCount, Is.EqualTo(16));
+		Assert.That(mesh.IndexCount, Is.EqualTo(24));
+		Assert.That(mesh.TriangleCount, Is.EqualTo(8));
+
+		Assert.That(mesh.Vertices[0], Is.EqualTo(0f).Within(1e-4f));
+		Assert.That(mesh.Vertices[1], Is.EqualTo(0f).Within(1e-4f));
+		Assert.That(mesh.Vertices[2], Is.EqualTo(0f).Within(1e-4f));
+		Assert.That(mesh.Vertices[3], Is.EqualTo(0f).Within(1e-4f));
+		Assert.That(mesh.Vertices[4], Is.EqualTo(0f).Within(1e-4f));
+		Assert.That(mesh.Vertices[5], Is.EqualTo(1f).Within(1e-4f));
+		Assert.That(mesh.Vertices[6], Is.EqualTo(111f / 255f).Within(1e-4f));
+		Assert.That(mesh.Vertices[7], Is.EqualTo(75f / 255f).Within(1e-4f));
+		Assert.That(mesh.Vertices[8], Is.EqualTo(23f / 255f).Within(1e-4f));
+		Assert.That(mesh.Vertices[9], Is.EqualTo(1f).Within(1e-4f));
+		Assert.That(mesh.Vertices[Map3DMesh.FloatsPerVertex], Is.EqualTo(32f).Within(1e-4f));
+
+		Assert.That(mesh.Indices[0..6], Is.EqualTo(new uint[] { 0, 1, 2, 0, 2, 3 }));
+		Assert.That(mesh.Indices[6..12], Is.EqualTo(new uint[] { 4, 5, 6, 4, 6, 7 }));
 	}
 
-	[AvaloniaTest]
-	public void EmptySceneRendersBackgroundGradient()
+	[Test]
+	public void FaceQuadsAreAppendedAfterTerrain()
 	{
-		using var renderer = new Map3DRenderer();
-		Assert.That(renderer.Resize(2, 2), Is.True);
+		var scene = new Map3DScene(1, 1)
+		{
+			TerrainColumns = 1,
+			TerrainRows = 1,
+			TerrainCornerX = [0f, 32f],
+			TerrainCornerY = [0f, 32f],
+			TerrainHeights = [0f, 0f, 0f, 0f],
+			TerrainTileColours = [Map3DColour.FromRgb(10, 20, 30)],
+		};
+		scene.Faces.Add(new Map3DQuad(
+			new Vec3(1, 1, 5),
+			new Vec3(2, 1, 5),
+			new Vec3(2, 2, 5),
+			new Vec3(1, 2, 5),
+			Map3DColour.FromRgb(200, 100, 50)));
+
+		var mesh = Map3DMeshBuilder.Build(scene);
+
+		Assert.That(mesh.TerrainQuadCount, Is.EqualTo(1));
+		Assert.That(mesh.FaceQuadCount, Is.EqualTo(1));
+		Assert.That(mesh.VertexCount, Is.EqualTo(8));
+		Assert.That(mesh.IndexCount, Is.EqualTo(12));
+		var faceOffset = Map3DMesh.FloatsPerVertex * 4;
+		Assert.That(mesh.Vertices[faceOffset], Is.EqualTo(1f).Within(1e-4f));
+		Assert.That(mesh.Vertices[faceOffset + 1], Is.EqualTo(1f).Within(1e-4f));
+		Assert.That(mesh.Vertices[faceOffset + 2], Is.EqualTo(5f).Within(1e-4f));
+		Assert.That(mesh.Vertices[faceOffset + 5], Is.EqualTo(1f).Within(1e-4f));
+		Assert.That(mesh.Vertices[faceOffset + 6], Is.EqualTo(200f / 255f).Within(1e-4f));
+		Assert.That(mesh.Vertices[faceOffset + 7], Is.EqualTo(100f / 255f).Within(1e-4f));
+		Assert.That(mesh.Vertices[faceOffset + 8], Is.EqualTo(50f / 255f).Within(1e-4f));
+		Assert.That(mesh.Indices[6..12], Is.EqualTo(new uint[] { 4, 5, 6, 4, 6, 7 }));
+	}
+
+	[Test]
+	public void DegenerateQuadUsesUpwardFallbackNormal()
+	{
 		var scene = new Map3DScene(0, 0);
-		var camera = new Map3DCamera();
-		camera.Frame(scene);
+		var point = new Vec3(4, 7, 9);
+		scene.Faces.Add(new Map3DQuad(point, point, point, point, Map3DColour.FromRgb(1, 2, 3)));
 
-		var bitmap = renderer.Render(scene, camera);
-		Assert.That(bitmap, Is.Not.Null);
+		var mesh = Map3DMeshBuilder.Build(scene);
 
-		var bytes = Map3DTestHelpers.ReadPixels(bitmap!);
-		var stride = bytes.Length / 2;
-		Assert.That(bytes[0], Is.EqualTo(26));
-		Assert.That(bytes[1], Is.EqualTo(36));
-		Assert.That(bytes[2], Is.EqualTo(50));
-		Assert.That(bytes[3], Is.EqualTo(255));
-		Assert.That(bytes[stride + 0], Is.EqualTo(10));
-		Assert.That(bytes[stride + 1], Is.EqualTo(13));
-		Assert.That(bytes[stride + 2], Is.EqualTo(18));
-		Assert.That(bytes[stride + 3], Is.EqualTo(255));
-		Assert.That(Map3DTestHelpers.CountNonBackgroundPixels(bitmap!), Is.Zero);
+		Assert.That(mesh.VertexCount, Is.EqualTo(4));
+		for (var vertex = 0; vertex < 4; ++vertex)
+		{
+			var offset = vertex * Map3DMesh.FloatsPerVertex;
+			Assert.That(mesh.Vertices[offset + 3], Is.EqualTo(0f).Within(1e-4f));
+			Assert.That(mesh.Vertices[offset + 4], Is.EqualTo(0f).Within(1e-4f));
+			Assert.That(mesh.Vertices[offset + 5], Is.EqualTo(1f).Within(1e-4f));
+		}
 	}
 
-	[AvaloniaTest]
-	public void SceneGeometryDrawsOverBackground()
+	[Test]
+	public void BuildFromMapIncludesTerrainWaterTrackRoadAndTreeGeometry()
 	{
-		using var renderer = new Map3DRenderer();
-		Assert.That(renderer.Resize(64, 64), Is.True);
+		var map = Map3DTestHelpers.CreateMap(2, 2);
+		map[0, 0].Add(Map3DTestHelpers.Surface(water: 3));
+		map[0, 0].Add(Map3DTestHelpers.Track(0, 0));
+		map[1, 0].Add(Map3DTestHelpers.Surface());
+		map[1, 0].Add(Map3DTestHelpers.Road(0, 1));
+		map[0, 1].Add(Map3DTestHelpers.Surface());
+		map[0, 1].Add(Map3DTestHelpers.Tree(0, 2, 4));
+		map[1, 1].Add(Map3DTestHelpers.Surface());
 
-		var flat = Map3DTestHelpers.FlatScene(1, 1, 2);
-		var camera = new Map3DCamera();
-		camera.Frame(flat);
-		var flatBitmap = renderer.Render(flat, camera)!;
-		Assert.That(Map3DTestHelpers.CountNonBackgroundPixels(flatBitmap), Is.GreaterThan(0));
-		var flatPixels = Map3DTestHelpers.ReadPixels(flatBitmap);
+		var scene = Map3DBuilder.Build(map, 2, 2);
+		var mesh = Map3DMeshBuilder.Build(scene);
 
-		var map = Map3DTestHelpers.CreateMap(1, 1);
-		map[0, 0].Add(Map3DTestHelpers.Surface(baseZ: 2));
-		map[0, 0].Add(Map3DTestHelpers.Track(baseZ: 2, rotation: 0));
-		map[0, 0].Add(Map3DTestHelpers.Road(baseZ: 2, rotation: 1));
-		map[0, 0].Add(Map3DTestHelpers.Tree(baseZ: 2, quadrant: 0, growth: 10));
-		var detailed = Map3DBuilder.Build(map, 1, 1);
-		camera.Frame(detailed);
-		var detailedBitmap = renderer.Render(detailed, camera)!;
-		Assert.That(Map3DTestHelpers.CountNonBackgroundPixels(detailedBitmap), Is.GreaterThan(0));
-		Assert.That(Map3DTestHelpers.ReadPixels(detailedBitmap), Is.Not.EqualTo(flatPixels));
-	}
-
-	[AvaloniaTest]
-	public void NearPlaneClippingDoesNotThrow()
-	{
-		using var renderer = new Map3DRenderer();
-		Assert.That(renderer.Resize(32, 32), Is.True);
-		var scene = Map3DTestHelpers.FlatScene(4, 4, 40);
-		var camera = new Map3DCamera();
-		camera.Frame(scene);
-		camera.Distance = 1f;
-
-		var bitmap = renderer.Render(scene, camera);
-		Assert.That(bitmap, Is.Not.Null);
-	}
-
-	[AvaloniaTest]
-	public void DisposeClearsStateAndIsIdempotent()
-	{
-		var renderer = new Map3DRenderer();
-		Assert.That(renderer.Resize(8, 8), Is.True);
-		renderer.Dispose();
-		Assert.That(renderer.Bitmap, Is.Null);
-		Assert.That(renderer.Width, Is.Zero);
-		Assert.That(renderer.Height, Is.Zero);
-		renderer.Dispose();
+		Assert.That(scene.WaterCount, Is.EqualTo(1));
+		Assert.That(scene.TrackCount, Is.EqualTo(1));
+		Assert.That(scene.RoadCount, Is.EqualTo(1));
+		Assert.That(scene.TreeCount, Is.EqualTo(1));
+		Assert.That(scene.Faces, Is.Not.Empty);
+		Assert.That(mesh.TerrainQuadCount, Is.EqualTo(4));
+		Assert.That(mesh.FaceQuadCount, Is.EqualTo(scene.Faces.Count));
+		Assert.That(mesh.VertexCount, Is.EqualTo((mesh.TerrainQuadCount + mesh.FaceQuadCount) * 4));
+		Assert.That(mesh.IndexCount, Is.EqualTo((mesh.TerrainQuadCount + mesh.FaceQuadCount) * 6));
 	}
 }
 
@@ -705,206 +778,283 @@ public sealed class Map3DRendererTests
 public sealed class Map3DViewModelTests
 {
 	[AvaloniaTest]
-	public void DefaultsAreInactiveButAutoRotating()
+	public void DefaultsAreSafe()
 	{
 		using var vm = new Map3DViewModel();
-		Assert.That(vm.IsAutoRotating, Is.True);
-		Assert.That(vm.IsActive, Is.False);
-		Assert.That(vm.HasScene, Is.False);
+
 		Assert.That(vm.Scene, Is.Null);
-		Assert.That(vm.Bitmap, Is.Null);
+		Assert.That(vm.HasScene, Is.False);
+		Assert.That(vm.Mesh, Is.Null);
+		Assert.That(vm.IsActive, Is.False);
+		Assert.That(vm.IsAutoRotating, Is.True);
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
 		Assert.That(vm.ViewportWidth, Is.EqualTo(Map3DViewModel.DefaultViewportWidth));
 		Assert.That(vm.ViewportHeight, Is.EqualTo(Map3DViewModel.DefaultViewportHeight));
 		Assert.That(vm.Camera, Is.Not.Null);
 		Assert.That(vm.ResetViewCommand, Is.Not.Null);
+		Assert.That(vm.TryGetRenderSnapshot(out _), Is.False);
 	}
 
 	[AvaloniaTest]
-	public void InactiveViewModelLoadsWithoutRenderingOrTimer()
+	public void InactiveLoadBuildsMeshWithoutStartingLoopOrRendering()
 	{
 		using var vm = new Map3DViewModel();
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
+
 		vm.Resize(64, 48);
-		var scene = Map3DTestHelpers.FlatScene(1, 1, 1);
+		var scene = Map3DTestHelpers.FlatScene(2, 2, 2);
 		vm.LoadScene(scene);
 
-		Assert.That(vm.HasScene, Is.True);
-		Assert.That(vm.Scene, Is.SameAs(scene));
 		Assert.That(vm.ViewportWidth, Is.EqualTo(64));
 		Assert.That(vm.ViewportHeight, Is.EqualTo(48));
-		Assert.That(vm.Bitmap, Is.Null);
+		Assert.That(vm.HasScene, Is.True);
+		Assert.That(vm.Scene, Is.SameAs(scene));
+		Assert.That(vm.Mesh, Is.Not.Null);
+		Assert.That(vm.Mesh!.IndexCount, Is.GreaterThan(0));
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
+		Assert.That(renders, Is.EqualTo(0));
 	}
 
 	[AvaloniaTest]
-	public void ActivatingRendersAndTogglesAutoRotationTimer()
+	public void ActivationStartsLoopAndAutoRotationToggleControlsIt()
 	{
 		using var vm = new Map3DViewModel();
-		vm.Resize(64, 48);
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
 		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
 
 		vm.IsActive = true;
-		Assert.That(vm.Bitmap, Is.Not.Null);
-		Assert.That(vm.Bitmap!.PixelSize, Is.EqualTo(new PixelSize(64, 48)));
+		Assert.That(renders, Is.EqualTo(1));
 		Assert.That(vm.IsRenderLoopRunning, Is.True);
+		Assert.That(vm.TryGetRenderSnapshot(out var snapshot), Is.True);
+		Assert.That(snapshot.Mesh, Is.SameAs(vm.Mesh));
+		Assert.That(snapshot.Camera.Distance, Is.EqualTo(vm.Camera.Distance));
 
 		vm.IsAutoRotating = false;
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
+		Assert.That(renders, Is.EqualTo(1));
+
 		vm.IsAutoRotating = true;
 		Assert.That(vm.IsRenderLoopRunning, Is.True);
 
 		vm.IsActive = false;
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
-		Assert.That(vm.Bitmap, Is.Not.Null);
 	}
 
 	[AvaloniaTest]
-	public void LoadingNullSceneClearsBitmapAndStopsLoop()
+	public void LoadingNullSceneClearsMeshAndStopsLoop()
 	{
 		using var vm = new Map3DViewModel();
-		vm.Resize(32, 24);
 		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
 		vm.IsActive = true;
-		var rendered = 0;
-		vm.FrameRendered += (_, _) => rendered++;
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
 
 		vm.LoadScene(null);
-		Assert.That(vm.HasScene, Is.False);
+
 		Assert.That(vm.Scene, Is.Null);
-		Assert.That(vm.Bitmap, Is.Null);
+		Assert.That(vm.HasScene, Is.False);
+		Assert.That(vm.Mesh, Is.Null);
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
-		Assert.That(rendered, Is.EqualTo(1));
+		Assert.That(vm.TryGetRenderSnapshot(out _), Is.False);
+		Assert.That(renders, Is.EqualTo(1));
 	}
 
 	[AvaloniaTest]
-	public void LoadingNewSceneReframesCamera()
+	public void LoadingNewSceneReframesCameraAndReplacesMesh()
 	{
 		using var vm = new Map3DViewModel();
-		var first = Map3DTestHelpers.FlatScene(1, 1, 1);
-		var second = new Map3DScene(2, 2) { Center = new Vec3(50f, 60f, 70f), Radius = 90f };
-		vm.LoadScene(first);
-		vm.LoadScene(second);
+		vm.LoadScene(Map3DTestHelpers.FlatScene(2, 2, 1));
+		var oldMesh = vm.Mesh;
+		var scene = new Map3DScene(1, 1)
+		{
+			Center = new Vec3(50, 60, 70),
+			Radius = 90,
+		};
 
-		Assert.That(vm.Scene, Is.SameAs(second));
-		Assert.That(vm.Camera.Target, Is.EqualTo(new Vec3(50f, 60f, 70f)));
+		vm.LoadScene(scene);
+
+		Assert.That(vm.Scene, Is.SameAs(scene));
+		Assert.That(vm.Mesh, Is.Not.Null);
+		Assert.That(vm.Mesh, Is.Not.SameAs(oldMesh));
+		Assert.That(vm.Camera.Target, Is.EqualTo(scene.Center));
 		Assert.That(vm.Camera.SceneRadius, Is.EqualTo(90f));
-		Assert.That(vm.Camera.Distance, Is.EqualTo(189f).Within(1e-2f));
+		Assert.That(vm.Camera.Distance, Is.EqualTo(189f).Within(1e-3f));
+		Assert.That(vm.Camera.Yaw, Is.EqualTo(Map3DCamera.DefaultYaw));
+		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.DefaultPitch));
 	}
 
 	[AvaloniaTest]
-	public void ResizeClampsAndRerendersWhenActive()
+	public void ResizeClampsViewportAndRequestsRenderOnlyWhenActive()
 	{
 		using var vm = new Map3DViewModel();
-		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
-		vm.Resize(20, 10);
-		vm.IsActive = true;
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
 
 		vm.Resize(48, 36);
 		Assert.That(vm.ViewportWidth, Is.EqualTo(48));
 		Assert.That(vm.ViewportHeight, Is.EqualTo(36));
-		Assert.That(vm.Bitmap!.PixelSize, Is.EqualTo(new PixelSize(48, 36)));
-
-		vm.Resize(0, 0);
+		vm.Resize(0, -5);
 		Assert.That(vm.ViewportWidth, Is.EqualTo(1));
 		Assert.That(vm.ViewportHeight, Is.EqualTo(1));
-
-		vm.Resize(99999, 20);
+		vm.Resize(99999, 99999);
 		Assert.That(vm.ViewportWidth, Is.EqualTo(Map3DViewModel.MaxViewportSize));
-		Assert.That(vm.ViewportHeight, Is.EqualTo(20));
+		Assert.That(vm.ViewportHeight, Is.EqualTo(Map3DViewModel.MaxViewportSize));
+		Assert.That(renders, Is.EqualTo(0));
+
+		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 0));
+		vm.IsActive = true;
+		renders = 0;
+		vm.Resize(100, 80);
+		Assert.That(renders, Is.EqualTo(1));
+		vm.Resize(100, 80);
+		Assert.That(renders, Is.EqualTo(1));
 	}
 
 	[AvaloniaTest]
-	public void ManualCameraControlsMoveCameraAndRaiseFrame()
+	public void ManualControlsUpdateCameraAndRequestRender()
 	{
 		using var vm = new Map3DViewModel();
-		vm.Resize(32, 32);
-		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
+		var scene = Map3DTestHelpers.FlatScene(1, 1, 0);
+		vm.LoadScene(scene);
 		vm.IsActive = true;
-		var rendered = 0;
-		vm.FrameRendered += (_, _) => rendered++;
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
 
 		var yaw = vm.Camera.Yaw;
-		vm.AdvanceAutoRotation();
-		Assert.That(vm.Camera.Yaw, Is.EqualTo(yaw + Map3DViewModel.AutoRotateRadiansPerTick).Within(1e-4f));
-
-		vm.OrbitByPixels(10f, -5f);
-		Assert.That(vm.Camera.Yaw, Is.EqualTo(yaw + Map3DViewModel.AutoRotateRadiansPerTick + (10f * Map3DViewModel.OrbitRadiansPerPixel)).Within(1e-4f));
-		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.DefaultPitch + (5f * Map3DViewModel.OrbitRadiansPerPixel)).Within(1e-4f));
-
+		var pitch = vm.Camera.Pitch;
 		var distance = vm.Camera.Distance;
-		vm.ZoomByWheelDelta(1f);
-		Assert.That(vm.Camera.Distance, Is.EqualTo(distance * Map3DViewModel.ZoomInFactor).Within(1e-3f));
-		Assert.That(rendered, Is.EqualTo(3));
+
+		vm.AdvanceAutoRotation();
+		Assert.That(vm.Camera.Yaw, Is.EqualTo(yaw + 0.01f).Within(1e-4f));
+		Assert.That(renders, Is.EqualTo(1));
+
+		vm.OrbitByPixels(10, -5);
+		Assert.That(vm.Camera.Yaw, Is.EqualTo(yaw + 0.09f).Within(1e-4f));
+		Assert.That(vm.Camera.Pitch, Is.EqualTo(pitch + 0.04f).Within(1e-4f));
+		Assert.That(renders, Is.EqualTo(2));
+
+		vm.ZoomByWheelDelta(1);
+		Assert.That(vm.Camera.Distance, Is.EqualTo(distance * 0.88f).Within(1e-4f));
+		Assert.That(renders, Is.EqualTo(3));
+
+		vm.ResetView();
+		Assert.That(vm.Camera.Target, Is.EqualTo(scene.Center));
+		Assert.That(vm.Camera.Yaw, Is.EqualTo(Map3DCamera.DefaultYaw));
+		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.DefaultPitch));
+		Assert.That(vm.Camera.Distance, Is.EqualTo(distance).Within(1e-4f));
+		Assert.That(renders, Is.EqualTo(4));
 	}
 
 	[AvaloniaTest]
-	public void ZoomIgnoresZeroAndNonFiniteDeltas()
+	public void OrbitPitchIsClampedAndYawWraps()
 	{
 		using var vm = new Map3DViewModel();
-		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
+		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 0));
+
+		vm.OrbitByPixels(0, -100000);
+		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.MaxPitch));
+		vm.OrbitByPixels(0, 100000);
+		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.MinPitch));
+		vm.OrbitByPixels(100000, 0);
+		Assert.That(vm.Camera.Yaw, Is.InRange(-MathF.PI, MathF.PI));
+	}
+
+	[AvaloniaTest]
+	public void ZoomClampsDistanceAndIgnoresInvalidWheelDeltas()
+	{
+		using var vm = new Map3DViewModel();
+		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 0));
+		var radius = vm.Camera.SceneRadius;
 		var distance = vm.Camera.Distance;
-		vm.ZoomByWheelDelta(0f);
+
+		vm.ZoomByWheelDelta(0);
 		vm.ZoomByWheelDelta(float.NaN);
 		vm.ZoomByWheelDelta(float.PositiveInfinity);
 		Assert.That(vm.Camera.Distance, Is.EqualTo(distance));
+
+		for (var i = 0; i < 200; ++i)
+		{
+			vm.ZoomByWheelDelta(100);
+		}
+
+		Assert.That(vm.Camera.Distance, Is.EqualTo(radius * Map3DCamera.MinDistanceFactor).Within(1e-3f));
+
+		for (var i = 0; i < 200; ++i)
+		{
+			vm.ZoomByWheelDelta(-100);
+		}
+
+		Assert.That(vm.Camera.Distance, Is.EqualTo(radius * Map3DCamera.MaxDistanceFactor).Within(1e-3f));
 	}
 
 	[AvaloniaTest]
-	public void ResetViewRestoresFramedCamera()
+	public void ResetViewCommandRestoresCamera()
 	{
 		using var vm = new Map3DViewModel();
-		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
-		var framedDistance = vm.Camera.Distance;
-		vm.OrbitByPixels(40f, 20f);
-		vm.ZoomByWheelDelta(2f);
+		var scene = Map3DTestHelpers.FlatScene(1, 1, 0);
+		vm.LoadScene(scene);
+		vm.OrbitByPixels(25, 10);
+		vm.ZoomByWheelDelta(2);
 
-		vm.ResetView();
-		Assert.That(vm.Camera.Yaw, Is.EqualTo(Map3DCamera.DefaultYaw));
-		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.DefaultPitch));
-		Assert.That(vm.Camera.Distance, Is.EqualTo(framedDistance).Within(1e-3f));
-
-		vm.OrbitByPixels(40f, 20f);
-		vm.ResetViewCommand.Execute().Subscribe(_ => { });
+		vm.ResetViewCommand.Execute().Subscribe();
 		Dispatcher.UIThread.RunJobs();
+
 		Assert.That(vm.Camera.Yaw, Is.EqualTo(Map3DCamera.DefaultYaw));
 		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.DefaultPitch));
-		Assert.That(vm.Camera.Distance, Is.EqualTo(framedDistance).Within(1e-3f));
+		Assert.That(vm.Camera.Target, Is.EqualTo(scene.Center));
 	}
 
 	[AvaloniaTest]
 	public void ControlsWithoutSceneAreNoOps()
 	{
 		using var vm = new Map3DViewModel();
-		Assert.DoesNotThrow(() =>
-		{
-			vm.AdvanceAutoRotation();
-			vm.OrbitByPixels(10f, 10f);
-			vm.ZoomByWheelDelta(1f);
-			vm.ResetView();
-		});
-		Assert.That(vm.Bitmap, Is.Null);
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
+		vm.IsActive = true;
+
+		vm.AdvanceAutoRotation();
+		vm.OrbitByPixels(5, 5);
+		vm.ZoomByWheelDelta(1);
+		vm.ResetView();
+		vm.Resize(50, 50);
+
+		Assert.That(renders, Is.EqualTo(0));
+		Assert.That(vm.Mesh, Is.Null);
+		Assert.That(vm.HasScene, Is.False);
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
 		Assert.That(vm.Camera.Yaw, Is.EqualTo(Map3DCamera.DefaultYaw));
+		Assert.That(vm.Camera.Pitch, Is.EqualTo(Map3DCamera.DefaultPitch));
+		Assert.That(vm.Camera.Distance, Is.EqualTo(1f));
+		Assert.That(vm.TryGetRenderSnapshot(out _), Is.False);
 	}
 
 	[AvaloniaTest]
-	public void DisposeStopsLoopClearsBitmapAndIsIdempotent()
+	public void DisposeStopsLoopClearsMeshAndIsIdempotent()
 	{
 		var vm = new Map3DViewModel();
-		vm.Resize(32, 32);
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
 		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
 		vm.IsActive = true;
 		Assert.That(vm.IsRenderLoopRunning, Is.True);
 
 		vm.Dispose();
 		Assert.That(vm.IsRenderLoopRunning, Is.False);
-		Assert.That(vm.Bitmap, Is.Null);
+		Assert.That(vm.Mesh, Is.Null);
+		Assert.That(vm.TryGetRenderSnapshot(out _), Is.False);
+		Assert.DoesNotThrow(() => vm.Dispose());
 
-		vm.IsActive = true;
-		Assert.That(vm.Bitmap, Is.Null);
-		vm.Resize(64, 64);
-		vm.LoadScene(null);
-		vm.Dispose();
+		vm.AdvanceAutoRotation();
+		vm.OrbitByPixels(5, 5);
+		vm.ZoomByWheelDelta(1);
+		vm.ResetView();
+		vm.Resize(32, 32);
+		vm.LoadScene(Map3DTestHelpers.FlatScene(1, 1, 1));
+		Assert.That(renders, Is.EqualTo(1));
+		Assert.That(vm.Mesh, Is.Null);
+		Assert.That(vm.IsRenderLoopRunning, Is.False);
 	}
 }
 
@@ -918,6 +1068,8 @@ public sealed class Map3DViewportTests
 		using var vm2 = new Map3DViewModel();
 		vm.LoadScene(Map3DTestHelpers.FlatScene(2, 2, 2));
 		vm2.LoadScene(Map3DTestHelpers.FlatScene(2, 2, 2));
+		var renders = 0;
+		vm.RenderRequested += (_, _) => renders++;
 
 		var viewport = new Map3DViewport
 		{
@@ -940,11 +1092,12 @@ public sealed class Map3DViewportTests
 
 			Assert.That(vm.IsActive, Is.True);
 			Assert.That(vm.IsRenderLoopRunning, Is.True);
-			Assert.That(vm.Bitmap, Is.Not.Null);
+			Assert.That(vm.Mesh, Is.Not.Null);
 			Assert.That(vm.ViewportWidth, Is.EqualTo(160));
 			Assert.That(vm.ViewportHeight, Is.EqualTo(120));
 			Assert.That(viewport.HitTest(new Point(10, 10)), Is.True);
 			Assert.That(viewport.HitTest(new Point(-5, -5)), Is.False);
+			Assert.That(renders, Is.GreaterThan(0));
 
 			viewport.IsVisible = false;
 			window.UpdateLayout();
@@ -964,7 +1117,7 @@ public sealed class Map3DViewportTests
 			Assert.That(vm.IsRenderLoopRunning, Is.False);
 			Assert.That(vm2.IsActive, Is.True);
 			Assert.That(vm2.IsRenderLoopRunning, Is.True);
-			Assert.That(vm2.Bitmap, Is.Not.Null);
+			Assert.That(vm2.Mesh, Is.Not.Null);
 			Assert.That(vm2.ViewportWidth, Is.EqualTo(160));
 			Assert.That(vm2.ViewportHeight, Is.EqualTo(120));
 
@@ -1013,7 +1166,7 @@ public sealed class Map3DViewportTests
 			Dispatcher.UIThread.RunJobs();
 
 			Assert.That(vm.IsActive, Is.True);
-			Assert.That(vm.Bitmap, Is.Not.Null);
+			Assert.That(vm.Mesh, Is.Not.Null);
 			Assert.That(vm.IsRenderLoopRunning, Is.False);
 		}
 		finally

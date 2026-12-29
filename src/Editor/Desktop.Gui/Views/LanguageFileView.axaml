@@ -15,34 +15,13 @@
 
 	<DockPanel DataContext="{Binding}">
 		<Border Classes="toolbar" DockPanel.Dock="Top">
-			<Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-				<StackPanel Grid.Column="0" Spacing="2">
-					<StackPanel Orientation="Horizontal" Spacing="8">
-						<TextBlock Text="{Binding FormatSummary}" FontWeight="SemiBold"/>
-						<TextBlock Text="{Binding TruncationWarning}" Foreground="{DynamicResource DangerBrush}" IsVisible="{Binding HasTruncationWarning}"/>
-					</StackPanel>
-					<TextBlock Text="{Binding RecordSummary}" Classes="muted" FontSize="12"/>
+			<StackPanel Spacing="2">
+				<StackPanel Orientation="Horizontal" Spacing="8">
+					<TextBlock Text="{Binding FormatSummary}" FontWeight="SemiBold"/>
+					<TextBlock Text="{Binding TruncationWarning}" Foreground="{DynamicResource DangerBrush}" VerticalAlignment="Center" IsVisible="{Binding HasTruncationWarning}"/>
 				</StackPanel>
-				<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-					<TextBox Width="220" PlaceholderText="Search character, code or index" Text="{Binding SearchText, Mode=TwoWay}"/>
-					<Button Classes="icon" Command="{Binding ClearSearchCommand}" IsVisible="{Binding IsSearchActive}" ToolTip.Tip="Clear search">
-						<materialIcons:MaterialIcon Kind="Close" Width="16" Height="16"/>
-					</Button>
-					<Button Classes="icon" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoToPreviousPage}" ToolTip.Tip="Previous page">
-						<materialIcons:MaterialIcon Kind="ArrowLeft" Width="16" Height="16"/>
-					</Button>
-					<ComboBox Width="180" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}" ToolTip.Tip="Select page">
-						<ComboBox.ItemTemplate>
-							<DataTemplate x:DataType="vm:LanguagePageItem">
-								<TextBlock Text="{Binding Label}"/>
-							</DataTemplate>
-						</ComboBox.ItemTemplate>
-					</ComboBox>
-					<Button Classes="icon" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoToNextPage}" ToolTip.Tip="Next page">
-						<materialIcons:MaterialIcon Kind="ArrowRight" Width="16" Height="16"/>
-					</Button>
-				</StackPanel>
-			</Grid>
+				<TextBlock Text="{Binding RecordSummary}" Classes="muted" FontSize="12"/>
+			</StackPanel>
 		</Border>
 
 		<Grid>
@@ -54,6 +33,27 @@
 			</Border>
 
 			<DockPanel IsVisible="{Binding HasContent}">
+				<Border Classes="toolbar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+					<WrapPanel Orientation="Horizontal">
+						<TextBox Width="260" Margin="0,0,8,0" PlaceholderText="Search character, code or index" Text="{Binding SearchText, Mode=TwoWay}"/>
+						<Button Classes="icon" Margin="0,0,8,0" Command="{Binding ClearSearchCommand}" IsVisible="{Binding IsSearchActive}" ToolTip.Tip="Clear search">
+							<materialIcons:MaterialIcon Kind="Close" Width="16" Height="16"/>
+						</Button>
+						<Button Classes="icon" Margin="0,0,4,0" Command="{Binding PreviousPageCommand}" IsEnabled="{Binding CanGoToPreviousPage}" ToolTip.Tip="Previous page">
+							<materialIcons:MaterialIcon Kind="ArrowLeft" Width="16" Height="16"/>
+						</Button>
+						<ComboBox Width="180" Margin="0,0,4,0" ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage, Mode=TwoWay}" ToolTip.Tip="Select page">
+							<ComboBox.ItemTemplate>
+								<DataTemplate x:DataType="vm:LanguagePageItem">
+									<TextBlock Text="{Binding Label}"/>
+								</DataTemplate>
+							</ComboBox.ItemTemplate>
+						</ComboBox>
+						<Button Classes="icon" Command="{Binding NextPageCommand}" IsEnabled="{Binding CanGoToNextPage}" ToolTip.Tip="Next page">
+							<materialIcons:MaterialIcon Kind="ArrowRight" Width="16" Height="16"/>
+						</Button>
+					</WrapPanel>
+				</Border>
 				<Border Classes="card" Margin="8,8,8,0" Padding="8" DockPanel.Dock="Top" IsVisible="{Binding IsSearchActive}">
 					<DockPanel>
 						<TextBlock Text="{Binding SearchSummary}" Classes="muted" Margin="2,0,0,4" DockPanel.Dock="Top"/>

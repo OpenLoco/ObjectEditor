@@ -24,6 +24,7 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 	readonly Action<ObjectModelHeaderViewModel?> commitNewReference;
 
 	ObjectModelHeaderViewModel? reference;
+	INotifyPropertyChanged? subscribedReference;
 	bool isManualEditorVisible;
 
 	public ObjectReferenceEntryViewModel(
@@ -108,16 +109,40 @@ public class ObjectReferenceEntryViewModel : ViewModelBase
 	/// </summary>
 	public void Refresh()
 	{
-		reference = getReference();
+		var current = getReference();
+		if (!ReferenceEquals(subscribedReference, current))
+		{
+			if (subscribedReference is not null)
+			{
+				subscribedReference.PropertyChanged -= OnReferencePropertyChanged;
+			}
 
-		RaisePropertiesChanged(
+			reference = current;
+			subscribedReference = current;
+			if (subscribedReference is not null)
+			{
+				subscribedReference.PropertyChanged += OnReferencePropertyChanged;
+			}
+		}
+		else
+		{
+			reference = current;
+		}
+
+		RaiseReferencePropertiesChanged();
+	}
+
+	void OnReferencePropertyChanged(object? sender, PropertyChangedEventArgs e)
+		=> RaiseReferencePropertiesChanged();
+
+	void RaiseReferencePropertiesChanged()
+		=> RaisePropertiesChanged(
 			nameof(ReferenceName),
 			nameof(ReferenceObjectType),
 			nameof(Reference),
 			nameof(HasReference),
 			nameof(AllowedObjectTypes),
 			nameof(CanPick));
-	}
 
 	void Clear()
 	{

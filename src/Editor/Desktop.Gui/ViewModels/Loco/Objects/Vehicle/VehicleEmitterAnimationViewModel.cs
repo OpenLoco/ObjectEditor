@@ -22,6 +22,10 @@ public class VehicleEmitterAnimationViewModel : ReactiveObject
 		ArgumentNullException.ThrowIfNull(model);
 		Model = model;
 		animationObject = CreateReference(model.AnimationObject);
+		Editor = new ObjectReferenceEntryViewModel(
+			() => AnimationObject,
+			typeof(SteamReferenceViewModel),
+			reference => AnimationObject = reference as SteamReferenceViewModel);
 		PickAnimationObjectCommand = ReactiveCommand.CreateFromTask(PickAnimationObjectAsync);
 		ClearAnimationObjectCommand = ReactiveCommand.Create(() => { AnimationObject = null; });
 	}
@@ -83,8 +87,12 @@ public class VehicleEmitterAnimationViewModel : ReactiveObject
 			this.RaisePropertyChanged();
 			this.RaisePropertyChanged(nameof(AnimationObjectName));
 			this.RaisePropertyChanged(nameof(HasAnimationObject));
+			Editor?.Refresh();
 		}
 	}
+
+	/// <summary>The inline pick/clear/manual reference editor for <see cref="AnimationObject"/>.</summary>
+	public ObjectReferenceEntryViewModel Editor { get; }
 
 	/// <summary>True when the emitter points at a named steam object.</summary>
 	public bool HasAnimationObject

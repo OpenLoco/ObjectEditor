@@ -5,6 +5,7 @@ using Definitions.ObjectModels.Types;
 using PropertyModels.ComponentModel.DataAnnotations;
 using ReactiveUI;
 using System;
+using System.Collections.Specialized;
 using System.ComponentModel.DataAnnotations;
 using System.Reactive;
 using System.Threading.Tasks;
@@ -35,6 +36,15 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 		roadOrTrackType = model.RoadOrTrackType is { } roadOrTrackTypeModel ? new(roadOrTrackTypeModel) : null;
 		rackRail = model.RackRail is { } rackRailModel ? new(rackRailModel) : null;
 
+		RoadOrTrackTypeEditor = new ObjectReferenceEntryViewModel(
+			() => RoadOrTrackType,
+			typeof(TrackOrRoadReferenceViewModel),
+			reference => RoadOrTrackType = reference as TrackOrRoadReferenceViewModel);
+		RackRailEditor = new ObjectReferenceEntryViewModel(
+			() => RackRail,
+			typeof(TrackExtraReferenceViewModel),
+			reference => RackRail = reference as TrackExtraReferenceViewModel);
+
 		AddCompatibleVehicleCommand = ListCapacity.CreateAddCommand(
 			CompatibleVehicles, VehicleObjectLoader.Constants.CompatibleVehicleCount, AddCompatibleVehicleAsync);
 		RemoveCompatibleVehicleCommand = ReactiveCommand.Create<VehicleReferenceViewModel>(x => CompatibleVehicles.Remove(x));
@@ -46,6 +56,9 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 		ClearRoadOrTrackTypeCommand = ReactiveCommand.Create(() => { RoadOrTrackType = null; });
 		PickRackRailCommand = ReactiveCommand.CreateFromTask(PickRackRailAsync);
 		ClearRackRailCommand = ReactiveCommand.Create(() => { RackRail = null; });
+
+		CompatibleVehicles.CollectionChanged += OnReferenceListChanged;
+		RequiredTrackExtras.CollectionChanged += OnReferenceListChanged;
 	}
 
 	public string DisplayName
@@ -95,8 +108,12 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 			model.RoadOrTrackType = value?.Model;
 			this.RaisePropertyChanged();
 			this.RaisePropertyChanged(nameof(RoadOrTrackTypeName));
+			RoadOrTrackTypeEditor?.Refresh();
 		}
 	}
+
+	/// <summary>The inline pick/clear/manual reference editor for <see cref="RoadOrTrackType"/>.</summary>
+	public ObjectReferenceEntryViewModel RoadOrTrackTypeEditor { get; }
 
 	/// <summary>The name of the track or road object, or a placeholder when unset.</summary>
 	public string RoadOrTrackTypeName
@@ -130,8 +147,12 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 			model.RackRail = value?.Model;
 			this.RaisePropertyChanged();
 			this.RaisePropertyChanged(nameof(RackRailName));
+			RackRailEditor?.Refresh();
 		}
 	}
+
+	/// <summary>The inline pick/clear/manual reference editor for <see cref="RackRail"/>.</summary>
+	public ObjectReferenceEntryViewModel RackRailEditor { get; }
 
 	/// <summary>The name of the rack rail object, or a placeholder when unset.</summary>
 	public string RackRailName
@@ -158,14 +179,27 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 		CompatibleVehicles.Synchronize();
 		RequiredTrackExtras.Synchronize();
 
+		RaiseReferenceSummaries();
+	}
+
+	void OnReferenceListChanged(object? sender, NotifyCollectionChangedEventArgs e)
+		=> RaiseReferenceSummaries();
+
+	void RaiseReferenceSummaries()
+	{
 		this.RaisePropertyChanged(nameof(CompatibleVehiclesSummary));
 		this.RaisePropertyChanged(nameof(RequiredTrackExtrasSummary));
 	}
 
 	async Task AddCompatibleVehicleAsync()
 	{
+		if (CompatibleVehicles.Count >= MaxCompatibleVehicles)
+		{
+			return;
+		}
+
 		var header = await ObjectPicker.PickAsync(new VehicleReferenceViewModel().AllowedObjectTypes);
-		if (header != null)
+		if (header != null && CompatibleVehicles.Count < MaxCompatibleVehicles)
 		{
 			CompatibleVehicles.Add(new VehicleReferenceViewModel(header));
 		}
@@ -173,8 +207,13 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 
 	async Task AddRequiredTrackExtraAsync()
 	{
+		if (RequiredTrackExtras.Count >= MaxRequiredTrackExtras)
+		{
+			return;
+		}
+
 		var header = await ObjectPicker.PickAsync(new TrackExtraReferenceViewModel().AllowedObjectTypes);
-		if (header != null)
+		if (header != null && RequiredTrackExtras.Count < MaxRequiredTrackExtras)
 		{
 			RequiredTrackExtras.Add(new TrackExtraReferenceViewModel(header));
 		}
@@ -209,6 +248,12 @@ public class VehicleDependenciesViewModel : ReactiveObject, IViewModel, IDisposa
 		if (disposed)
 		{
 			return;
+		}
+
+		if (disposing)
+		{
+			CompatibleVehicles.CollectionChanged -= OnReferenceListChanged;
+			RequiredTrackExtras.CollectionChanged -= OnReferenceListChanged;
 		}
 
 		disposed = true;

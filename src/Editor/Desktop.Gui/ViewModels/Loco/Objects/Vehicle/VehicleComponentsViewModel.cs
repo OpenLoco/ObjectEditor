@@ -2,7 +2,8 @@ using Dat.Loaders;
 using Definitions.ObjectModels.Objects.Vehicle;
 using ReactiveUI;
 using System;
-using System.ComponentModel;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Reactive;
@@ -39,9 +40,9 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 			BogieSprites, VehicleObjectLoader.Constants.MaxBogieSprites, () => new VehicleBogieSpriteViewModel(new BogieSprite()));
 		RemoveBogieSpriteCommand = ReactiveCommand.Create<VehicleBogieSpriteViewModel>(x => BogieSprites.Remove(x));
 
-		CarComponents.ListChanged += OnListChanged;
-		BodySprites.ListChanged += OnListChanged;
-		BogieSprites.ListChanged += OnListChanged;
+		CarComponents.CollectionChanged += OnCollectionChanged;
+		BodySprites.CollectionChanged += OnCollectionChanged;
+		BogieSprites.CollectionChanged += OnCollectionChanged;
 	}
 
 	public string DisplayName
@@ -92,13 +93,13 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 	}
 
 	[Length(0, VehicleObjectLoader.Constants.MaxCarComponents)]
-	public BindingList<VehicleObjectCarViewModel> CarComponents { get; }
+	public ObservableCollection<VehicleObjectCarViewModel> CarComponents { get; }
 
 	[Length(0, VehicleObjectLoader.Constants.MaxBodySprites)]
-	public BindingList<VehicleBodySpriteViewModel> BodySprites { get; }
+	public ObservableCollection<VehicleBodySpriteViewModel> BodySprites { get; }
 
 	[Length(0, VehicleObjectLoader.Constants.MaxBogieSprites)]
-	public BindingList<VehicleBogieSpriteViewModel> BogieSprites { get; }
+	public ObservableCollection<VehicleBogieSpriteViewModel> BogieSprites { get; }
 
 	public ReactiveCommand<Unit, Unit> AddCarComponentCommand { get; }
 	public ReactiveCommand<VehicleObjectCarViewModel, Unit> RemoveCarComponentCommand { get; }
@@ -115,7 +116,7 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 		model.BogieSprites = [.. BogieSprites.Select(x => x.Model)];
 	}
 
-	void OnListChanged(object? sender, ListChangedEventArgs e)
+	void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
 	{
 		SynchronizeToModel();
 
@@ -139,9 +140,9 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 
 		if (disposing)
 		{
-			CarComponents.ListChanged -= OnListChanged;
-			BodySprites.ListChanged -= OnListChanged;
-			BogieSprites.ListChanged -= OnListChanged;
+			CarComponents.CollectionChanged -= OnCollectionChanged;
+			BodySprites.CollectionChanged -= OnCollectionChanged;
+			BogieSprites.CollectionChanged -= OnCollectionChanged;
 		}
 
 		disposed = true;

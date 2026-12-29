@@ -1,6 +1,7 @@
 using ReactiveUI;
 using System;
-using System.ComponentModel;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
@@ -15,26 +16,32 @@ namespace Gui.ViewModels;
 public static class ListCapacity
 {
 	/// <summary>
-	/// An observable that is true while <paramref name="items"/> holds fewer than
-	/// <paramref name="maxCount"/> items, re-evaluated whenever the list changes.
+	/// An observable of the current item count, re-evaluated whenever the collection changes.
 	/// </summary>
-	public static IObservable<bool> HasCapacity<T>(BindingList<T> items, int maxCount)
+	public static IObservable<int> CountChanges<T>(ObservableCollection<T> items)
 	{
 		ArgumentNullException.ThrowIfNull(items);
 
 		return Observable
-			.FromEventPattern<ListChangedEventHandler, ListChangedEventArgs>(
-				h => items.ListChanged += h,
-				h => items.ListChanged -= h)
-			.Select(_ => items.Count < maxCount)
-			.StartWith(items.Count < maxCount);
+			.FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
+				h => items.CollectionChanged += h,
+				h => items.CollectionChanged -= h)
+			.Select(_ => items.Count)
+			.StartWith(items.Count);
 	}
+
+	/// <summary>
+	/// An observable that is true while <paramref name="items"/> holds fewer than
+	/// <paramref name="maxCount"/> items, re-evaluated whenever the list changes.
+	/// </summary>
+	public static IObservable<bool> HasCapacity<T>(ObservableCollection<T> items, int maxCount)
+		=> CountChanges(items).Select(count => count < maxCount);
 
 	/// <summary>
 	/// Creates an add command for <paramref name="items"/> that is disabled once the list holds
 	/// <paramref name="maxCount"/> items, and that refuses to add beyond that limit.
 	/// </summary>
-	public static ReactiveCommand<Unit, Unit> CreateAddCommand<T>(BindingList<T> items, int maxCount, Func<T> factory)
+	public static ReactiveCommand<Unit, Unit> CreateAddCommand<T>(ObservableCollection<T> items, int maxCount, Func<T> factory)
 	{
 		ArgumentNullException.ThrowIfNull(items);
 		ArgumentNullException.ThrowIfNull(factory);
@@ -54,7 +61,7 @@ public static class ListCapacity
 	/// Creates an async add command for <paramref name="items"/> that is disabled once the list holds
 	/// <paramref name="maxCount"/> items, and that refuses to add beyond that limit.
 	/// </summary>
-	public static ReactiveCommand<Unit, Unit> CreateAddCommand<T>(BindingList<T> items, int maxCount, Func<Task> addAsync)
+	public static ReactiveCommand<Unit, Unit> CreateAddCommand<T>(ObservableCollection<T> items, int maxCount, Func<Task> addAsync)
 	{
 		ArgumentNullException.ThrowIfNull(items);
 		ArgumentNullException.ThrowIfNull(addAsync);

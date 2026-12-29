@@ -524,6 +524,89 @@ public class VehicleHelperViewModelTests
 	}
 
 	[Test]
+	public void ReferenceViewModel_Editor_ManualEditingCommitsInPlaceAndTracksChanges()
+	{
+		var reference = new CargoReferenceViewModel(MakeHeader("COAL", ObjectType.Cargo));
+		var editor = reference.Editor;
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(editor.Reference, Is.SameAs(reference));
+			Assert.That(editor.ReferenceName, Is.EqualTo("COAL"));
+			Assert.That(editor.IsManualEditorVisible, Is.False);
+		}
+
+		editor.IsManualEditorVisible = true;
+		Assert.That(editor.Reference, Is.SameAs(reference));
+
+		reference.Name = "CUSTOM";
+		Assert.That(editor.ReferenceName, Is.EqualTo("CUSTOM"));
+
+		editor.ClearCommand.Execute().Subscribe();
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(reference.Name, Is.Empty);
+			Assert.That(editor.HasReference, Is.False);
+			Assert.That(editor.ReferenceName, Is.EqualTo("(none)"));
+		}
+	}
+
+	[Test]
+	public void Dependencies_ScalarEditor_ManualEditingCreatesAndUpdatesTheReference()
+	{
+		var model = new VehicleObject();
+		using var viewModel = new VehicleDependenciesViewModel(model);
+
+		Assert.That(viewModel.RoadOrTrackTypeEditor.Reference, Is.Null);
+
+		viewModel.RoadOrTrackTypeEditor.IsManualEditorVisible = true;
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.RoadOrTrackType, Is.Not.Null);
+			Assert.That(viewModel.RoadOrTrackTypeEditor.Reference, Is.SameAs(viewModel.RoadOrTrackType));
+			Assert.That(model.RoadOrTrackType, Is.SameAs(viewModel.RoadOrTrackType!.Model));
+		}
+
+		viewModel.RoadOrTrackType!.Name = "MYROAD";
+		Assert.That(model.RoadOrTrackType!.Name, Is.EqualTo("MYROAD"));
+	}
+
+	[Test]
+	public void Sounds_ScalarEditors_ManualEditingCreatesAndUpdatesTheReference()
+	{
+		var model = new VehicleObject { DrivingSoundType = DrivingSoundType.Friction };
+		using var viewModel = new VehicleSoundsViewModel(model);
+
+		viewModel.DrivingSoundEditor.IsManualEditorVisible = true;
+		viewModel.DrivingSound!.Name = "DRIVESOUND";
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.DrivingSoundEditor.Reference, Is.SameAs(viewModel.DrivingSound));
+			Assert.That(model.DrivingSound!.Name, Is.EqualTo("DRIVESOUND"));
+		}
+
+		viewModel.FrictionSound.Editor.IsManualEditorVisible = true;
+		viewModel.FrictionSound.SoundObject = new SoundReferenceViewModel(MakeHeader("FRICTION1", ObjectType.Sound));
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.FrictionSound.Editor.Reference, Is.SameAs(viewModel.FrictionSound.SoundObject));
+			Assert.That(model.FrictionSound!.SoundObject.Name, Is.EqualTo("FRICTION1"));
+		}
+
+		var emitter = new EmitterAnimation { Type = EmitterAnimationType.SteamPuff1 };
+		var emitterViewModel = new VehicleEmitterAnimationViewModel(emitter);
+		emitterViewModel.Editor.IsManualEditorVisible = true;
+		emitterViewModel.AnimationObject!.Name = "STEAMANIM";
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(emitterViewModel.Editor.Reference, Is.SameAs(emitterViewModel.AnimationObject));
+			Assert.That(emitter.AnimationObject.Name, Is.EqualTo("STEAMANIM"));
+		}
+	}
+
+	[Test]
 	public void CargoCategoryEntryViewModel_CategoryAndOverrideStayInSync()
 	{
 		var viewModel = new CargoCategoryEntryViewModel(CargoCategory.Coal, 1);

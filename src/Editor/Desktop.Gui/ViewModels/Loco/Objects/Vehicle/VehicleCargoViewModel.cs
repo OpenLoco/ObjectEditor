@@ -31,8 +31,9 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 
 		this.model = model;
 
-		CargoSlot1 = new("Cargo 1", GetMaxCargo(0), GetCategories(0), model.CargoTypeSpriteOffsets, categoryBudget);
-		CargoSlot2 = new("Cargo 2", GetMaxCargo(1), GetCategories(1), model.CargoTypeSpriteOffsets, categoryBudget);
+		var offsetStore = new CargoCategoryOffsetStore();
+		CargoSlot1 = new("Cargo 1", GetMaxCargo(0), GetCategories(0), model.CargoTypeSpriteOffsets, categoryBudget, offsetStore);
+		CargoSlot2 = new("Cargo 2", GetMaxCargo(1), GetCategories(1), model.CargoTypeSpriteOffsets, categoryBudget, offsetStore);
 
 		CargoSlot1.Changed += OnSlotChanged;
 		CargoSlot2.Changed += OnSlotChanged;
@@ -183,6 +184,7 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 {
 	readonly Dictionary<CargoCategory, uint8_t> spriteOffsets;
 	readonly CargoCategoryBudget budget;
+	readonly CargoCategoryOffsetStore offsetStore;
 	bool disposed;
 
 	uint8_t maxCargo;
@@ -193,18 +195,21 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 		uint8_t maxCargo,
 		IEnumerable<CargoCategory> categories,
 		Dictionary<CargoCategory, uint8_t> spriteOffsets,
-		CargoCategoryBudget budget)
+		CargoCategoryBudget budget,
+		CargoCategoryOffsetStore offsetStore)
 	{
 		ArgumentNullException.ThrowIfNull(categories);
 		ArgumentNullException.ThrowIfNull(spriteOffsets);
 		ArgumentNullException.ThrowIfNull(budget);
+		ArgumentNullException.ThrowIfNull(offsetStore);
 
 		DisplayName = displayName;
 		this.maxCargo = maxCargo;
 		this.spriteOffsets = spriteOffsets;
 		this.budget = budget;
+		this.offsetStore = offsetStore;
 
-		Categories = [with(categories.Select(c => new CargoCategoryEntryViewModel(c, spriteOffsets.GetValueOrDefault(c))))];
+		Categories = [with(categories.Select(c => new CargoCategoryEntryViewModel(c, spriteOffsets.GetValueOrDefault(c), offsetStore)))];
 		foreach (var category in Categories)
 		{
 			category.PropertyChanged += OnCategoryChanged;
@@ -268,7 +273,7 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 		{
 			foreach (var entry in slot.Categories)
 			{
-				_ = offsets.TryAdd(entry.Category, entry.Offset);
+				offsets[entry.Category] = entry.Offset;
 			}
 		}
 
@@ -289,7 +294,7 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 			.Where(x => x is not CargoCategory.None and not CargoCategory.NULL && !used.Contains(x))
 			.FirstOrDefault(CargoCategory.None);
 
-		var entry = new CargoCategoryEntryViewModel(category, spriteOffsets.GetValueOrDefault(category));
+		var entry = new CargoCategoryEntryViewModel(category, spriteOffsets.GetValueOrDefault(category), offsetStore);
 		entry.PropertyChanged += OnCategoryChanged;
 		Categories.Add(entry);
 		SelectedCategory = entry;
@@ -310,6 +315,7 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 			foreach (CargoCategoryEntryViewModel entry in e.OldItems)
 			{
 				entry.PropertyChanged -= OnCategoryChanged;
+				entry.Dispose();
 			}
 		}
 
@@ -347,6 +353,7 @@ public class CargoSlotViewModel : ReactiveObject, IDisposable
 			foreach (var category in Categories)
 			{
 				category.PropertyChanged -= OnCategoryChanged;
+				category.Dispose();
 			}
 
 			budget.Unregister(this);
@@ -404,17 +411,29 @@ public sealed class CargoCategoryBudget : ReactiveObject
 }
 
 /// <summary>
-/// A single cargo category in a cargo slot, together with the sprite offset used to draw it.
+/// A single cargo category in a cargo slot, together with the sprite offset used to draw it. The
+/// offset is backed by a shared <see cref="CargoCategoryOffsetState"/> so duplicate categories in both
+/// slots stay in sync.
 /// </summary>
-public class CargoCategoryEntryViewModel : ReactiveObject
+public class CargoCategoryEntryViewModel : ReactiveObject, IDisposable
 {
+	readonly CargoCategoryOffsetStore offsetStore;
 	CargoCategory category;
-	uint8_t offset;
+	CargoCategoryOffsetState offsetState;
+	bool disposed;
 
 	public CargoCategoryEntryViewModel(CargoCategory category, uint8_t offset)
+		: this(category, offset, new CargoCategoryOffsetStore())
+	{ }
+
+	public CargoCategoryEntryViewModel(CargoCategory category, uint8_t offset, CargoCategoryOffsetStore offsetStore)
 	{
+		ArgumentNullException.ThrowIfNull(offsetStore);
+
+		this.offsetStore = offsetStore;
 		this.category = category;
-		this.offset = offset;
+		offsetState = offsetStore.Get(category, offset);
+		offsetState.PropertyChanged += OnOffsetStateChanged;
 	}
 
 	/// <summary>The named cargo categories, for the category picker. Mods may use values outside this set.</summary>
@@ -431,9 +450,14 @@ public class CargoCategoryEntryViewModel : ReactiveObject
 				return;
 			}
 
+			var previousOffset = offsetState.Offset;
+			offsetState.PropertyChanged -= OnOffsetStateChanged;
 			category = value;
+			offsetState = offsetStore.Get(category, previousOffset);
+			offsetState.PropertyChanged += OnOffsetStateChanged;
 			this.RaisePropertyChanged();
 			this.RaisePropertyChanged(nameof(Override));
+			this.RaisePropertyChanged(nameof(Offset));
 		}
 	}
 
@@ -441,32 +465,42 @@ public class CargoCategoryEntryViewModel : ReactiveObject
 	public uint16_t Override
 	{
 		get => (uint16_t)category;
-		set
-		{
-			if ((uint16_t)category == value)
-			{
-				return;
-			}
-
-			category = (CargoCategory)value;
-			this.RaisePropertyChanged();
-			this.RaisePropertyChanged(nameof(Category));
-		}
+		set => Category = (CargoCategory)value;
 	}
 
 	/// <summary>The sprite offset used when drawing this cargo category.</summary>
 	public uint8_t Offset
 	{
-		get => offset;
-		set
-		{
-			if (offset == value)
-			{
-				return;
-			}
+		get => offsetState.Offset;
+		set => offsetState.Offset = value;
+	}
 
-			offset = value;
-			this.RaisePropertyChanged();
+	void OnOffsetStateChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName == nameof(CargoCategoryOffsetState.Offset))
+		{
+			this.RaisePropertyChanged(nameof(Offset));
 		}
+	}
+
+	public void Dispose()
+	{
+		Dispose(disposing: true);
+		GC.SuppressFinalize(this);
+	}
+
+	protected virtual void Dispose(bool disposing)
+	{
+		if (disposed)
+		{
+			return;
+		}
+
+		if (disposing)
+		{
+			offsetState.PropertyChanged -= OnOffsetStateChanged;
+		}
+
+		disposed = true;
 	}
 }

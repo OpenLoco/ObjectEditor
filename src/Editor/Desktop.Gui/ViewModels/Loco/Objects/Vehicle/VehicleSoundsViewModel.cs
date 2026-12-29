@@ -4,10 +4,13 @@ using PropertyModels.ComponentModel.DataAnnotations;
 using ReactiveUI;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Reactive;
+using System.Reactive.Linq;
 using System.Threading.Tasks;
 
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
@@ -40,6 +43,10 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 		model.GearboxMotorSound = GearboxMotorSound.Model;
 
 		drivingSound = model.DrivingSound is { } drivingSoundModel ? new(drivingSoundModel) : null;
+		DrivingSoundEditor = new ObjectReferenceEntryViewModel(
+			() => DrivingSound,
+			typeof(SoundReferenceViewModel),
+			reference => DrivingSound = reference as SoundReferenceViewModel);
 
 		StartSounds = new(model.StartSounds, h => new SoundReferenceViewModel(h), list => model.StartSounds = [.. list]);
 		CrossingSounds = new(model.CrossingSounds, h => new SoundReferenceViewModel(h), list => model.CrossingSounds = [.. list]);
@@ -47,17 +54,25 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 
 		PickDrivingSoundCommand = ReactiveCommand.CreateFromTask(PickDrivingSoundAsync);
 		ClearDrivingSoundCommand = ReactiveCommand.Create(() => { DrivingSound = null; });
-		AddStartSoundCommand = ListCapacity.CreateAddCommand(
-			StartSounds, VehicleObjectLoader.Constants.MaxStartSounds, AddStartSoundAsync);
+
+		var startSoundCounts = ListCapacity.CountChanges(StartSounds);
+		var crossingSoundCounts = ListCapacity.CountChanges(CrossingSounds);
+		var totalSoundCounts = Observable.CombineLatest(startSoundCounts, crossingSoundCounts, (start, crossing) => start + crossing);
+		AddStartSoundCommand = ReactiveCommand.CreateFromTask(
+			AddStartSoundAsync,
+			totalSoundCounts.Select(total => total < MaxTotalSounds).DistinctUntilChanged());
 		RemoveStartSoundCommand = ReactiveCommand.Create<SoundReferenceViewModel>(x => StartSounds.Remove(x));
-		AddCrossingSoundCommand = ListCapacity.CreateAddCommand(
-			CrossingSounds, VehicleObjectLoader.Constants.MaxCrossingSounds, AddCrossingSoundAsync);
+		AddCrossingSoundCommand = ReactiveCommand.CreateFromTask(
+			AddCrossingSoundAsync,
+			Observable.CombineLatest(totalSoundCounts, crossingSoundCounts, (total, crossing) => total < MaxTotalSounds && crossing < MaxCrossingSounds).DistinctUntilChanged());
 		RemoveCrossingSoundCommand = ReactiveCommand.Create<SoundReferenceViewModel>(x => CrossingSounds.Remove(x));
 		AddParticleEmitterCommand = ListCapacity.CreateAddCommand(
 			ParticleEmitters, VehicleObjectLoader.Constants.MaxEmitterAnimations, () => new VehicleEmitterAnimationViewModel(new EmitterAnimation()));
 		RemoveParticleEmitterCommand = ReactiveCommand.Create<VehicleEmitterAnimationViewModel>(x => ParticleEmitters.Remove(x));
 
-		ParticleEmitters.ListChanged += OnParticleEmittersChanged;
+		StartSounds.CollectionChanged += OnSoundListChanged;
+		CrossingSounds.CollectionChanged += OnSoundListChanged;
+		ParticleEmitters.CollectionChanged += OnParticleEmittersChanged;
 	}
 
 	public string DisplayName
@@ -74,6 +89,13 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 	public static int MaxCrossingSounds
 		=> VehicleObjectLoader.Constants.MaxCrossingSounds;
 
+	/// <summary>
+	/// The maximum number of start and crossing sounds combined, from the object file format. The
+	/// loader stores both lists in a fixed three-entry array, so the combined count is limited too.
+	/// </summary>
+	public static int MaxTotalSounds
+		=> VehicleObjectLoader.Constants.MaxStartSounds;
+
 	/// <summary>The maximum number of particle emitters, from the object file format.</summary>
 	public static int MaxParticleEmitters
 		=> VehicleObjectLoader.Constants.MaxEmitterAnimations;
@@ -85,6 +107,10 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 	/// <summary>Crossing sound count against its limit, for the view's counter label.</summary>
 	public string CrossingSoundsSummary
 		=> $"{CrossingSounds.Count} of {MaxCrossingSounds}";
+
+	/// <summary>Combined start and crossing sound count against the shared limit.</summary>
+	public string TotalSoundsSummary
+		=> $"{StartSounds.Count + CrossingSounds.Count} of {MaxTotalSounds} start and crossing sounds combined";
 
 	/// <summary>Particle emitter count against its limit, for the view's counter label.</summary>
 	public string ParticleEmittersSummary
@@ -124,8 +150,12 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 			model.DrivingSound = value?.Model;
 			this.RaisePropertyChanged();
 			this.RaisePropertyChanged(nameof(DrivingSoundName));
+			DrivingSoundEditor?.Refresh();
 		}
 	}
+
+	/// <summary>The inline pick/clear/manual reference editor for <see cref="DrivingSound"/>.</summary>
+	public ObjectReferenceEntryViewModel DrivingSoundEditor { get; }
 
 	/// <summary>The name of the driving sound object, or a placeholder when unset.</summary>
 	public string DrivingSoundName
@@ -155,7 +185,7 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 	public ObjectReferenceList<SoundReferenceViewModel> CrossingSounds { get; }
 
 	[Length(0, VehicleObjectLoader.Constants.MaxEmitterAnimations)]
-	public BindingList<VehicleEmitterAnimationViewModel> ParticleEmitters { get; }
+	public ObservableCollection<VehicleEmitterAnimationViewModel> ParticleEmitters { get; }
 
 	public ReactiveCommand<Unit, Unit> PickDrivingSoundCommand { get; }
 	public ReactiveCommand<Unit, Unit> ClearDrivingSoundCommand { get; }
@@ -193,8 +223,7 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 		model.GearboxMotorSound = GearboxMotorSound.Model;
 		model.ParticleEmitters = [.. ParticleEmitters.Select(x => x.Model)];
 
-		this.RaisePropertyChanged(nameof(StartSoundsSummary));
-		this.RaisePropertyChanged(nameof(CrossingSoundsSummary));
+		RaiseSoundSummaries();
 		this.RaisePropertyChanged(nameof(ParticleEmittersSummary));
 	}
 
@@ -207,10 +236,21 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 		}
 	}
 
+	bool HasStartSoundCapacity
+		=> StartSounds.Count < MaxStartSounds && StartSounds.Count + CrossingSounds.Count < MaxTotalSounds;
+
+	bool HasCrossingSoundCapacity
+		=> CrossingSounds.Count < MaxCrossingSounds && StartSounds.Count + CrossingSounds.Count < MaxTotalSounds;
+
 	async Task AddStartSoundAsync()
 	{
+		if (!HasStartSoundCapacity)
+		{
+			return;
+		}
+
 		var header = await ObjectPicker.PickAsync(new SoundReferenceViewModel().AllowedObjectTypes);
-		if (header != null)
+		if (header != null && HasStartSoundCapacity)
 		{
 			StartSounds.Add(new SoundReferenceViewModel(header));
 		}
@@ -218,14 +258,29 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 
 	async Task AddCrossingSoundAsync()
 	{
+		if (!HasCrossingSoundCapacity)
+		{
+			return;
+		}
+
 		var header = await ObjectPicker.PickAsync(new SoundReferenceViewModel().AllowedObjectTypes);
-		if (header != null)
+		if (header != null && HasCrossingSoundCapacity)
 		{
 			CrossingSounds.Add(new SoundReferenceViewModel(header));
 		}
 	}
 
-	void OnParticleEmittersChanged(object? sender, ListChangedEventArgs e)
+	void OnSoundListChanged(object? sender, NotifyCollectionChangedEventArgs e)
+		=> RaiseSoundSummaries();
+
+	void RaiseSoundSummaries()
+	{
+		this.RaisePropertyChanged(nameof(StartSoundsSummary));
+		this.RaisePropertyChanged(nameof(CrossingSoundsSummary));
+		this.RaisePropertyChanged(nameof(TotalSoundsSummary));
+	}
+
+	void OnParticleEmittersChanged(object? sender, NotifyCollectionChangedEventArgs e)
 	{
 		model.ParticleEmitters = [.. ParticleEmitters.Select(x => x.Model)];
 		this.RaisePropertyChanged(nameof(ParticleEmittersSummary));
@@ -246,7 +301,9 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 
 		if (disposing)
 		{
-			ParticleEmitters.ListChanged -= OnParticleEmittersChanged;
+			StartSounds.CollectionChanged -= OnSoundListChanged;
+			CrossingSounds.CollectionChanged -= OnSoundListChanged;
+			ParticleEmitters.CollectionChanged -= OnParticleEmittersChanged;
 		}
 
 		disposed = true;

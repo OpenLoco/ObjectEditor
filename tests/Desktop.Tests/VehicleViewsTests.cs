@@ -101,6 +101,24 @@ public class VehicleViewsTests
 	}
 
 	[AvaloniaTest]
+	public void VehicleDependenciesView_ProvidesManualReferenceEditing()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleDependenciesViewModel(model);
+		viewModel.CompatibleVehicles.Add(new VehicleReferenceViewModel(MakeHeader("TRAIN1", ObjectType.Vehicle)));
+		var view = new VehicleDependenciesView { DataContext = viewModel };
+
+		var window = ShowView(view);
+		Assert.That(view.GetVisualDescendants().OfType<ObjectReferenceView>().Count(), Is.GreaterThanOrEqualTo(2));
+
+		viewModel.RoadOrTrackTypeEditor.IsManualEditorVisible = true;
+		viewModel.CompatibleVehicles[0].Editor.IsManualEditorVisible = true;
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.That(view.GetVisualDescendants().OfType<ObjectModelHeaderView>().Count(), Is.GreaterThanOrEqualTo(2));
+	}
+
+	[AvaloniaTest]
 	public void VehicleDependenciesView_BindsAnyRoadCheckBox()
 	{
 		var model = MakeVehicle();
@@ -130,6 +148,26 @@ public class VehicleViewsTests
 	}
 
 	[AvaloniaTest]
+	public void VehicleSoundsView_ReferencesSupportManualEditing()
+	{
+		var model = MakeVehicle();
+		model.DrivingSoundType = DrivingSoundType.Friction;
+		model.DrivingSound = MakeHeader("DRIVE1", ObjectType.Sound);
+		model.StartSounds = [MakeHeader("HORN1", ObjectType.Sound)];
+		using var viewModel = new VehicleSoundsViewModel(model);
+		var view = new VehicleSoundsView { DataContext = viewModel };
+
+		var window = ShowView(view);
+		Assert.That(view.GetVisualDescendants().OfType<ObjectReferenceView>().Any(), Is.True);
+
+		viewModel.DrivingSoundEditor.IsManualEditorVisible = true;
+		viewModel.StartSounds[0].Editor.IsManualEditorVisible = true;
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.That(view.GetVisualDescendants().OfType<ObjectModelHeaderView>().Count(), Is.GreaterThanOrEqualTo(2));
+	}
+
+	[AvaloniaTest]
 	public void VehicleSoundsView_BindsDrivingSoundType()
 	{
 		var model = MakeVehicle();
@@ -156,6 +194,53 @@ public class VehicleViewsTests
 
 		Assert.That(view.DataContext, Is.SameAs(viewModel));
 		AssertRenders(view);
+	}
+
+	[AvaloniaTest]
+	public void VehicleComponentsView_AddCarComponentCommand_UpdatesRenderedRows()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleComponentsViewModel(model);
+		var view = new VehicleComponentsView { DataContext = viewModel };
+
+		var window = ShowView(view);
+		Assert.That(view.GetVisualDescendants().OfType<VehicleObjectCarView>().Count(), Is.EqualTo(1));
+
+		viewModel.AddCarComponentCommand.Execute().Subscribe();
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.That(view.GetVisualDescendants().OfType<VehicleObjectCarView>().Count(), Is.EqualTo(2));
+	}
+
+	[AvaloniaTest]
+	public void VehicleDependenciesView_AddingCompatibleVehicle_UpdatesRenderedRows()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleDependenciesViewModel(model);
+		var view = new VehicleDependenciesView { DataContext = viewModel };
+
+		var window = ShowView(view);
+
+		viewModel.CompatibleVehicles.Add(new VehicleReferenceViewModel(MakeHeader("TRAIN1", ObjectType.Vehicle)));
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.That(view.GetVisualDescendants().OfType<TextBlock>().Any(x => x.Text == "TRAIN1"), Is.True);
+	}
+
+	[AvaloniaTest]
+	public void VehicleSoundsView_AddParticleEmitterCommand_UpdatesRenderedRows()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleSoundsViewModel(model);
+		var view = new VehicleSoundsView { DataContext = viewModel };
+
+		var window = ShowView(view);
+		Assert.That(view.GetVisualDescendants().OfType<VehicleEmitterAnimationView>().Count(), Is.EqualTo(1));
+
+		viewModel.AddParticleEmitterCommand.Execute().Subscribe();
+		Dispatcher.UIThread.RunJobs();
+
+		Assert.That(view.GetVisualDescendants().OfType<VehicleEmitterAnimationView>().Count(), Is.EqualTo(2));
 	}
 
 	[AvaloniaTest]

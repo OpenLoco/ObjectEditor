@@ -1,19 +1,20 @@
 using Definitions.ObjectModels.Types;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Linq;
 
 namespace Gui.ViewModels;
 
 /// <summary>
-/// A <see cref="BindingList{T}"/> of typed object reference view models (<typeparamref name="TViewModel"/>)
+/// An <see cref="ObservableCollection{T}"/> of typed object reference view models (<typeparamref name="TViewModel"/>)
 /// that keeps the object model's list of <see cref="ObjectModelHeader"/>s in sync. The type parameter
 /// carries the reference type restriction (eg <see cref="CargoReferenceViewModel"/>) to every place the
-/// collection is used, and any structural change made through the property grid (add / insert / remove /
-/// clear) is mirrored straight back onto the object model.
+/// collection is used, and any structural change made through the property grid or a bespoke view
+/// (add / insert / remove / clear) is mirrored straight back onto the object model.
 /// </summary>
-public sealed class ObjectReferenceList<TViewModel> : BindingList<TViewModel>
+public sealed class ObjectReferenceList<TViewModel> : ObservableCollection<TViewModel>
 	where TViewModel : ObjectModelHeaderViewModel
 {
 	readonly Action<IReadOnlyList<ObjectModelHeader>> syncToModel;
@@ -26,10 +27,10 @@ public sealed class ObjectReferenceList<TViewModel> : BindingList<TViewModel>
 		: base([.. initialItems.Select(factory)])
 	{
 		this.syncToModel = syncToModel;
-		ListChanged += OnListChanged;
+		CollectionChanged += OnCollectionChanged;
 	}
 
-	void OnListChanged(object? sender, ListChangedEventArgs e)
+	void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
 		=> Synchronize();
 
 	/// <summary>

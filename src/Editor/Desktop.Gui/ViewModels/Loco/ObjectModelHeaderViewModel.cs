@@ -45,9 +45,22 @@ public class ObjectModelHeaderViewModel : BaseViewModel<ObjectModelHeader>
 		: this(new ObjectModelHeader())
 	{ }
 
+	ObjectReferenceEntryViewModel? editor;
+
 	public ObjectModelHeaderViewModel(ObjectModelHeader model)
 		: base(model)
 	{ }
+
+	/// <summary>
+	/// The inline pick/clear/manual reference editor for this reference. The manual editor is the
+	/// fallback for references to objects that are not in the object index.
+	/// </summary>
+	[Browsable(false)]
+	public ObjectReferenceEntryViewModel Editor
+		=> editor ??= new ObjectReferenceEntryViewModel(
+			() => this,
+			GetType(),
+			CommitReference);
 
 	[Browsable(false)]
 	public override string DisplayName
@@ -135,6 +148,27 @@ public class ObjectModelHeaderViewModel : BaseViewModel<ObjectModelHeader>
 			DatChecksumInt = Convert.ToUInt32(value[2..], 16);
 			RaisePropertiesChanged(nameof(DatChecksumHex));
 		}
+	}
+
+	void CommitReference(ObjectModelHeaderViewModel? reference)
+	{
+		if (reference is null)
+		{
+			Name = string.Empty;
+			ObjectSource = Definitions.ObjectModels.Types.ObjectSource.Custom;
+			DatChecksumInt = 0;
+			return;
+		}
+
+		if (ReferenceEquals(reference, this))
+		{
+			return;
+		}
+
+		Name = reference.Name;
+		ObjectSource = reference.ObjectSource;
+		ObjectType = reference.ObjectType;
+		DatChecksumInt = reference.DatChecksumInt;
 	}
 }
 

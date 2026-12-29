@@ -4,14 +4,13 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
-	mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="40"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="80"
 	x:Class="Gui.Views.VehicleSoundObjectView"
 	x:DataType="vm:VehicleSoundViewModelBase">
 
-	<StackPanel Orientation="Horizontal" Spacing="6">
-		<TextBlock Text="Sound object:" VerticalAlignment="Center" />
-		<TextBlock Text="{Binding SoundObjectName}" VerticalAlignment="Center" MinWidth="160" />
-		<Button Content="Pick…" Command="{Binding PickSoundObjectCommand}" ToolTip.Tip="Select the sound object this driving sound plays" />
-		<Button Content="✕" Classes="danger" Command="{Binding ClearSoundObjectCommand}" IsEnabled="{Binding HasSoundObject}" ToolTip.Tip="Clear the sound object reference" />
+	<StackPanel Spacing="4">
+		<TextBlock Classes="section" Text="Sound object" />
+		<vi:ObjectReferenceView DataContext="{Binding Editor}" />
 	</StackPanel>
 </UserControl>

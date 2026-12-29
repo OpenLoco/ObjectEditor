@@ -17,9 +17,16 @@ public abstract class VehicleSoundViewModelBase : ReactiveObject
 
 	protected VehicleSoundViewModelBase()
 	{
+		Editor = new ObjectReferenceEntryViewModel(
+			() => SoundObject,
+			typeof(SoundReferenceViewModel),
+			reference => SoundObject = reference as SoundReferenceViewModel);
 		PickSoundObjectCommand = ReactiveCommand.CreateFromTask(PickSoundObjectAsync);
 		ClearSoundObjectCommand = ReactiveCommand.Create(() => { SoundObject = null; });
 	}
+
+	/// <summary>The inline pick/clear/manual reference editor for <see cref="SoundObject"/>.</summary>
+	public ObjectReferenceEntryViewModel Editor { get; }
 
 	/// <summary>The sound object the structure plays, or null when unset.</summary>
 	public SoundReferenceViewModel? SoundObject
@@ -37,6 +44,7 @@ public abstract class VehicleSoundViewModelBase : ReactiveObject
 			this.RaisePropertyChanged();
 			this.RaisePropertyChanged(nameof(SoundObjectName));
 			this.RaisePropertyChanged(nameof(HasSoundObject));
+			Editor?.Refresh();
 		}
 	}
 
@@ -55,6 +63,7 @@ public abstract class VehicleSoundViewModelBase : ReactiveObject
 	{
 		setModelSoundObject = setter;
 		soundObject = initial is null ? null : new SoundReferenceViewModel(initial);
+		Editor.Refresh();
 	}
 
 	async Task PickSoundObjectAsync()

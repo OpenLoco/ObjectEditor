@@ -23,11 +23,7 @@
 
 		<StackPanel Spacing="4" IsVisible="{Binding IsAnimationSet}">
 			<TextBlock Classes="section" Text="Animation object" />
-			<StackPanel Orientation="Horizontal" Spacing="6">
-				<TextBlock Text="{Binding AnimationObjectName}" VerticalAlignment="Center" MinWidth="160" />
-				<Button Content="Pick…" Command="{Binding PickAnimationObjectCommand}" ToolTip.Tip="Select the steam object that provides the animation sprites" />
-				<Button Content="✕" Classes="danger" Command="{Binding ClearAnimationObjectCommand}" IsEnabled="{Binding HasAnimationObject}" ToolTip.Tip="Clear the animation object reference" />
-			</StackPanel>
+			<vi:ObjectReferenceView DataContext="{Binding Editor}" />
 		</StackPanel>
 	</StackPanel>
 </UserControl>

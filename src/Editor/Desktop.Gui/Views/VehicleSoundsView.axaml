@@ -20,11 +20,9 @@
 							  SelectedItem="{Binding DrivingSoundType, Mode=TwoWay}"
 							  HorizontalAlignment="Left"
 							  MinWidth="200" />
-					<StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsDrivingSoundTypeSet}">
-						<TextBlock Text="Sound object:" VerticalAlignment="Center" />
-						<TextBlock Text="{Binding DrivingSoundName}" VerticalAlignment="Center" MinWidth="160" />
-						<Button Content="Pick…" Command="{Binding PickDrivingSoundCommand}" ToolTip.Tip="Select the sound object used for the driving sound" />
-						<Button Content="✕" Classes="danger" Command="{Binding ClearDrivingSoundCommand}" ToolTip.Tip="Clear the driving sound object reference" />
+					<StackPanel Spacing="4" IsVisible="{Binding IsDrivingSoundTypeSet}">
+						<TextBlock Text="Sound object" FontWeight="SemiBold" />
+						<vi:ObjectReferenceView DataContext="{Binding DrivingSoundEditor}" />
 					</StackPanel>
 				</StackPanel>
 			</Border>
@@ -60,15 +58,16 @@
 					<ItemsControl ItemsSource="{Binding StartSounds}">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate x:DataType="gvm:SoundReferenceViewModel">
-								<StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
-									<TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="160" />
-									<TextBlock Text="{Binding ObjectSource}" VerticalAlignment="Center" Opacity="0.7" />
-									<Button Content="✕"
+								<DockPanel Margin="0,2">
+									<Button DockPanel.Dock="Right"
+											Content="✕"
 											Classes="danger"
+											VerticalAlignment="Top"
 											Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveStartSoundCommand}"
 											CommandParameter="{Binding}"
 											ToolTip.Tip="Remove this start sound" />
-								</StackPanel>
+									<vi:ObjectReferenceView DataContext="{Binding Editor}" />
+								</DockPanel>
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>
@@ -81,19 +80,21 @@
 						<TextBlock Text="Crossing sounds (whistle)" FontWeight="SemiBold" VerticalAlignment="Center" />
 						<Button Content="Add" Command="{Binding AddCrossingSoundCommand}" ToolTip.Tip="Select the sound the vehicle makes at a rail crossing" />
 						<TextBlock Text="{Binding CrossingSoundsSummary}" VerticalAlignment="Center" />
+						<TextBlock Classes="muted" Text="{Binding TotalSoundsSummary}" VerticalAlignment="Center" />
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding CrossingSounds}">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate x:DataType="gvm:SoundReferenceViewModel">
-								<StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
-									<TextBlock Text="{Binding Name}" VerticalAlignment="Center" MinWidth="160" />
-									<TextBlock Text="{Binding ObjectSource}" VerticalAlignment="Center" Opacity="0.7" />
-									<Button Content="✕"
+								<DockPanel Margin="0,2">
+									<Button DockPanel.Dock="Right"
+											Content="✕"
 											Classes="danger"
+											VerticalAlignment="Top"
 											Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveCrossingSoundCommand}"
 											CommandParameter="{Binding}"
 											ToolTip.Tip="Remove this crossing sound" />
-								</StackPanel>
+									<vi:ObjectReferenceView DataContext="{Binding Editor}" />
+								</DockPanel>
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>

@@ -594,6 +594,76 @@ public class VehicleViewModelTests
 	}
 
 	[Test]
+	public void Sounds_StartAndCrossingSounds_ShareACombinedLimit()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleSoundsViewModel(model);
+
+		viewModel.StartSounds.Add(new SoundReferenceViewModel(MakeHeader("HORN1", ObjectType.Sound)));
+		viewModel.StartSounds.Add(new SoundReferenceViewModel(MakeHeader("HORN2", ObjectType.Sound)));
+		viewModel.CrossingSounds.Add(new SoundReferenceViewModel(MakeHeader("WHISTLE", ObjectType.Sound)));
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.AddStartSoundCommand.CanExecute.FirstAsync().Wait(), Is.False);
+			Assert.That(viewModel.AddCrossingSoundCommand.CanExecute.FirstAsync().Wait(), Is.False);
+			Assert.That(viewModel.TotalSoundsSummary, Does.StartWith("3 of 3"));
+		}
+
+		// Even if invoked directly, neither command may take the combined count past three.
+		viewModel.AddStartSoundCommand.Execute().Subscribe();
+		viewModel.AddCrossingSoundCommand.Execute().Subscribe();
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.StartSounds, Has.Count.EqualTo(2));
+			Assert.That(viewModel.CrossingSounds, Has.Count.EqualTo(1));
+			Assert.That(model.StartSounds, Has.Count.EqualTo(2));
+			Assert.That(model.CrossingSounds, Has.Count.EqualTo(1));
+		}
+	}
+
+	[Test]
+	public void Sounds_CrossingSounds_AreLimitedToOne()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleSoundsViewModel(model);
+
+		viewModel.CrossingSounds.Add(new SoundReferenceViewModel(MakeHeader("WHISTLE", ObjectType.Sound)));
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.AddStartSoundCommand.CanExecute.FirstAsync().Wait(), Is.True);
+			Assert.That(viewModel.AddCrossingSoundCommand.CanExecute.FirstAsync().Wait(), Is.False);
+		}
+
+		viewModel.AddCrossingSoundCommand.Execute().Subscribe();
+		Assert.That(viewModel.CrossingSounds, Has.Count.EqualTo(1));
+	}
+
+	[Test]
+	public void Cargo_DuplicateCategoryInBothSlots_SharesItsOffset()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleCargoViewModel(model);
+
+		viewModel.CargoSlot1.AddCategoryCommand.Execute().Subscribe();
+		viewModel.CargoSlot2.AddCategoryCommand.Execute().Subscribe();
+
+		var category = viewModel.CargoSlot1.Categories[0].Category;
+		Assert.That(viewModel.CargoSlot2.Categories[0].Category, Is.EqualTo(category));
+
+		viewModel.CargoSlot2.Categories[0].Offset = 9;
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.CargoSlot1.Categories[0].Offset, Is.EqualTo(9));
+			Assert.That(viewModel.CargoSlot2.Categories[0].Offset, Is.EqualTo(9));
+			Assert.That(model.CargoTypeSpriteOffsets[category], Is.EqualTo(9));
+		}
+	}
+
+	[Test]
 	public void VehicleViewModel_SimpleScalarProperties_WriteThroughToTheModel()
 	{
 		var model = new VehicleObject();

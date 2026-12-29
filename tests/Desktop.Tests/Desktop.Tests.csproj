@@ -32,7 +32,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Core\Common\Common.csproj" />
     <ProjectReference Include="..\..\src\Core\Dat\Dat.csproj" />
-    <ProjectReference Include="..\..\src\Editor\Gui\Gui.csproj" />
+    <ProjectReference Include="..\..\src\Editor\Desktop.Gui\Desktop.Gui.csproj" />
   </ItemGroup>
 
 </Project>

@@ -7,6 +7,7 @@
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RootNamespace>Gui</RootNamespace>
     <StartupObject>Gui.Program</StartupObject>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -65,7 +66,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Core\Common\Common.csproj" />
     <ProjectReference Include="..\..\Core\Definitions\Definitions.csproj" />
-    <ProjectReference Include="..\GuiUpdater\GuiUpdater.csproj" />
+    <ProjectReference Include="..\Desktop.GuiUpdater\Desktop.GuiUpdater.csproj" />
     <ProjectReference Include="..\..\Core\Index\Index.csproj" />
     <ProjectReference Include="..\..\Service\ObjectService.Client\ObjectService.Client.csproj" />
     <ProjectReference Include="..\..\Core\Shared\Shared.csproj" />

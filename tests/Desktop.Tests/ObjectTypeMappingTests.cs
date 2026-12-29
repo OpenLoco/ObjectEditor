@@ -6,7 +6,7 @@ namespace Tests;
 
 /// <summary>
 /// Guards the canonical <see cref="ObjectType"/> ⇄ CLR struct-type mapping (now the only copy shared by
-/// the object service, the GUI and DatabaseTools).
+/// the object service, the GUI and Desktop.DatabaseTools).
 /// </summary>
 [TestFixture]
 public class ObjectTypeMappingTests

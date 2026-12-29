@@ -165,7 +165,7 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
 
 ## Repository layout
 - `src/Core`: shared libraries used by both applications (`Common`, `Dat`, `Definitions`, `Index`, `Shared`)
-- `src/Editor`: desktop applications and tools (`Gui`, `GuiUpdater`, `Cli`, `DatabaseTools`, `PaletteGenerator`)
+- `src/Editor`: desktop applications and tools (`Desktop.Gui`, `Desktop.GuiUpdater`, `Cli.Console`, `Desktop.DatabaseTools`, `Cli.PaletteGenerator`)
 - `src/Service`: the object service and its .NET Aspire projects (`ObjectService.AppHost`, `ObjectService.Api`, `ObjectService.Web`, `ObjectService.ServiceDefaults`, `ObjectService.Client`)
 - `tests`: unit tests, split into `Desktop.Tests`, `ObjectService.Tests` and `ObjectService.Web.Tests`
 

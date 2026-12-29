@@ -5,6 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <RootNamespace>PaletteGenerator</RootNamespace>
+    <AssemblyName>PaletteGenerator</AssemblyName>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,7 +1,7 @@
 # Project Overview
 
 This project consists of two main applications:
-- A GUI application called "ObjectEditor", located in the `src/Editor/Gui` folder
+- A GUI application called "ObjectEditor", located in the `src/Editor/Desktop.Gui` folder
 - A web service called "ObjectService", located in the `src/Service` folder and orchestrated with .NET Aspire
 
 The ObjectEditor is used to edit `.dat` objects from the game "Chris Sawyer's Locomotion". It is built using C# and the latest .NET framework (currently version 10 preview).
@@ -17,8 +17,8 @@ The ObjectService is used to host a SQLite database and a folder of all known cu
   - `Index`: Contains source code for creating an 'Object Index File' which is a json file storing a list of all parsed .dat objects for a specific user-selected folder. It is used by the ObjectEditor and ObjectService to manage/reference the on-disk .dat objects.
   - `Shared`: Contains small helpers shared by the applications and tests.
 - `src/Editor`: Contains the desktop applications and supporting tools.
-  - `Gui`: Contains the source code for the AvaloniaUI-based application called "ObjectEditor".
-  - `GuiUpdater`, `Cli`, `DatabaseTools`, `PaletteGenerator`: Supporting desktop tools.
+  - `Desktop.Gui`: Contains the source code for the AvaloniaUI-based application called "ObjectEditor".
+  - `Desktop.GuiUpdater`, `Cli.Console`, `Desktop.DatabaseTools`, `Cli.PaletteGenerator`: Supporting desktop tools.
 - `src/Service`: Contains the object service and its .NET Aspire projects.
   - `ObjectService.AppHost`: .NET Aspire orchestration for local development.
   - `ObjectService.Api`: ASP.NET Core minimal API backend.
@@ -47,7 +47,7 @@ The ObjectService is used to host a SQLite database and a folder of all known cu
 ## ObjectEditor UI guidelines
 
 - Use AXAML/XAML for all UI layouers, and always use XAML-first (not code-behind) solutions, unless strictly not possible, in which case warn the user before making any code change.
-- Separate views and viewmodels as necessary, and as evidenced by the existing `src/Editor/Gui/Views`, `src/Editor/Gui/ViewModels` and `src/Editor/Gui/Models` folders. Note that many 'models' are defined in the `src/Core/Definitions` project as well.
+- Separate views and viewmodels as necessary, and as evidenced by the existing `src/Editor/Desktop.Gui/Views`, `src/Editor/Desktop.Gui/ViewModels` and `src/Editor/Desktop.Gui/Models` folders. Note that many 'models' are defined in the `src/Core/Definitions` project as well.
 - The application should have a modern and clean design utilising FluentUI principles and library.
 - It should try to use MVVM style UI design, and where this design doesn't exist in the code, inform the user how to rewrite the code to better adhere to the standard MVVM/Avalonia UI style.
 - The UI code uses ReactiveUI, so any UI suggestions must use that as well. We do not use INotifyPropertyChanged, for example, since ReactiveUI handles that automatically, so do not provide any suggestions related to INotifyPropertyChanged.

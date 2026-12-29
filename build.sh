@@ -25,38 +25,38 @@ version="$1"
 echo "=== Building Object Editor v${FG_BLUE}$version${RESET} for ${FG_BLUE}$framework${RESET} ==="
 
 # read .net version from csproj file
-framework=$(grep '<TargetFramework>' src/Editor/Gui/Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
+framework=$(grep '<TargetFramework>' src/Editor/Desktop.Gui/Desktop.Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
 
 # 2. Write the version to version.txt. This is read by the UI to know the current version.
 echo "$version" > src/Core/Definitions/version.txt
 
 # 3. Build the editor for different platforms
 echo "Building the ${FG_BLUE}Editor${RESET}"
-dotnet publish src/Editor/Gui/Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime win-x64
-dotnet publish src/Editor/Gui/Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime linux-x64
-dotnet publish src/Editor/Gui/Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime osx-x64
+dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime win-x64
+dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime linux-x64
+dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime osx-x64
 
 echo "Building the ${FG_BLUE}Updater${RESET}"
-dotnet publish src/Editor/GuiUpdater/GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime win-x64
-dotnet publish src/Editor/GuiUpdater/GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime linux-x64
-dotnet publish src/Editor/GuiUpdater/GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime osx-x64
+dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime win-x64
+dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime linux-x64
+dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime osx-x64
 
 # 4. Copy updater into release folders
 echo "Copying ${FG_BLUE}Updater${RESET} files into ${FG_BLUE}Gui${RESET} folders"
-cp src/Editor/GuiUpdater/bin/Release/$framework/win-x64/publish/* src/Editor/Gui/bin/Release/$framework/win-x64/publish
-cp src/Editor/GuiUpdater/bin/Release/$framework/linux-x64/publish/* src/Editor/Gui/bin/Release/$framework/linux-x64/publish
-cp src/Editor/GuiUpdater/bin/Release/$framework/osx-x64/publish/* src/Editor/Gui/bin/Release/$framework/osx-x64/publish
+cp src/Editor/Desktop.GuiUpdater/bin/Release/$framework/win-x64/publish/* src/Editor/Desktop.Gui/bin/Release/$framework/win-x64/publish
+cp src/Editor/Desktop.GuiUpdater/bin/Release/$framework/linux-x64/publish/* src/Editor/Desktop.Gui/bin/Release/$framework/linux-x64/publish
+cp src/Editor/Desktop.GuiUpdater/bin/Release/$framework/osx-x64/publish/* src/Editor/Desktop.Gui/bin/Release/$framework/osx-x64/publish
 
 # 4.5 Remove debug symbol (.pdb) files from the publish folders before archiving.
 # These are not needed by end users but otherwise inflate the release archives by
 # ~100MB on Windows (native libSkiaSharp.pdb / libHarfBuzzSharp.pdb are the big ones).
 echo "Deleting debug symbol (.pdb) files from the publish folders"
-find src/Editor/Gui/bin/Release/$framework/win-x64/publish -name '*.pdb' -delete
-find src/Editor/Gui/bin/Release/$framework/linux-x64/publish -name '*.pdb' -delete
-find src/Editor/Gui/bin/Release/$framework/osx-x64/publish -name '*.pdb' -delete
+find src/Editor/Desktop.Gui/bin/Release/$framework/win-x64/publish -name '*.pdb' -delete
+find src/Editor/Desktop.Gui/bin/Release/$framework/linux-x64/publish -name '*.pdb' -delete
+find src/Editor/Desktop.Gui/bin/Release/$framework/osx-x64/publish -name '*.pdb' -delete
 
 # 5. Create the zip and tar archives
-pushd "src/Editor/Gui/bin/Release/$framework/"
+pushd "src/Editor/Desktop.Gui/bin/Release/$framework/"
 
 echo "Zipping ${FG_BLUE}win-x64${RESET}"
 pushd "win-x64/publish"

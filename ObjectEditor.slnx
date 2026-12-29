@@ -26,11 +26,11 @@
     <Project Path="src/Core/Shared/Shared.csproj" />
   </Folder>
   <Folder Name="/src/Editor/">
-    <Project Path="src/Editor/Cli/Cli.csproj" />
-    <Project Path="src/Editor/DatabaseTools/DatabaseTools.csproj" />
-    <Project Path="src/Editor/Gui/Gui.csproj" />
-    <Project Path="src/Editor/GuiUpdater/GuiUpdater.csproj" />
-    <Project Path="src/Editor/PaletteGenerator/PaletteGenerator.csproj" />
+    <Project Path="src/Editor/Cli.Console/Cli.Console.csproj" />
+    <Project Path="src/Editor/Cli.PaletteGenerator/Cli.PaletteGenerator.csproj" />
+    <Project Path="src/Editor/Desktop.DatabaseTools/Desktop.DatabaseTools.csproj" />
+    <Project Path="src/Editor/Desktop.Gui/Desktop.Gui.csproj" />
+    <Project Path="src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj" />
   </Folder>
   <Folder Name="/src/Service/">
     <Project Path="src/Service/ObjectService.Api/ObjectService.Api.csproj">

@@ -16,7 +16,7 @@
 			</StackPanel>
 		</Border>
 
-		<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasError}">
+		<Border Classes="card" Margin="8" DockPanel.Dock="Top" VerticalAlignment="Top" IsVisible="{Binding HasError}">
 			<StackPanel Spacing="6">
 				<TextBlock Classes="section" Text="Unable to load game.cfg" Margin="0" />
 				<TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />

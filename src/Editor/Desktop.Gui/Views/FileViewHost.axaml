@@ -1,0 +1,51 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+	x:Class="Gui.Views.FileViewHost"
+	x:DataType="vm:IFileViewModel">
+
+	<Border Classes="panel">
+		<Grid RowDefinitions="Auto,*">
+			<Border x:Name="ActionBar" Grid.Row="0" Classes="toolbar" BorderThickness="0,0,0,1">
+				<WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" LineSpacing="4">
+					<Button Classes="warning toolbar" Command="{Binding ReloadCommand}" HotKey="F5" ToolTip.Tip="{Binding ReloadText}">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding ReloadIcon}"/>
+							<TextBlock VerticalAlignment="Center" Text="{Binding ReloadText}"/>
+						</StackPanel>
+					</Button>
+					<Button Classes="warning toolbar" Command="{Binding SaveCommand}" IsVisible="{Binding SaveIsVisible}" HotKey="Ctrl+S" ToolTip.Tip="{Binding SaveText}">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveIcon}"/>
+							<TextBlock VerticalAlignment="Center" Text="{Binding SaveText}"/>
+						</StackPanel>
+					</Button>
+					<Button Classes="warning toolbar" Command="{Binding SaveAsCommand}" IsVisible="{Binding SaveAsIsVisible}" HotKey="Ctrl+Shift+S" ToolTip.Tip="{Binding SaveAsText}">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveAsIcon}"/>
+							<TextBlock VerticalAlignment="Center" Text="{Binding SaveAsText}"/>
+						</StackPanel>
+					</Button>
+					<Button Classes="information toolbar" Command="{Binding SyncToCloudCommand}" IsVisible="{Binding SyncToCloudIsVisible}" ToolTip.Tip="Upload this edited object as a new version on the Object Service (with its metadata)">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Width="16" Height="16" Kind="CloudUpload"/>
+							<TextBlock VerticalAlignment="Center" Text="{Binding SyncToCloudText}"/>
+						</StackPanel>
+					</Button>
+					<Button Classes="danger toolbar" Command="{Binding DeleteLocalFileCommand}" HotKey="Ctrl+D" IsEnabled="{Binding IsLocalMode}" IsVisible="{Binding IsLocalMode}" ToolTip.Tip="(Ctrl+D) WARNING: this will delete your local file! Only click this if you're sure you want to delete this file!">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding DeleteLocalFileIcon}"/>
+							<TextBlock VerticalAlignment="Center" Text="{Binding DeleteLocalFileText}"/>
+						</StackPanel>
+					</Button>
+				</WrapPanel>
+			</Border>
+			<ContentControl x:Name="ContentHost" Grid.Row="1" Content="{Binding}"/>
+		</Grid>
+	</Border>
+</UserControl>

@@ -51,85 +51,16 @@
 		<DataTemplate DataType="old5:TileElement">
 			<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False"/>
 		</DataTemplate>
-		<DataTemplate DataType="vm:AudioViewModel">
-			<Border Classes="card">
-				<StackPanel Orientation="Vertical">
-					<StackPanel Margin="4" Orientation="Horizontal" Spacing="8">
-						<TextBlock VerticalAlignment="Center" Text="{Binding SoundName}"/>
-						<TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding Duration}"/>
-					</StackPanel>
-					<OnPlatform>
-						<OnPlatform.Windows>
-							<StackPanel Margin="4" Orientation="Horizontal" Spacing="4">
-								<Button Classes="toolbar" Command="{Binding PlaySoundCommand}" ToolTip.Tip="Play audio">
-									<StackPanel Orientation="Horizontal" Spacing="6">
-										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Play"/>
-										<TextBlock VerticalAlignment="Center" Text="Play"/>
-									</StackPanel>
-								</Button>
-								<Button Classes="toolbar" Command="{Binding PauseSoundCommand}" ToolTip.Tip="Pause audio">
-									<StackPanel Orientation="Horizontal" Spacing="6">
-										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Pause"/>
-										<TextBlock VerticalAlignment="Center" Text="Pause"/>
-									</StackPanel>
-								</Button>
-								<Button Classes="toolbar" Command="{Binding StopSoundCommand}" ToolTip.Tip="Stop audio">
-									<StackPanel Orientation="Horizontal" Spacing="6">
-										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Stop"/>
-										<TextBlock VerticalAlignment="Center" Text="Stop"/>
-									</StackPanel>
-								</Button>
-								<Button Classes="toolbar" Command="{Binding ImportSoundCommand}" ToolTip.Tip="Import audio">
-									<StackPanel Orientation="Horizontal" Spacing="6">
-										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Import"/>
-										<TextBlock VerticalAlignment="Center" Text="Import"/>
-									</StackPanel>
-								</Button>
-								<Button Classes="toolbar" Command="{Binding ExportSoundCommand}" ToolTip.Tip="Export audio">
-									<StackPanel Orientation="Horizontal" Spacing="6">
-										<materialIcons:MaterialIcon Width="16" Height="16" Kind="Export"/>
-										<TextBlock VerticalAlignment="Center" Text="Export"/>
-									</StackPanel>
-								</Button>
-							</StackPanel>
-						</OnPlatform.Windows>
-						<OnPlatform.Linux>
-							<TextBlock Classes="muted" Margin="4">Linux audio not currently supported :(</TextBlock>
-						</OnPlatform.Linux>
-						<OnPlatform.macOS>
-							<TextBlock Classes="muted" Margin="4">macOS audio not currently supported :(</TextBlock>
-						</OnPlatform.macOS>
-						<OnPlatform.Android>
-							<TextBlock Classes="muted" Margin="4">Android audio not currently supported :(</TextBlock>
-						</OnPlatform.Android>
-						<OnPlatform.iOS>
-							<TextBlock Classes="muted" Margin="4">iOS audio not currently supported :(</TextBlock>
-						</OnPlatform.iOS>
-					</OnPlatform>
-				</StackPanel>
-			</Border>
-		</DataTemplate>
 		<DataTemplate DataType="vm:MusicViewModel">
-			<DockPanel>
-				<ContentControl Content="{Binding AudioViewModel}" DockPanel.Dock="Left"/>
-				<ScrollViewer>
+			<Grid RowDefinitions="Auto,*" RowSpacing="8">
+				<ContentControl Grid.Row="0" Margin="8,8,8,0" Content="{Binding AudioViewModel}"/>
+				<ScrollViewer Grid.Row="1" Margin="8,0,8,8">
 					<pgc:PropertyGrid x:Name="propertyGrid_MusicInfo" DataContext="{Binding AudioViewModel.WaveStream.WaveFormat}"/>
 				</ScrollViewer>
-			</DockPanel>
+			</Grid>
 		</DataTemplate>
 		<DataTemplate DataType="vm:SoundEffectsViewModel">
-			<ScrollViewer>
-				<ItemsRepeater ItemsSource="{Binding AudioViewModels}">
-					<ItemsRepeater.Layout>
-						<UniformGridLayout Orientation="Horizontal"/>
-					</ItemsRepeater.Layout>
-					<ItemsRepeater.ItemTemplate>
-						<DataTemplate>
-							<ContentControl Margin="4" Content="{Binding}"/>
-						</DataTemplate>
-					</ItemsRepeater.ItemTemplate>
-				</ItemsRepeater>
-			</ScrollViewer>
+			<vi:AudioListView DataContext="{Binding AudioViewModels}"/>
 		</DataTemplate>
 	</Window.DataTemplates>
 	<DockPanel>
@@ -204,7 +135,7 @@
 		</DockPanel>
 		<Grid ColumnDefinitions="448, Auto, *" RowDefinitions="*">
 			<ContentControl Grid.Column="0" Content="{Binding FolderTreeViewModel}"/>
-			<GridSplitter Grid.Row="1" Grid.Column="1" Margin="4,0,4,0"/>
+			<GridSplitter Grid.Column="1" Margin="4,0,4,0"/>
 			<DockPanel Grid.Column="2" Margin="8" DataContext="{Binding CurrentTabModel}">
 				<TabControl ItemsSource="{Binding Documents}" SelectedItem="{Binding SelectedDocument}" WrapSelection="True">
 					<TabControl.ItemTemplate>
@@ -227,43 +158,7 @@
 					</TabControl.ItemTemplate>
 					<TabControl.ContentTemplate>
 						<DataTemplate DataType="vm:IFileViewModel">
-							<Border Classes="panel">
-								<Grid>
-									<ContentControl Content="{Binding}"/>
-									<StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0">
-										<Button Classes="warning toolbar" Command="{Binding ReloadCommand}" HotKey="F5" ToolTip.Tip="{Binding ReloadText}">
-											<StackPanel Orientation="Horizontal" Spacing="6">
-												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding ReloadIcon}"/>
-												<TextBlock VerticalAlignment="Center" Text="{Binding ReloadText}"/>
-											</StackPanel>
-										</Button>
-										<Button Classes="warning toolbar" Command="{Binding SaveCommand}" IsVisible="{Binding SaveIsVisible}" HotKey="Ctrl+S" ToolTip.Tip="{Binding SaveText}">
-											<StackPanel Orientation="Horizontal" Spacing="6">
-												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveIcon}"/>
-												<TextBlock VerticalAlignment="Center" Text="{Binding SaveText}"/>
-											</StackPanel>
-										</Button>
-										<Button Classes="warning toolbar" Command="{Binding SaveAsCommand}" IsVisible="{Binding SaveAsIsVisible}" HotKey="Ctrl+Shift+S" ToolTip.Tip="{Binding SaveAsText}">
-											<StackPanel Orientation="Horizontal" Spacing="6">
-												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveAsIcon}"/>
-												<TextBlock VerticalAlignment="Center" Text="{Binding SaveAsText}"/>
-											</StackPanel>
-										</Button>
-										<Button Classes="information toolbar" Command="{Binding SyncToCloudCommand}" IsVisible="{Binding SyncToCloudIsVisible}" ToolTip.Tip="Upload this edited object as a new version on the Object Service (with its metadata)">
-											<StackPanel Orientation="Horizontal" Spacing="6">
-												<materialIcons:MaterialIcon Width="16" Height="16" Kind="CloudUpload"/>
-												<TextBlock VerticalAlignment="Center" Text="{Binding SyncToCloudText}"/>
-											</StackPanel>
-										</Button>
-										<Button Classes="danger toolbar" Command="{Binding DeleteLocalFileCommand}" HotKey="Ctrl+D" IsEnabled="{Binding IsLocalMode}" IsVisible="{Binding IsLocalMode}" ToolTip.Tip="(Ctrl+D) WARNING: this will delete your local file! Only click this if you're sure you want to delete this file!">
-											<StackPanel Orientation="Horizontal" Spacing="6">
-												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding DeleteLocalFileIcon}"/>
-												<TextBlock VerticalAlignment="Center" Text="{Binding DeleteLocalFileText}"/>
-											</StackPanel>
-										</Button>
-									</StackPanel>
-								</Grid>
-							</Border>
+							<vi:FileViewHost/>
 						</DataTemplate>
 					</TabControl.ContentTemplate>
 				</TabControl>

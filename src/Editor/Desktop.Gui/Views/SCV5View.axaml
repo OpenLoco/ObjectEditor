@@ -42,7 +42,7 @@
 		<TabItem Header="Required Objects">
 			<DockPanel>
 				<Border Classes="toolbar" DockPanel.Dock="Top">
-					<StackPanel Orientation="Horizontal" Spacing="4">
+					<WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
 						<SplitButton Classes="split" Command="{Binding DownloadMissingObjectsToGameObjDataCommand}" CommandParameter="{Binding LastGameObjDataFolder}" ToolTip.Tip="Download missing objects to game object folder">
 							<StackPanel Orientation="Horizontal" Spacing="6">
 								<materialIcons:MaterialIcon Classes="splitIcon" Kind="Download" Width="16" Height="16"/>
@@ -58,7 +58,7 @@
 							</SplitButton.Flyout>
 						</SplitButton>
 						<Button Classes="validate toolbar" Command="{Binding ValidateSCV5Command}" Content="Validate Scenario" ToolTip.Tip="Checks that every object dependency (e.g. an industry's produced/consumed cargo) is included in this file's required objects list" />
-					</StackPanel>
+					</WrapPanel>
 				</Border>
 				<vi:RequiredObjectsView DataContext="{Binding RequiredObjects}" />
 			</DockPanel>
@@ -88,7 +88,7 @@
 		<TabItem Header="Tile Elements">
 			<DockPanel>
 				<Border Classes="toolbar" DockPanel.Dock="Top">
-					<StackPanel Orientation="Horizontal" Spacing="4">
+					<WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
 						<ToggleButton Classes="icon" IsChecked="{Binding IsMap3DViewEnabled}" ToolTip.Tip="Toggle the 3D map view">
 							<TextBlock Text="3D" VerticalAlignment="Center" />
 						</ToggleButton>
@@ -106,7 +106,7 @@
 							</StackPanel>
 						</Panel>
 						<TextBlock Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" Text="Drag to orbit · Scroll to zoom" IsVisible="{Binding IsMap3DViewEnabled}" />
-					</StackPanel>
+					</WrapPanel>
 				</Border>
 				<StackPanel Orientation="Vertical" DockPanel.Dock="Left" MaxWidth="256" Margin="8" Spacing="4">
 					<StackPanel Orientation="Horizontal" Spacing="4">

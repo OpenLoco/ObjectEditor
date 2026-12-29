@@ -16,7 +16,7 @@
 			</StackPanel>
 		</Border>
 
-		<Border Classes="card" Margin="8" IsVisible="{Binding HasLoadError}">
+		<Border Classes="card" Margin="8" DockPanel.Dock="Top" IsVisible="{Binding HasLoadError}">
 			<StackPanel Spacing="4">
 				<TextBlock Classes="section" Text="Unable to read scores.dat" Margin="0" />
 				<TextBlock Classes="muted" Text="{Binding LoadError}" TextWrapping="Wrap" />

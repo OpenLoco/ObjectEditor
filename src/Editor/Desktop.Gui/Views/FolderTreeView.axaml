@@ -115,18 +115,17 @@
 			</StackPanel>
 		</Border>
 		<Border Grid.Row="4" Classes="group">
-			<Grid>
-				<DockPanel>
-					<DockPanel DockPanel.Dock="Top" Margin="4">
-						<Button Classes="icon" Command="{Binding ExpandAllCommand}" ToolTip.Tip="Expand all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
-							<materialIcons:MaterialIcon Kind="ExpandAll" Width="16" Height="16" />
-						</Button>
-						<Button Classes="icon" Command="{Binding CollapseAllCommand}" ToolTip.Tip="Collapse all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
-							<materialIcons:MaterialIcon Kind="CollapseAll" Width="16" Height="16" />
-						</Button>
-						<TextBlock Classes="muted" DockPanel.Dock="Left" Margin="4" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" />
-					</DockPanel>
-					<TreeDataGrid Source="{Binding TreeDataGridSource}" Background="{DynamicResource SurfaceElevatedBrush}" CanUserResizeColumns="True" CanUserSortColumns="True" IsVisible="{Binding UsesTreeDataGrid}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+			<Grid RowDefinitions="Auto,*">
+				<DockPanel Grid.Row="0" Margin="4">
+					<Button Classes="icon" Command="{Binding ExpandAllCommand}" ToolTip.Tip="Expand all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
+						<materialIcons:MaterialIcon Kind="ExpandAll" Width="16" Height="16" />
+					</Button>
+					<Button Classes="icon" Command="{Binding CollapseAllCommand}" ToolTip.Tip="Collapse all categories" DockPanel.Dock="Right" IsVisible="{Binding SupportsHierarchyCommands}">
+						<materialIcons:MaterialIcon Kind="CollapseAll" Width="16" Height="16" />
+					</Button>
+					<TextBlock Classes="muted" DockPanel.Dock="Left" Margin="4" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" />
+				</DockPanel>
+				<TreeDataGrid Grid.Row="1" Source="{Binding TreeDataGridSource}" Background="{DynamicResource SurfaceElevatedBrush}" CanUserResizeColumns="True" CanUserSortColumns="True" IsVisible="{Binding UsesTreeDataGrid}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
 						<TreeDataGrid.Resources>
 							<!-- Template for Name column cells -->
 							<DataTemplate x:Key="Object" DataType="mo:FileSystemItem">
@@ -159,10 +158,8 @@
 								</StackPanel>
 							</DataTemplate>
 						</TreeDataGrid.Resources>
-					</TreeDataGrid>
-					<TextBlock Classes="muted" Text="{Binding ResultsCount, StringFormat='\{0\} results'}" VerticalAlignment="Center" IsVisible="{Binding HasOnlineBrowseResults}" />
-					<vi:OnlineBrowseResultsView IsVisible="{Binding HasOnlineBrowseResults}" />
-				</DockPanel>
+				</TreeDataGrid>
+				<vi:OnlineBrowseResultsView Grid.Row="1" IsVisible="{Binding HasOnlineBrowseResults}" />
 			</Grid>
 		</Border>
 	</Grid>

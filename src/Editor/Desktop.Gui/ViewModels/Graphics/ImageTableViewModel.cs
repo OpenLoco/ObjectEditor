@@ -111,6 +111,14 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 		this.objectModel = objectModel;
 		this.groupingConfigFilePath = groupingConfigFilePath;
 		this.editorSettings = editorSettings;
+
+		// The selection model must exist before the first rebuild, because rebuilding resets it.
+		SelectionModel = new SelectionModel<ImageViewModel>
+		{
+			SingleSelect = false
+		};
+		SelectionModel.SelectionChanged += SelectionChanged;
+
 		RecreateViewModelGroupsFromImageTable(Model);
 
 		// swatches/palettes
@@ -207,6 +215,13 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 
 	private void RecreateViewModelGroupsFromImageTable(ImageTable imageTable)
 	{
+		// Drop the selection before disposing the view models: the selection and SelectedImage hold
+		// references to those view models (and their bitmaps), and the animation timer would otherwise
+		// render a disposed bitmap.
+		ClearSelectionModel();
+		SelectedImage = null;
+		currentFrameIndex = 0;
+
 		// image tables
 		DisposeGroupedViewModels();
 		GroupedImageViewModels.Clear();
@@ -219,25 +234,47 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 
 		this.RaisePropertyChanged(nameof(GroupedImageViewModels));
 		this.RaisePropertyChanged(nameof(ImageCount));
+
+		// The rebuilt groups have brand-new selection models, so drop the stale one (it belonged to a
+		// disposed group) and hand out an empty model the ListBoxes can bind to.
+		SelectionModel.SelectionChanged -= SelectionChanged;
+		SelectionModel = new SelectionModel<ImageViewModel>
+		{
+			SingleSelect = false
+		};
+		SelectionModel.SelectionChanged += SelectionChanged;
 	}
 
 	void AnimationTimer_Tick(object? sender, EventArgs e)
+		=> AdvanceAnimationFrame();
+
+	internal void AdvanceAnimationFrame()
 	{
-		if (SelectionModel == null || SelectionModel.SelectedItems.Count == 0)
+		var selected = SelectionModel?.SelectedItems;
+		if (selected == null || selected.Count == 0)
 		{
 			return;
 		}
 
-		if (currentFrameIndex >= SelectionModel.SelectedItems.Count)
+		if (currentFrameIndex >= selected.Count)
 		{
 			currentFrameIndex = 0;
 		}
 
+		var next = selected[currentFrameIndex];
+
+		// A rebuilt view model set disposes the previous instances and their bitmaps. Never hand a
+		// disposed view model to the preview, or rendering it throws ObjectDisposedException.
+		if (next == null || next.IsDisposed)
+		{
+			return;
+		}
+
 		// Update the displayed image viewmodel
-		SelectedImage = SelectionModel.SelectedItems[currentFrameIndex]; // disabling this also makes the memory leaks stop
+		SelectedImage = next;
 
 		// Move to the next frame, looping back to the beginning if necessary
-		currentFrameIndex = (currentFrameIndex + 1) % SelectionModel.SelectedItems.Count;
+		currentFrameIndex = (currentFrameIndex + 1) % selected.Count;
 	}
 
 	void SelectionChanged(object? sender, SelectionModelSelectionChangedEventArgs e)
@@ -459,13 +496,29 @@ public class ImageTableViewModel : ReactiveObject, IViewModel, IDisposable
 
 	public async Task DeleteImageAsync()
 	{
-		if (SelectedImage == null)
+		// Delete every selected image; fall back to SelectedImage for callers that set it directly.
+		List<ImageViewModel> toDelete = [];
+		if (SelectionModel?.SelectedItems is { Count: > 0 } selected)
+		{
+			foreach (var image in selected)
+			{
+				if (image != null)
+				{
+					toDelete.Add(image);
+				}
+			}
+		}
+		else if (SelectedImage != null)
+		{
+			toDelete.Add(SelectedImage);
+		}
+
+		if (toDelete.Count == 0)
 		{
 			return;
 		}
 
-		var index = SelectedImage.ImageTableIndex;
-		Model.DeleteAt(index);
+		Model.DeleteAt(toDelete.Select(x => x.ImageTableIndex));
 
 		RecreateViewModelGroupsFromImageTable(Model);
 		await Task.CompletedTask;

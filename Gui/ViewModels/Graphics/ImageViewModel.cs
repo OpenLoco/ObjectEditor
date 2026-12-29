@@ -238,7 +238,9 @@ public class ImageViewModel : ReactiveUI.ReactiveObject, IDisposable
 			subscriptions.Dispose();
 			// Clear the bitmap reference (with a change notification) before disposing it, so any control
 			// still bound to this view model releases it instead of rendering a disposed bitmap.
-			SetDisplayedImage(null);
+			var bitmap = DisplayedImage;
+			DisplayedImage = null;
+			bitmap?.Dispose();
 			// The underlying GraphicsElement is owned by the model and may be shared across view models.
 			// Do not dispose it here during regrouping.
 		}

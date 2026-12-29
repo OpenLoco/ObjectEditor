@@ -38,6 +38,12 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public ReactiveCommand<Unit, Unit> SaveCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> SaveAsCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> DeleteLocalFileCommand { get; init; }
+	public ReactiveCommand<Unit, Unit>? SyncToCloudCommand { get; protected set; }
+
+	[Reactive]
+	public bool SyncToCloudIsVisible { get; set; }
+
+	public string SyncToCloudText => "Update cloud metadata";
 
 	public abstract void Load();
 	public abstract void Save();

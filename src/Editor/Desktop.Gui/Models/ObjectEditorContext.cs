@@ -9,6 +9,7 @@ using Definitions.ObjectModels;
 using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Types;
 using DynamicData;
+using Gui.Services;
 using Index;
 using Microsoft.Extensions.Logging;
 using ObjectService;
@@ -76,6 +77,15 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 
 	public ObjectServiceModel ObjectServiceModel { get; init; }
 
+	public AccountSession AccountSession { get; init; }
+
+	public string EffectiveServerAddress
+		=> Settings.UseHttps
+			? Settings.ServerAddressHttps
+			: Settings.ServerAddressHttp;
+
+	string currentServerAddress;
+
 	readonly ConcurrentQueue<string> logQueue = new();
 	readonly SemaphoreSlim logFileLock = new(1, 1); // Allow only 1 concurrent write
 
@@ -95,12 +105,38 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 		Settings.DownloadFolder = InitialiseDirectory(Settings.DownloadFolder, "downloads");
 		Settings.ConfigFolder = InitialiseDirectory(Settings.ConfigFolder, "config");
 
-		var serverAddress = Settings.UseHttps
-			? Settings.ServerAddressHttps
-			: Settings.ServerAddressHttp;
+		var serverAddress = EffectiveServerAddress;
+		currentServerAddress = serverAddress;
 
-		ObjectServiceClient = new(serverAddress, Logger, UserAgent);
+		var sessionStore = new ProtectedSessionStore(Path.Combine(ProgramDataPath, "account.session"), logger: Logger);
+		AccountSession = new AccountSession(serverAddress, Logger, sessionStore);
+		ObjectServiceClient = new(serverAddress, Logger, UserAgent, AccountSession);
+		AccountSession.AttachApiClient(ObjectServiceClient);
+		AccountSession.Restore();
+		if (AccountSession.IsSignedIn)
+		{
+			_ = AccountSession.RefreshOwnedObjectsAsync();
+		}
+
 		ObjectServiceModel = new ObjectServiceModel(ObjectServiceClient, Logger);
+	}
+
+	/// <summary>
+	/// Applies server address changes made in settings. Switching servers clears the stored session so
+	/// tokens from one server are never sent to another.
+	/// </summary>
+	public async Task OnSettingsChangedAsync()
+	{
+		var newAddress = EffectiveServerAddress;
+		if (AccountSession.ServerAddressesMatch(currentServerAddress, newAddress))
+		{
+			return;
+		}
+
+		currentServerAddress = newAddress;
+		isServerReadOnly = null;
+		await AccountSession.SwitchServerAsync(newAddress);
+		await ObjectServiceModel.ReloadAsync();
 	}
 
 	public async Task LogAsync(LogLine log)
@@ -572,8 +608,11 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 			return;
 		}
 
-		// todo: do something with createdObject
-		_ = await ObjectServiceClient.UploadDatFileAsync(dat.FileName ?? string.Empty, await File.ReadAllBytesAsync(filename), creationDate, modifiedDate);
+		var createdObject = await ObjectServiceClient.UploadDatFileAsync(dat.FileName ?? string.Empty, await File.ReadAllBytesAsync(filename), creationDate, modifiedDate);
+		if (createdObject is not null && AccountSession.IsSignedIn)
+		{
+			await AccountSession.RefreshOwnedObjectsAsync();
+		}
 
 		await Task.Delay(100); // wait 100ms, ie don't DoS the server
 	}

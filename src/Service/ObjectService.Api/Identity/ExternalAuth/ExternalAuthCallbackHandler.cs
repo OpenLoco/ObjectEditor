@@ -22,23 +22,27 @@ public static class ExternalAuthCallbackHandler
 		var bff = services.GetRequiredService<IBffClientAuthenticator>();
 		var registry = services.GetRequiredService<IExternalAuthProviderRegistry>();
 		var identityProvider = registry.FindByScheme(context.Scheme.Name);
-		if (identityProvider is null || !bff.IsConfigured)
+		var properties = context.Properties;
+		var isLink = string.Equals(
+			GetItem(properties, ExternalAuthConstants.PurposeItem),
+			ExternalAuthConstants.LinkFlow,
+			StringComparison.Ordinal);
+		var isNative = string.Equals(
+			GetItem(properties, ExternalAuthConstants.FlowModeItem),
+			ExternalAuthConstants.NativeFlow,
+			StringComparison.Ordinal);
+		if (identityProvider is null || (!isNative && !bff.IsConfigured))
 		{
 			http.Response.StatusCode = StatusCodes.Status400BadRequest;
 			return;
 		}
 
 		var descriptor = identityProvider.Descriptor;
-		var properties = context.Properties;
-		var isLink = string.Equals(
-			GetItem(properties, ExternalAuthConstants.PurposeItem),
-			ExternalAuthConstants.LinkFlow,
-			StringComparison.Ordinal);
 
 		var identity = identityProvider.ReadIdentity(context.Principal ?? new ClaimsPrincipal());
 		if (identity is null)
 		{
-			RedirectFailure(http, bff, isLink, "missing_identity");
+			RedirectFailure(http, bff, properties, isLink, isNative, "missing_identity");
 			return;
 		}
 
@@ -50,7 +54,7 @@ public static class ExternalAuthCallbackHandler
 			var userIdText = GetItem(properties, ExternalAuthConstants.UserIdItem);
 			if (!ulong.TryParse(userIdText, out var userId))
 			{
-				RedirectFailure(http, bff, isLink: true, "failed");
+				RedirectFailure(http, bff, properties, isLink: true, isNative: false, "failed");
 				return;
 			}
 
@@ -66,11 +70,35 @@ public static class ExternalAuthCallbackHandler
 		var loginResult = await loginService.FindOrProvisionUserAsync(identity, ct);
 		if (!loginResult.Succeeded || loginResult.User is null)
 		{
-			RedirectFailure(http, bff, isLink: false, "account_error");
+			RedirectFailure(http, bff, properties, isLink: false, isNative, "account_error");
 			return;
 		}
 
 		var handoff = services.GetRequiredService<IHandoffCodeService>();
+		if (isNative)
+		{
+			if (!TryGetNativeFlow(properties, out var redirectUri, out var codeChallenge, out var codeChallengeMethod, out var state))
+			{
+				http.Response.StatusCode = StatusCodes.Status400BadRequest;
+				return;
+			}
+
+			var nativeCode = await handoff.IssueAsync(
+				loginResult.User.Id,
+				ExternalAuthConstants.NativeLoginPurpose,
+				ExternalAuthConstants.NativeClientId,
+				redirectUri,
+				ct,
+				codeChallenge,
+				codeChallengeMethod);
+			Redirect(http, QueryHelpers.AddQueryString(redirectUri, new Dictionary<string, string?>
+			{
+				["code"] = nativeCode,
+				["state"] = state,
+			}));
+			return;
+		}
+
 		var code = await handoff.IssueAsync(loginResult.User.Id, ExternalAuthConstants.LoginFlow, bff.ClientId, bff.CallbackUri, ct);
 		Redirect(http, QueryHelpers.AddQueryString(bff.CallbackUri, "code", code));
 	}
@@ -92,24 +120,88 @@ public static class ExternalAuthCallbackHandler
 	private static void HandleError(HttpContext http, AuthenticationProperties? properties, string error)
 	{
 		var bff = http.RequestServices.GetRequiredService<IBffClientAuthenticator>();
+		var isLink = string.Equals(
+			GetItem(properties, ExternalAuthConstants.PurposeItem),
+			ExternalAuthConstants.LinkFlow,
+			StringComparison.Ordinal);
+		var isNative = string.Equals(
+			GetItem(properties, ExternalAuthConstants.FlowModeItem),
+			ExternalAuthConstants.NativeFlow,
+			StringComparison.Ordinal);
+
+		if (isNative)
+		{
+			RedirectFailure(http, bff, properties, isLink, isNative: true, isLink ? "failed" : error);
+			return;
+		}
+
 		if (!bff.IsConfigured)
 		{
 			http.Response.StatusCode = StatusCodes.Status400BadRequest;
 			return;
 		}
 
-		var isLink = string.Equals(
-			GetItem(properties, ExternalAuthConstants.PurposeItem),
-			ExternalAuthConstants.LinkFlow,
-			StringComparison.Ordinal);
-		RedirectFailure(http, bff, isLink, isLink ? "failed" : error);
+		RedirectFailure(http, bff, properties, isLink, isNative: false, isLink ? "failed" : error);
 	}
 
 	private static string? GetItem(AuthenticationProperties? properties, string key) =>
 		properties is not null && properties.Items.TryGetValue(key, out var value) ? value : null;
 
-	private static void RedirectFailure(HttpContext http, IBffClientAuthenticator bff, bool isLink, string error)
+	private static bool TryGetNativeFlow(
+		AuthenticationProperties? properties,
+		out string redirectUri,
+		out string codeChallenge,
+		out string codeChallengeMethod,
+		out string state)
 	{
+		redirectUri = string.Empty;
+		codeChallenge = string.Empty;
+		codeChallengeMethod = string.Empty;
+		state = string.Empty;
+
+		var candidateRedirect = GetItem(properties, ExternalAuthConstants.RedirectUriItem);
+		var candidateChallenge = GetItem(properties, ExternalAuthConstants.CodeChallengeItem);
+		var candidateMethod = GetItem(properties, ExternalAuthConstants.CodeChallengeMethodItem);
+		var candidateState = GetItem(properties, ExternalAuthConstants.NativeStateItem);
+		if (!NativeAuthFlow.IsValidLoopbackRedirectUri(candidateRedirect, out _)
+			|| !NativeAuthFlow.IsValidPkceChallenge(candidateChallenge)
+			|| !string.Equals(candidateMethod, NativeAuthFlow.PkceMethodS256, StringComparison.Ordinal)
+			|| !NativeAuthFlow.IsValidState(candidateState))
+		{
+			return false;
+		}
+
+		redirectUri = candidateRedirect!;
+		codeChallenge = candidateChallenge!;
+		codeChallengeMethod = candidateMethod!;
+		state = candidateState!;
+		return true;
+	}
+
+	private static void RedirectFailure(
+		HttpContext http,
+		IBffClientAuthenticator bff,
+		AuthenticationProperties? properties,
+		bool isLink,
+		bool isNative,
+		string error)
+	{
+		if (isNative)
+		{
+			if (!TryGetNativeFlow(properties, out var redirectUri, out _, out _, out var state))
+			{
+				http.Response.StatusCode = StatusCodes.Status400BadRequest;
+				return;
+			}
+
+			Redirect(http, QueryHelpers.AddQueryString(redirectUri, new Dictionary<string, string?>
+			{
+				[ExternalAuthConstants.ErrorQueryKey] = error,
+				["state"] = state,
+			}));
+			return;
+		}
+
 		var url = isLink
 			? QueryHelpers.AddQueryString(bff.ManageUri, ExternalAuthConstants.LinkErrorQueryKey, error)
 			: QueryHelpers.AddQueryString(bff.CallbackUri, ExternalAuthConstants.ErrorQueryKey, error);

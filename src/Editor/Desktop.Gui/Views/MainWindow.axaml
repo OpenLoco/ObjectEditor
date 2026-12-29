@@ -167,9 +167,19 @@
 					<MenuItem Command="{Binding OpenDownloadFolder}" Header="Open user downloads folder"/>
 					<MenuItem Command="{Binding OpenCacheFolder}" Header="Open cached objects folder"/>
 					<MenuItem Command="{Binding ShowLogsCommand}" Header="Show logs"/>
+					<Separator/>
+					<MenuItem Command="{Binding OpenAccountCommand}" Header="Account..."/>
+					<MenuItem Command="{Binding SignOutCommand}" Header="Sign out" IsEnabled="{Binding EditorContext.AccountSession.IsSignedIn}"/>
 				</MenuItem>
 			</Menu>
 			<StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+				<Button Classes="toolbar" Command="{Binding OpenAccountCommand}" ToolTip.Tip="{Binding EditorContext.AccountSession.StatusText}">
+					<StackPanel Orientation="Horizontal" Spacing="6">
+						<materialIcons:MaterialIcon Width="16" Height="16" Kind="AccountCircle"/>
+						<TextBlock VerticalAlignment="Center" Text="{Binding EditorContext.AccountSession.AccountButtonText}"/>
+					</StackPanel>
+				</Button>
+				<Separator Width="1" Height="NaN"/>
 				<Border Classes="card" Padding="6,4" IsVisible="{Binding IsUpdateAvailable}">
 					<StackPanel Orientation="Horizontal" Spacing="6">
 						<TextBlock Margin="4,0" VerticalAlignment="Center" Text="New version available!"/>
@@ -237,6 +247,12 @@
 											<StackPanel Orientation="Horizontal" Spacing="6">
 												<materialIcons:MaterialIcon Width="16" Height="16" Kind="{Binding SaveAsIcon}"/>
 												<TextBlock VerticalAlignment="Center" Text="{Binding SaveAsText}"/>
+											</StackPanel>
+										</Button>
+										<Button Classes="information toolbar" Command="{Binding SyncToCloudCommand}" IsVisible="{Binding SyncToCloudIsVisible}" ToolTip.Tip="Upload metadata changes for this cloud object to the Object Service">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Width="16" Height="16" Kind="CloudUpload"/>
+												<TextBlock VerticalAlignment="Center" Text="{Binding SyncToCloudText}"/>
 											</StackPanel>
 										</Button>
 										<Button Classes="danger toolbar" Command="{Binding DeleteLocalFileCommand}" HotKey="Ctrl+D" IsEnabled="{Binding IsLocalMode}" IsVisible="{Binding IsLocalMode}" ToolTip.Tip="(Ctrl+D) WARNING: this will delete your local file! Only click this if you're sure you want to delete this file!">

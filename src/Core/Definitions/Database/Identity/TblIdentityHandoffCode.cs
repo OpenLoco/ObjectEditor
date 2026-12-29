@@ -12,6 +12,8 @@ public class TblIdentityHandoffCode
 	public required string Purpose { get; set; }
 	public required string ClientId { get; set; }
 	public required string CallbackUri { get; set; }
+	public string? CodeChallenge { get; set; }
+	public string? CodeChallengeMethod { get; set; }
 	public DateTime CreatedAtUtc { get; set; }
 	public DateTime ExpiresAtUtc { get; set; }
 	public DateTime? ConsumedAtUtc { get; set; }

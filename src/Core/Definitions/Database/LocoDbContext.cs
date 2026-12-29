@@ -209,6 +209,8 @@ public class LocoDbContext : IdentityDbContext<TblUser, TblUserRole, UniqueObjec
 			_ = e.Property(x => x.Purpose).HasMaxLength(32);
 			_ = e.Property(x => x.ClientId).HasMaxLength(128);
 			_ = e.Property(x => x.CallbackUri).HasMaxLength(512);
+			_ = e.Property(x => x.CodeChallenge).HasMaxLength(128);
+			_ = e.Property(x => x.CodeChallengeMethod).HasMaxLength(16);
 			_ = e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
 			_ = e.HasIndex(x => x.ExpiresAtUtc);
 		});

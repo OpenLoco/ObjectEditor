@@ -17,6 +17,7 @@ using Gui.ViewModels.Loco.Objects.TownNames;
 using Gui.Views;
 using Microsoft.Extensions.Logging;
 using MsBox.Avalonia;
+using ObjectService;
 using MsBox.Avalonia.Base;
 using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
@@ -28,6 +29,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reflection;
@@ -55,6 +57,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		: base(currentFile, editorContext)
 	{
 		InitializeCommands();
+		_ = EditorContext.AccountSession.WhenAnyValue(x => x.StateVersion).Subscribe(_ => UpdateCloudEditPermissions());
 		Load();
 	}
 
@@ -85,9 +88,36 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		CopyToGameObjDataCommand = ReactiveCommand.Create((GameObjDataFolder targetFolder) => CopyToGameObjDataFolder(targetFolder, CurrentFile, EditorContext));
 		ValidateObjectCommand = ReactiveCommand.Create(() => ValidateObject(showPopupOnSuccess: true));
 		ValidateForOGCommand = ReactiveCommand.Create(() => ValidateForOG(showPopupOnSuccess: true));
+		SyncToCloudCommand = ReactiveCommand.CreateFromTask(async () =>
+		{
+			if (CurrentFile.FileLocation == FileLocation.Online && CurrentFile.Id is { } id)
+			{
+				await UploadMetadataAsync(id);
+			}
+		});
 
 		SelectObjectShowDialog = new();
 		_ = SelectObjectShowDialog.RegisterHandler(DoShowDialogAsync<ObjectSelectionWindowViewModel, ObjectSelectionWindow>);
+	}
+
+	void UpdateCloudEditPermissions()
+	{
+		SyncToCloudIsVisible = CurrentFile.FileLocation == FileLocation.Online
+			&& CurrentFile.Id.HasValue
+			&& CanSyncMetadataToCloud();
+	}
+
+	bool CanSyncMetadataToCloud()
+	{
+		if (CurrentFile.FileLocation != FileLocation.Online
+			|| CurrentFile.Id is not { } id
+			|| Model?.Metadata is not { } metadata
+			|| !EditorContext.AccountSession.IsSignedIn)
+		{
+			return false;
+		}
+
+		return EditorContext.AccountSession.CanEditCloudObject(id, metadata.Authors, CurrentFile.ObjectSource ?? Definitions.ObjectModels.Types.ObjectSource.Custom);
 	}
 
 	private void CopyToGameObjDataFolder(GameObjDataFolder targetFolder, FileSystemItem currentFile, ObjectEditorContext editorContext)
@@ -251,6 +281,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		{
 			Model = newObj!;
 			PopulateViewModelGroups();
+			UpdateCloudEditPermissions();
 		}
 	}
 
@@ -389,8 +420,8 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 		SaveCore(savePath, new SaveParameters(SaveType.DAT, GetViewModel<ObjectDatHeaderViewModel>()?.Encoding ?? SawyerEncoding.Uncompressed));
 
-		// Upload metadata to server when in online mode
-		if (CurrentFile.FileLocation == FileLocation.Online && CurrentFile.Id.HasValue)
+		// Upload metadata to server when in online mode and the signed-in user may edit the object.
+		if (CurrentFile.FileLocation == FileLocation.Online && CurrentFile.Id.HasValue && CanSyncMetadataToCloud())
 		{
 			_ = UploadMetadataAsync(CurrentFile.Id.Value).ContinueWith(t =>
 			{
@@ -408,6 +439,18 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 	async Task UploadMetadataAsync(UniqueObjectId objectId)
 	{
+		if (!EditorContext.AccountSession.IsSignedIn)
+		{
+			Logger.LogInformation("Skipping cloud metadata upload for object {ObjectId}: sign in to edit cloud objects.", objectId);
+			return;
+		}
+
+		if (!CanSyncMetadataToCloud())
+		{
+			Logger.LogInformation("Skipping cloud metadata upload for object {ObjectId}: you do not have permission to edit this cloud object. Use the account window to manage your own objects.", objectId);
+			return;
+		}
+
 		var metadataModel = GetViewModel<ObjectMetadataViewModel>()?.Model;
 
 		if (metadataModel == null)
@@ -462,7 +505,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 				SubObject: metadataModel.SubObject
 			);
 
-			var result = await EditorContext.ObjectServiceClient.UpdateObjectAsync(objectId, dtoRequest);
+			var result = await EditorContext.ObjectServiceClient.UpdateObjectAsyncDetailed(objectId, dtoRequest);
 
 			if (result != null)
 			{
@@ -470,10 +513,19 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 			}
 			else
 			{
-				Logger.LogError("Failed to upload metadata for object {ObjectId}", objectId);
+				Logger.LogError("Failed to upload metadata for object {ObjectId}: object was not found", objectId);
 			}
 		}
-		catch (Exception ex)
+		catch (ObjectServiceApiException ex) when (ex.IsUnauthorized)
+		{
+			EditorContext.AccountSession.HandleUnauthorized();
+			Logger.LogError("Could not upload metadata for object {ObjectId}: {Message}", objectId, ex.Message);
+		}
+		catch (ObjectServiceApiException ex) when (ex.IsForbidden)
+		{
+			Logger.LogError("You do not have permission to edit cloud object {ObjectId}: {Message}", objectId, ex.Message);
+		}
+		catch (Exception ex) when (ex is ObjectServiceApiException or HttpRequestException or TaskCanceledException)
 		{
 			Logger.LogError(ex, "Error uploading metadata for object {ObjectId}", objectId);
 		}

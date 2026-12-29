@@ -13,6 +13,13 @@ public interface IFileViewModel
 	public ReactiveCommand<Unit, Unit> SaveAsCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> DeleteLocalFileCommand { get; init; }
 
+	public ReactiveCommand<Unit, Unit>? SyncToCloudCommand
+		=> null;
+	public bool SyncToCloudIsVisible
+		=> false;
+	public string SyncToCloudText
+		=> "Update cloud metadata";
+
 	public event EventHandler<IFileViewModel>? DocumentRetargeted;
 
 	[Reactive]

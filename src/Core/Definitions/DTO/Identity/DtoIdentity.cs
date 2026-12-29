@@ -66,11 +66,18 @@ public record DtoExternalProviderStatus(string Provider, string DisplayName, boo
 /// <summary>The signed-in account's connected sign-in methods.</summary>
 public record DtoAccountProviders(IReadOnlyList<DtoExternalProviderStatus> Providers, bool HasLocalPassword);
 
-/// <summary>Request body for the BFF-to-API sign-in handoff exchange.</summary>
-public record DtoExternalExchangeRequest(string Code);
+/// <summary>
+/// Request body for the external sign-in handoff exchange. Desktop/native clients exchange a
+/// one-time native sign-in code by supplying their PKCE <see cref="CodeVerifier"/>; the web BFF
+/// omits it and authenticates with its confidential client credentials instead.
+/// </summary>
+public record DtoExternalExchangeRequest(string Code, string? CodeVerifier = null);
 
 /// <summary>Identity access/refresh token pair returned by the sign-in handoff exchange.</summary>
 public record DtoIdentityTokenResponse(string TokenType, string AccessToken, long ExpiresIn, string RefreshToken);
+
+/// <summary>Access token pair returned by the built-in <c>/v2/identity/refresh</c> endpoint.</summary>
+public record DtoAccessTokenResponse(string TokenType, string AccessToken, long ExpiresIn, string? RefreshToken = null);
 
 /// <summary>Response body for the BFF-to-API sign-in handoff exchange.</summary>
 public record DtoExternalExchangeResponse(DtoIdentityTokenResponse Tokens, DtoCurrentUser User);

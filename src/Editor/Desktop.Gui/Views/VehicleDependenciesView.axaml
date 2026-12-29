@@ -1,0 +1,90 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:gvm="using:Gui.ViewModels"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+	x:Class="Gui.Views.VehicleDependenciesView"
+	x:DataType="vm:VehicleDependenciesViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="4">
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Track or road" FontWeight="SemiBold" />
+					<CheckBox IsChecked="{Binding AnyRoadOrTrackType, Mode=TwoWay}" Content="Any road type (vehicle can use any road, no track/road object required)" />
+					<StackPanel IsVisible="{Binding !AnyRoadOrTrackType}">
+						<vi:ObjectReferenceView DataContext="{Binding RoadOrTrackTypeEditor}" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Rack rail" FontWeight="SemiBold" />
+					<CheckBox IsChecked="{Binding HasRackRail, Mode=TwoWay}" Content="Vehicle requires a rack rail" />
+					<StackPanel IsVisible="{Binding HasRackRail}">
+						<vi:ObjectReferenceView DataContext="{Binding RackRailEditor}" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Compatible vehicles" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddCompatibleVehicleCommand}" ToolTip.Tip="Select a vehicle this one can be coupled to" />
+						<TextBlock Text="{Binding CompatibleVehiclesSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding CompatibleVehicles}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:VehicleReferenceViewModel">
+								<DockPanel Margin="0,2">
+									<Button DockPanel.Dock="Right"
+											Content="✕"
+											Classes="danger"
+											VerticalAlignment="Top"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleDependenciesViewModel)DataContext).RemoveCompatibleVehicleCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this compatible vehicle" />
+									<vi:ObjectReferenceView DataContext="{Binding Editor}" />
+								</DockPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Required track extras" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddRequiredTrackExtraCommand}" ToolTip.Tip="Select a track extra this vehicle requires" />
+						<TextBlock Text="{Binding RequiredTrackExtrasSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding RequiredTrackExtras}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:TrackExtraReferenceViewModel">
+								<DockPanel Margin="0,2">
+									<Button DockPanel.Dock="Right"
+											Content="✕"
+											Classes="danger"
+											VerticalAlignment="Top"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleDependenciesViewModel)DataContext).RemoveRequiredTrackExtraCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this required track extra" />
+									<vi:ObjectReferenceView DataContext="{Binding Editor}" />
+								</DockPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

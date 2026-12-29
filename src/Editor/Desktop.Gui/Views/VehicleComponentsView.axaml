@@ -1,0 +1,105 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+	x:Class="Gui.Views.VehicleComponentsView"
+	x:DataType="vm:VehicleComponentsViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="12" Margin="8">
+
+			<Border Classes="card">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Car components" />
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<TextBlock Text="Num car components" VerticalAlignment="Center" />
+						<NumericUpDown Value="{Binding NumCarComponents, Mode=TwoWay}" Minimum="0" Maximum="{Binding MaxCarComponentsValue}" Width="120" FormatString="F0" ParsingNumberStyle="Integer" />
+					</StackPanel>
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<Button Content="Add car component" Command="{Binding AddCarComponentCommand}" />
+						<TextBlock Classes="muted" Text="{Binding CarComponentsSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding CarComponents}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:VehicleObjectCarViewModel">
+								<Border Classes="card" Margin="0,0,0,4" Padding="8">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleComponentsViewModel)DataContext).RemoveCarComponentCommand}"
+												CommandParameter="{Binding}"
+												ToolTip.Tip="Remove this car component" />
+										<vi:VehicleObjectCarView />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Body sprites" />
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<Button Content="Add body sprite" Command="{Binding AddBodySpriteCommand}" />
+						<TextBlock Classes="muted" Text="{Binding BodySpritesSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding BodySprites}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:VehicleBodySpriteViewModel">
+								<Border Classes="card" Margin="0,0,0,4" Padding="8">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleComponentsViewModel)DataContext).RemoveBodySpriteCommand}"
+												CommandParameter="{Binding}"
+												ToolTip.Tip="Remove this body sprite" />
+										<vi:VehicleBodySpriteView />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Bogie sprites" />
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<Button Content="Add bogie sprite" Command="{Binding AddBogieSpriteCommand}" />
+						<TextBlock Classes="muted" Text="{Binding BogieSpritesSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding BogieSprites}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:VehicleBogieSpriteViewModel">
+								<Border Classes="card" Margin="0,0,0,4" Padding="8">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleComponentsViewModel)DataContext).RemoveBogieSpriteCommand}"
+												CommandParameter="{Binding}"
+												ToolTip.Tip="Remove this bogie sprite" />
+										<vi:VehicleBogieSpriteView />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</StackPanel>
+			</Border>
+
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

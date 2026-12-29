@@ -1,0 +1,111 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="420"
+	x:Class="Gui.Views.VehicleGearboxMotorSoundView"
+	x:DataType="vm:VehicleGearboxMotorSoundViewModel">
+
+	<StackPanel Spacing="8">
+		<vi:VehicleSoundObjectView />
+
+		<StackPanel Spacing="4">
+			<TextBlock Classes="section" Text="Idle" />
+			<Grid ColumnDefinitions="180,*,180,*" RowDefinitions="Auto" ColumnSpacing="8">
+				<TextBlock Grid.Column="0" Text="Idle frequency" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Column="1" Value="{Binding IdleFrequency, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Column="2" Text="Idle volume" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Column="3" Value="{Binding IdleVolume, Mode=TwoWay}"
+							   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+			</Grid>
+		</StackPanel>
+
+		<StackPanel Spacing="4">
+			<TextBlock Classes="section" Text="Gears" />
+			<Grid ColumnDefinitions="180,*,180,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+				<TextBlock Grid.Row="0" Grid.Column="0" Text="First gear frequency" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding FirstGearFrequency, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="0" Grid.Column="2" Text="First gear speed" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding FirstGearSpeed, Mode=TwoWay}"
+							   Minimum="-32768" Maximum="32767" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="1" Grid.Column="0" Text="Second gear frequency offset" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding SecondGearFrequencyOffset, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="1" Grid.Column="2" Text="Second gear speed" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding SecondGearSpeed, Mode=TwoWay}"
+							   Minimum="-32768" Maximum="32767" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="2" Grid.Column="0" Text="Third gear frequency offset" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding ThirdGearFrequencyOffset, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="2" Grid.Column="2" Text="Third gear speed" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding ThirdGearSpeed, Mode=TwoWay}"
+							   Minimum="-32768" Maximum="32767" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="3" Grid.Column="0" Text="Fourth gear frequency offset" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding FourthGearFrequencyOffset, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+			</Grid>
+		</StackPanel>
+
+		<StackPanel Spacing="4">
+			<TextBlock Classes="section" Text="Volumes and steps" />
+			<Grid ColumnDefinitions="180,*,180,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+				<TextBlock Grid.Row="0" Grid.Column="0" Text="Coasting volume" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding CoastingVolume, Mode=TwoWay}"
+							   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="0" Grid.Column="2" Text="Accelerating volume" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding AcceleratingVolume, Mode=TwoWay}"
+							   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="1" Grid.Column="0" Text="Frequency increase step" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FreqIncreaseStep, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="1" Grid.Column="2" Text="Frequency decrease step" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding FreqDecreaseStep, Mode=TwoWay}"
+							   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="2" Grid.Column="0" Text="Volume increase step" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding VolumeIncreaseStep, Mode=TwoWay}"
+							   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="2" Grid.Column="2" Text="Volume decrease step" VerticalAlignment="Center" />
+				<NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding VolumeDecreaseStep, Mode=TwoWay}"
+							   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+
+				<TextBlock Grid.Row="3" Grid.Column="0" Text="Speed frequency factor" VerticalAlignment="Center"
+						   ToolTip.Tip="Bit shift right of vehicle speed added to the calculated base frequency" />
+				<NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding SpeedFrequencyFactor, Mode=TwoWay}"
+							   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+							   FormatString="F0" ParsingNumberStyle="Integer" />
+			</Grid>
+		</StackPanel>
+	</StackPanel>
+</UserControl>

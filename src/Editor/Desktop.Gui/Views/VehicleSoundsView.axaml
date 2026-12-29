@@ -1,0 +1,145 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:gvm="using:Gui.ViewModels"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
+	x:Class="Gui.Views.VehicleSoundsView"
+	x:DataType="vm:VehicleSoundsViewModel">
+
+	<ScrollViewer>
+		<StackPanel Spacing="8" Margin="4">
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Driving sound" FontWeight="SemiBold" />
+					<ComboBox ItemsSource="{Binding Source={x:Static vm:VehicleSoundsViewModel.DrivingSoundTypes}}"
+							  SelectedItem="{Binding DrivingSoundType, Mode=TwoWay}"
+							  HorizontalAlignment="Left"
+							  MinWidth="200" />
+					<StackPanel Spacing="4" IsVisible="{Binding IsDrivingSoundTypeSet}">
+						<TextBlock Text="Sound object" FontWeight="SemiBold" />
+						<vi:ObjectReferenceView DataContext="{Binding DrivingSoundEditor}" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card" IsVisible="{Binding IsFrictionSound}">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Friction sound" />
+					<vi:VehicleFrictionSoundView DataContext="{Binding FrictionSound}" />
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card" IsVisible="{Binding IsSimpleMotorSound}">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Simple motor sound" />
+					<vi:VehicleSimpleMotorSoundView DataContext="{Binding SimpleMotorSound}" />
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card" IsVisible="{Binding IsGearboxMotorSound}">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Gearbox motor sound" />
+					<vi:VehicleGearboxMotorSoundView DataContext="{Binding GearboxMotorSound}" />
+				</StackPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Start sounds (horn)" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddStartSoundCommand}" ToolTip.Tip="Select a sound the vehicle can make when starting" />
+						<TextBlock Text="{Binding StartSoundsSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding StartSounds}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:SoundReferenceViewModel">
+								<DockPanel Margin="0,2">
+									<Button DockPanel.Dock="Right"
+											Content="✕"
+											Classes="danger"
+											VerticalAlignment="Top"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveStartSoundCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this start sound" />
+									<vi:ObjectReferenceView DataContext="{Binding Editor}" />
+								</DockPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Crossing sounds (whistle)" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddCrossingSoundCommand}" ToolTip.Tip="Select the sound the vehicle makes at a rail crossing" />
+						<TextBlock Text="{Binding CrossingSoundsSummary}" VerticalAlignment="Center" />
+						<TextBlock Classes="muted" Text="{Binding TotalSoundsSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding CrossingSounds}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="gvm:SoundReferenceViewModel">
+								<DockPanel Margin="0,2">
+									<Button DockPanel.Dock="Right"
+											Content="✕"
+											Classes="danger"
+											VerticalAlignment="Top"
+											Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveCrossingSoundCommand}"
+											CommandParameter="{Binding}"
+											ToolTip.Tip="Remove this crossing sound" />
+									<vi:ObjectReferenceView DataContext="{Binding Editor}" />
+								</DockPanel>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<DockPanel>
+					<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="0,0,0,4">
+						<TextBlock Text="Particle emitters" FontWeight="SemiBold" VerticalAlignment="Center" />
+						<Button Content="Add" Command="{Binding AddParticleEmitterCommand}" />
+						<TextBlock Text="{Binding ParticleEmittersSummary}" VerticalAlignment="Center" />
+					</StackPanel>
+					<ItemsControl ItemsSource="{Binding ParticleEmitters}">
+						<ItemsControl.ItemTemplate>
+							<DataTemplate x:DataType="vm:VehicleEmitterAnimationViewModel">
+								<Border Classes="card" Margin="0,0,0,4" Padding="8">
+									<DockPanel>
+										<Button DockPanel.Dock="Right"
+												Content="✕"
+												Classes="danger"
+												VerticalAlignment="Top"
+												Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveParticleEmitterCommand}"
+												CommandParameter="{Binding}"
+												ToolTip.Tip="Remove this particle emitter" />
+										<vi:VehicleEmitterAnimationView />
+									</DockPanel>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</DockPanel>
+			</Border>
+
+			<Border BorderThickness="1" Padding="4">
+				<StackPanel Spacing="4">
+					<TextBlock Text="Ship wake" FontWeight="SemiBold" />
+					<StackPanel Orientation="Horizontal" Spacing="8">
+						<TextBlock Text="Wake spacing:" VerticalAlignment="Center" />
+						<NumericUpDown Value="{Binding ShipWakeSpacing}" Minimum="0" Maximum="255" Width="120" FormatString="F0" ParsingNumberStyle="Integer" />
+						<TextBlock Text="0 = single wake, &gt; 0 = two wakes offset by this value" VerticalAlignment="Center" Opacity="0.7" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

@@ -17,6 +17,15 @@ public class BuildingLayerViewModel : ReactiveObject
 	public double Width => DisplayedImage?.Size.Width ?? 0;
 	public double Height => DisplayedImage?.Size.Height ?? 0;
 
+	/// <summary>Sprite offset relative to the building origin, before the content canvas origin is applied.</summary>
+	public double SourceX { get; init; }
+
+	/// <summary>Sprite offset relative to the building origin, before the content canvas origin is applied.</summary>
+	public double SourceY { get; init; }
+
+	/// <summary>Position of this layer in its direction stack, used to apply the vertical layer spacing.</summary>
+	public int StackIndex { get; init; }
+
 	public double X => x.Value;
 	public double Y => y.Value;
 

@@ -61,6 +61,18 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:LanguageFileViewModel">
 			<vi:LanguageFileView />
 		</DataTemplate>
+		<DataTemplate DataType="vm:PluginDatEntryViewModel">
+			<vi:PluginDatEntryDetailView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:PluginDatViewModel">
+			<vi:PluginDatView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:Plugin2DatViewModel">
+			<vi:Plugin2DatView />
+		</DataTemplate>
+		<DataTemplate DataType="vm:GameCfgViewModel">
+			<vi:GameCfgView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:ObjectEditorViewModel">
 			<vi:ObjectEditorView />
 		</DataTemplate>

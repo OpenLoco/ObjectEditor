@@ -1,0 +1,74 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+	x:Class="Gui.Views.PluginDatView"
+	x:DataType="vm:PluginDatViewModel">
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Spacing="2">
+				<TextBlock Classes="section" Text="{Binding HeaderSummary}" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding HeaderDetail}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasLoadError}">
+			<StackPanel Spacing="4">
+				<TextBlock Classes="section" Text="Unable to read plugin.dat" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding LoadError}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<DockPanel IsVisible="{Binding !HasLoadError}">
+			<Border Classes="toolbar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+				<WrapPanel Orientation="Horizontal">
+					<TextBox Width="260" Margin="0,0,8,0" PlaceholderText="Search objects, filenames, checksums..." Text="{Binding SearchText, Mode=TwoWay}" />
+					<ComboBox Width="190" Margin="0,0,8,0" ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedType, Mode=TwoWay}">
+						<ComboBox.ItemTemplate>
+							<DataTemplate x:DataType="vm:PluginTypeOption">
+								<TextBlock Text="{Binding Label}" />
+							</DataTemplate>
+						</ComboBox.ItemTemplate>
+					</ComboBox>
+					<ComboBox Width="170" Margin="0,0,8,0" ItemsSource="{Binding SourceGameOptions}" SelectedItem="{Binding SelectedSourceGame, Mode=TwoWay}" />
+					<StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+						<TextBlock Classes="muted" Text="Sort" VerticalAlignment="Center" />
+						<ComboBox Width="160" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort, Mode=TwoWay}" />
+					</StackPanel>
+				</WrapPanel>
+			</Border>
+
+			<Border Classes="toolbar" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0">
+				<TextBlock Classes="muted" Text="{Binding EntryCountText}" />
+			</Border>
+
+			<Grid ColumnDefinitions="340,1,*">
+				<DockPanel Grid.Column="0">
+					<TextBlock Classes="muted" DockPanel.Dock="Top" Margin="10,12" Text="No objects match the current filter." TextWrapping="Wrap" IsVisible="{Binding HasNoEntries}" />
+					<ListBox ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}" IsVisible="{Binding !HasNoEntries}" BorderThickness="0,1,0,0" CornerRadius="0">
+						<ListBox.ItemTemplate>
+							<DataTemplate x:DataType="vm:PluginDatEntryViewModel">
+								<Grid RowDefinitions="Auto,Auto,Auto" Margin="2,3">
+									<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+									<TextBlock Grid.Row="1" Classes="muted" Text="{Binding Filename}" FontSize="11" TextTrimming="CharacterEllipsis" />
+									<StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6">
+										<TextBlock Classes="subtle" Text="{Binding ObjectTypeText}" FontSize="11" />
+										<TextBlock Classes="subtle" Text="{Binding SourceGameText}" FontSize="11" />
+									</StackPanel>
+								</Grid>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+
+				<Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
+
+				<ContentControl Grid.Column="2" Content="{Binding SelectedEntry}" IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}" />
+			</Grid>
+		</DockPanel>
+	</DockPanel>
+</UserControl>

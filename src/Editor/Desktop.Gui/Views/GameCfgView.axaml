@@ -1,0 +1,60 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+	x:Class="Gui.Views.GameCfgView"
+	x:DataType="vm:GameCfgViewModel">
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Spacing="2">
+				<TextBlock Classes="section" Text="{Binding SummaryText}" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding DetailText}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasError}">
+			<StackPanel Spacing="6">
+				<TextBlock Classes="section" Text="Unable to load game.cfg" Margin="0" />
+				<TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<ScrollViewer IsVisible="{Binding HasContent}">
+			<StackPanel Margin="8" Spacing="10">
+				<ItemsControl ItemsSource="{Binding Sections}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate x:DataType="vm:GameCfgSectionViewModel">
+							<Border Classes="card" Margin="0,0,0,10">
+								<StackPanel Spacing="8">
+									<TextBlock Classes="section" Text="{Binding Title}" Margin="0" />
+									<ItemsControl ItemsSource="{Binding Fields}">
+										<ItemsControl.ItemTemplate>
+											<DataTemplate x:DataType="vm:GameCfgFieldViewModel">
+												<Grid ColumnDefinitions="220,*" ColumnSpacing="12" Margin="0,2">
+													<TextBlock Classes="muted" Text="{Binding Label}" TextWrapping="Wrap" />
+													<TextBlock Grid.Column="1" Text="{Binding Value}" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap" />
+												</Grid>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</StackPanel>
+							</Border>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+
+				<Border Classes="card" IsVisible="{Binding HasTrailingData}">
+					<StackPanel Spacing="6">
+						<TextBlock Classes="section" Text="Trailing data" Margin="0" />
+						<TextBlock Classes="muted" Text="Bytes found after the 538-byte configuration structure. They are preserved when saving." TextWrapping="Wrap" />
+						<TextBlock Text="{Binding TrailingDataText}" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap" />
+					</StackPanel>
+				</Border>
+			</StackPanel>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

@@ -46,6 +46,9 @@ public class MainWindowViewModel : ViewModelBase
 	public ReactiveCommand<Unit, Task> OpenTutorial { get; }
 	public ReactiveCommand<Unit, Task> OpenScores { get; }
 	public ReactiveCommand<Unit, Task> OpenLanguage { get; }
+	public ReactiveCommand<Unit, Task> OpenPluginDat { get; }
+	public ReactiveCommand<Unit, Task> OpenPlugin2Dat { get; }
+	public ReactiveCommand<Unit, Task> OpenGameCfg { get; }
 	public ReactiveCommand<Unit, Unit> NewObjectCommand { get; }
 	public ReactiveCommand<Unit, Task> UseDefaultPalette { get; }
 	public ReactiveCommand<Unit, Task> UseCustomPalette { get; }
@@ -132,6 +135,9 @@ public class MainWindowViewModel : ViewModelBase
 		OpenTutorial = ReactiveCommand.Create(() => Load<TutorialViewModel>(PlatformSpecific.DatFileTypes));
 		OpenScores = ReactiveCommand.Create(() => Load<ScoresViewModel>(PlatformSpecific.DatFileTypes));
 		OpenLanguage = ReactiveCommand.Create(() => Load<LanguageFileViewModel>(PlatformSpecific.DatFileTypes));
+		OpenPluginDat = ReactiveCommand.Create(() => Load<PluginDatViewModel>(PlatformSpecific.DatFileTypes));
+		OpenPlugin2Dat = ReactiveCommand.Create(() => Load<Plugin2DatViewModel>(PlatformSpecific.DatFileTypes));
+		OpenGameCfg = ReactiveCommand.Create(() => Load<GameCfgViewModel>(PlatformSpecific.CfgFileTypes));
 
 		OpenNewObjectWizard = new();
 		NewObjectCommand = ReactiveCommand.CreateFromTask(async () =>

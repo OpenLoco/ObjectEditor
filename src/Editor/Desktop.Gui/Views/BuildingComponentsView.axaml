@@ -86,13 +86,8 @@
 		<Border Classes="toolbar" DockPanel.Dock="Top">
 			<WrapPanel Orientation="Horizontal">
 				<StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,12,0">
-<<<<<<< HEAD
 					<Slider Width="160" Value="{Binding VerticalLayerSpacing, Mode=TwoWay}" TickPlacement="Outside" Minimum="0" Maximum="100" TickFrequency="10" VerticalAlignment="Center" />
 					<TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding VerticalLayerSpacing, StringFormat='Vertical Layer Offset: {0}'}" />
-=======
-					<TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding VerticalLayerSpacing, StringFormat='Vertical Layer Offset: {0}'}" />
-					<Slider Width="160" Value="{Binding VerticalLayerSpacing, Mode=TwoWay}" TickPlacement="Outside" Minimum="0" Maximum="100" TickFrequency="10" VerticalAlignment="Center" />
->>>>>>> 8116eb349dc925e1fe94c1f8a5f23b211d55fd1e
 				</StackPanel>
 				<Separator Width="1" Margin="0,0,12,0" />
 				<Button Classes="icon" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out">

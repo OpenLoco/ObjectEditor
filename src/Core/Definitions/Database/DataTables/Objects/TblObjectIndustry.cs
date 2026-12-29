@@ -74,6 +74,6 @@ public class TblObjectIndustry : DbSubObject, IConvertibleToTable<TblObjectIndus
 			WallTypes = obj.WallTypes,
 			BuildingWall = obj.BuildingWall,
 			BuildingWallEntrance = obj.BuildingWallEntrance,
-			Buildings = obj.Buildings,
+			Buildings = obj.BuildingTypes,
 		};
 }

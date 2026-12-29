@@ -122,8 +122,8 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		for (var i = 0; i < Constants.AnimationSequencesCount; ++i)
 		{
 			var size = br.ReadByte();
-			var seq = br.ReadBytes(size);
-			model.AnimationSequences.Add([.. seq]);
+			var frames = br.ReadBytes(size);
+			model.AnimationSequences.Add([.. frames]);
 		}
 
 		// random animations
@@ -135,7 +135,7 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		br.SkipTerminator();
 
 		model.BuildingComponents.BuildingVariations = br.ReadBuildingVariations(numBuildingVariations);
-		model.Buildings = [.. br.ReadBytes(model.MaxNumBuildings)];
+		model.BuildingTypes = [.. br.ReadBytes(model.MaxNumBuildings)];
 		model.ProducedCargo = [.. br.ReadS5HeaderList(Constants.MaxProducedCargoType)];
 		model.RequiredCargo = [.. br.ReadS5HeaderList(Constants.MaxRequiredCargoType)];
 		model.WallTypes = [.. br.ReadS5HeaderList(Constants.MaxWallTypeCount)];
@@ -237,7 +237,7 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		bw.WriteTerminator();
 
 		bw.Write(model.BuildingComponents.BuildingVariations);
-		bw.Write((ReadOnlySpan<byte>)[.. model.Buildings]);
+		bw.Write((ReadOnlySpan<byte>)[.. model.BuildingTypes]);
 		bw.WriteS5HeaderList(model.ProducedCargo, Constants.MaxProducedCargoType);
 		bw.WriteS5HeaderList(model.RequiredCargo, Constants.MaxRequiredCargoType);
 		bw.WriteS5HeaderList(model.WallTypes, Constants.MaxWallTypeCount);
@@ -271,13 +271,13 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		CanDecreaseProduction = 1 << 19,
 		RequiresElectricityPylons = 1 << 20,
 		HasShadows = 1 << 21,
-		unk_22 = 1 << 22,
-		unk_23 = 1 << 23,
+		KillsTrees = 1 << 22,
+		FarmTilesGrowthStageDesynchronized = 1 << 23,
 		BuiltInDesert = 1 << 24,
 		BuiltNearDesert = 1 << 25,
-		unk_26 = 1 << 26,
-		unk_27 = 1 << 27,
-		unk_28 = 1 << 28,
+		FarmTilesDrawAboveSnow = 1 << 26,
+		FarmTilesPartialCoverage = 1 << 27,
+		FarmProductionIgnoresSnow = 1 << 28,
 	}
 }
 

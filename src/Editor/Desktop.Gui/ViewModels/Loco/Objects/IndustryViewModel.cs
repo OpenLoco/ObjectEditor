@@ -161,7 +161,8 @@ public class IndustryViewModel(IndustryObject model)
 	}
 
 	[Category("Building")]
-	public BindingList<uint8_t> UnkBuildingData { get; init; } = model.Buildings.ToBindingList();
+	[Description("Building variation indices used when constructing this industry.")]
+	public BindingList<uint8_t> BuildingTypes { get; init; } = model.BuildingTypes.ToBindingList();
 
 	[Category("Building")]
 	public uint32_t BuildingSizeFlags

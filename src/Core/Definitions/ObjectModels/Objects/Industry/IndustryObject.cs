@@ -46,7 +46,7 @@ public class IndustryObject : ILocoStruct, IHasBuildingComponents
 	public ObjectModelHeader? BuildingWall { get; set; } // Wall types that can be built around this industry
 	public ObjectModelHeader? BuildingWallEntrance { get; set; } // Wall types that can be built around this industry
 	public uint8_t MonthlyClosureChance { get; set; }
-	public List<uint8_t> Buildings { get; set; } = [];
+	public List<uint8_t> BuildingTypes { get; set; } = [];
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{

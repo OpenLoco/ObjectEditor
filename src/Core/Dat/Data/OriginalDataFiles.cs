@@ -36,12 +36,10 @@ public static class OriginalDataFiles
 		{ "90s2.dat", "Everlasting High-Rise" },
 	};
 
-	public const string SoundEffect = "css1.dat";
-
-	//public static readonly Dictionary<string, string> SoundEffect = new()
-	//{
-	//	{ "css1.dat", "Sound Effects" },
-	//};
+	public static readonly Dictionary<string, string> SoundEffects = new()
+	{
+		{ "css1.dat", "Sound Effects" },
+	};
 
 	public static readonly Dictionary<string, string> MiscellaneousTracks = new()
 	{
@@ -61,22 +59,28 @@ public static class OriginalDataFiles
 		"tut800_3.dat",
 	];
 
-	public static readonly HashSet<string> Uncategorised =
+	public static readonly HashSet<string> Languages =
 	[
-		"data/g1.dat",
-		"plugin.dat",
-		"plugin2.dat",
-		"game.cfg",
 		"data/kanji.dat",
 		"data/title.dat",
-		"scores.dat",
-		//"scenarios/boulder breakers.sc5",
-		//"openloco.yml",
-		//"language",
-		//"save",
-		//"save/autosave",
-		//"1.tmp",
-		//"objdata",
-		//"scenarios",
+		"data/tai.dat",
+		"data/ch.dat",
+	];
+
+	public static readonly HashSet<string> Scores =
+	[
+		"data/scores.dat",
+	];
+
+	public static readonly HashSet<string> Graphics =
+	[
+		"data/g1.dat",
+	];
+
+	public static readonly HashSet<string> Uncategorised =
+	[
+		"data/plugin.dat",
+		"data/plugin2.dat",
+		"data/game.cfg",
 	];
 }

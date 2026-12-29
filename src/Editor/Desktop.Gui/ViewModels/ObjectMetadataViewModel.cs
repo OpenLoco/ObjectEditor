@@ -184,4 +184,16 @@ public class ObjectMetadataViewModel : BaseViewModelWithEditorContext<ObjectMeta
 	// UploadedDate is readonly (server-managed)
 	public DateTimeOffset UploadedDate
 		=> Model.UploadedDate;
+
+	/// <summary>Updates the displayed identity after the object was uploaded as a new cloud version.</summary>
+	public void UpdateCloudIdentity(UniqueObjectId id, System.Collections.Generic.IEnumerable<DtoDatObjectEntry> datObjects, DateOnly uploadedDate, ObjectAvailability availability)
+	{
+		Model.UniqueObjectId = id;
+		Model.DatObjects = datObjects is null ? [] : [.. datObjects];
+		Model.UploadedDate = new DateTimeOffset(uploadedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+		Model.Availability = availability;
+		this.RaisePropertyChanged(nameof(Model));
+		this.RaisePropertyChanged(nameof(Availability));
+		this.RaisePropertyChanged(nameof(UploadedDate));
+	}
 }

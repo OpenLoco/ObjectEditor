@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 using Dat.Converters;
 using Dat.Data;
+using Definitions;
 using Definitions.DTO;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Objects.Building;
@@ -11,6 +13,7 @@ using Definitions.ObjectModels.Objects.Sound;
 using Definitions.ObjectModels.Types;
 using Gui.Models;
 using Gui.Models.Audio;
+using Gui.Services;
 using Gui.ViewModels.Graphics;
 using Gui.ViewModels.Loco.Objects.Building;
 using Gui.ViewModels.Loco.Objects.TownNames;
@@ -33,6 +36,7 @@ using System.Net.Http;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Gui.ViewModels;
@@ -52,6 +56,13 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 	/// <summary>True when this tab holds an object that has not been written to disk yet (created by the
 	/// "New Object" wizard). In-place saving and reloading-from-disk are unavailable until it is saved.</summary>
 	public bool IsNewObject { get; private set; }
+
+	readonly SemaphoreSlim cloudSyncLock = new(1, 1);
+	CloudObjectVersionPublisher? cloudVersionPublisher;
+
+	public override string SaveText => CurrentFile.FileLocation == FileLocation.Local
+		? "Save"
+		: SyncToCloudIsVisible ? "Upload new version" : "Download";
 
 	public ObjectEditorViewModel(FileSystemItem currentFile, ObjectEditorContext editorContext)
 		: base(currentFile, editorContext)
@@ -84,16 +95,14 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 	void InitializeCommands()
 	{
+		cloudVersionPublisher = new CloudObjectVersionPublisher(EditorContext.ObjectServiceClient, EditorContext.AccountSession, Logger);
 		ExportUncompressedCommand = ReactiveCommand.CreateFromTask(SaveAsUncompressedDatAsync);
 		CopyToGameObjDataCommand = ReactiveCommand.Create((GameObjDataFolder targetFolder) => CopyToGameObjDataFolder(targetFolder, CurrentFile, EditorContext));
 		ValidateObjectCommand = ReactiveCommand.Create(() => ValidateObject(showPopupOnSuccess: true));
 		ValidateForOGCommand = ReactiveCommand.Create(() => ValidateForOG(showPopupOnSuccess: true));
 		SyncToCloudCommand = ReactiveCommand.CreateFromTask(async () =>
 		{
-			if (CurrentFile.FileLocation == FileLocation.Online && CurrentFile.Id is { } id)
-			{
-				await UploadMetadataAsync(id);
-			}
+			_ = await SyncCloudVersionAsync();
 		});
 
 		SelectObjectShowDialog = new();
@@ -105,6 +114,8 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		SyncToCloudIsVisible = CurrentFile.FileLocation == FileLocation.Online
 			&& CurrentFile.Id.HasValue
 			&& CanSyncMetadataToCloud();
+		this.RaisePropertyChanged(nameof(SaveText));
+		this.RaisePropertyChanged(nameof(SaveAsText));
 	}
 
 	bool CanSyncMetadataToCloud()
@@ -280,6 +291,15 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 		if (EditorContext.TryLoadObject(CurrentFile, out var newObj))
 		{
 			Model = newObj!;
+			if (CurrentFile.FileLocation == FileLocation.Online && CurrentFile.xxHash3 is null)
+			{
+				var loadedXxHash3 = Model.Metadata?.DatObjects.FirstOrDefault()?.xxHash3;
+				if (loadedXxHash3 is { } hash)
+				{
+					CurrentFile = CurrentFile with { xxHash3 = hash };
+				}
+			}
+
 			PopulateViewModelGroups();
 			UpdateCloudEditPermissions();
 		}
@@ -408,126 +428,340 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 	public override void Save()
 	{
-		var savePath = CurrentFile.FileLocation == FileLocation.Local
-			? CurrentFile.FileName
-			: Path.Combine(EditorContext.Settings.DownloadFolder, Path.ChangeExtension($"{CurrentFile.DisplayName}-{CurrentFile.Id}", ".dat"));
-
+		var savePath = GetSavePath();
 		if (string.IsNullOrEmpty(savePath))
 		{
 			Logger.LogError("Cannot save: savePath was null. EditorContext.Settings.DownloadsFolder=\"{DownloadsFolder}\" CurrentFile.Location=\"{FileLocation}\" CurrentFile.DisplayName=\"{DisplayName}\" CurrentFile.Id=\"{Id}\"", EditorContext.Settings.DownloadFolder, CurrentFile.FileLocation, CurrentFile.DisplayName, CurrentFile.Id);
 			return;
 		}
 
-		SaveCore(savePath, new SaveParameters(SaveType.DAT, GetViewModel<ObjectDatHeaderViewModel>()?.Encoding ?? SawyerEncoding.Uncompressed));
-
-		// Upload metadata to server when in online mode and the signed-in user may edit the object.
-		if (CurrentFile.FileLocation == FileLocation.Online && CurrentFile.Id.HasValue && CanSyncMetadataToCloud())
+		if (!SaveCore(savePath, new SaveParameters(SaveType.DAT, GetViewModel<ObjectDatHeaderViewModel>()?.Encoding ?? SawyerEncoding.Uncompressed)))
 		{
-			_ = UploadMetadataAsync(CurrentFile.Id.Value).ContinueWith(t =>
-			{
-				// Observe any exceptions to prevent unobserved task exceptions
-				if (t.Exception != null)
-				{
-					Logger.LogError(t.Exception, "Unhandled exception in metadata upload");
-				}
-			}, TaskContinuationOptions.OnlyOnFaulted);
+			return;
 		}
-	}
 
-	T? GetViewModel<T>() where T : class, IViewModel
-		=> ViewModelGroups.SelectMany(x => x.ViewModels).SingleOrDefault(x => x is T) as T;
-
-	async Task UploadMetadataAsync(UniqueObjectId objectId)
-	{
-		if (!EditorContext.AccountSession.IsSignedIn)
+		if (CurrentFile.FileLocation != FileLocation.Online || CurrentFile.Id is not { } sourceObjectId)
 		{
-			Logger.LogInformation("Skipping cloud metadata upload for object {ObjectId}: sign in to edit cloud objects.", objectId);
 			return;
 		}
 
 		if (!CanSyncMetadataToCloud())
 		{
-			Logger.LogInformation("Skipping cloud metadata upload for object {ObjectId}: you do not have permission to edit this cloud object. Use the account window to manage your own objects.", objectId);
+			Logger.LogInformation("Saved a local copy of cloud object {ObjectId} to {Path}. Sign in with permission to edit this object to upload a new version to the Object Service.", sourceObjectId, savePath);
 			return;
 		}
 
-		var metadataModel = GetViewModel<ObjectMetadataViewModel>()?.Model;
+		// Uploading DAT bytes creates a new cloud object version, so it must happen only for signed-in
+		// users with edit permission on the source object. The save itself remains local-first.
+		_ = SyncCloudVersionCoreAsync(sourceObjectId, savePath, CancellationToken.None).ContinueWith(t =>
+		{
+			// Observe any exceptions to prevent unobserved task exceptions
+			if (t.Exception != null)
+			{
+				Logger.LogError(t.Exception, "Unhandled exception in cloud version upload");
+			}
+		}, TaskContinuationOptions.OnlyOnFaulted);
+	}
 
+	T? GetViewModel<T>() where T : class, IViewModel
+		=> ViewModelGroups.SelectMany(x => x.ViewModels).SingleOrDefault(x => x is T) as T;
+
+	string GetSavePath()
+		=> CurrentFile.FileLocation == FileLocation.Local
+			? CurrentFile.FileName ?? string.Empty
+			: Path.Combine(EditorContext.Settings.DownloadFolder, Path.ChangeExtension($"{CurrentFile.DisplayName}-{CurrentFile.Id}", ".dat"));
+
+	/// <summary>
+	/// Saves the current in-memory object and publishes the edited DAT as a new cloud object version
+	/// (with its metadata) when the signed-in user has permission. Guest/local saves are untouched.
+	/// </summary>
+	public async Task<bool> SyncCloudVersionAsync(CancellationToken cancellationToken = default)
+	{
+		if (CurrentFile.FileLocation != FileLocation.Online || CurrentFile.Id is not { } sourceObjectId)
+		{
+			Logger.LogWarning("Only cloud objects can be uploaded as new versions.");
+			return false;
+		}
+
+		if (!EditorContext.AccountSession.IsSignedIn)
+		{
+			Logger.LogInformation("Cannot upload cloud object {ObjectId}: sign in to upload edited objects.", sourceObjectId);
+			return false;
+		}
+
+		if (!CanSyncMetadataToCloud())
+		{
+			Logger.LogWarning("Cannot upload cloud object {ObjectId}: the signed-in account does not have permission to edit it.", sourceObjectId);
+			return false;
+		}
+
+		var savePath = GetSavePath();
+		if (string.IsNullOrEmpty(savePath))
+		{
+			Logger.LogError("Cannot upload cloud object {ObjectId}: save path was null.", sourceObjectId);
+			return false;
+		}
+
+		var encoding = GetViewModel<ObjectDatHeaderViewModel>()?.Encoding ?? SawyerEncoding.Uncompressed;
+		if (!SaveCore(savePath, new SaveParameters(SaveType.DAT, encoding)))
+		{
+			return false;
+		}
+
+		return await SyncCloudVersionCoreAsync(sourceObjectId, savePath, cancellationToken);
+	}
+
+	async Task<bool> SyncCloudVersionCoreAsync(UniqueObjectId sourceObjectId, string savePath, CancellationToken cancellationToken)
+	{
+		if (cloudVersionPublisher is null)
+		{
+			Logger.LogError("Cannot upload cloud object {ObjectId}: version publisher was not initialised.", sourceObjectId);
+			return false;
+		}
+
+		await cloudSyncLock.WaitAsync(cancellationToken);
+		try
+		{
+			if (!CanSyncMetadataToCloud())
+			{
+				Logger.LogInformation("Skipping cloud upload for object {ObjectId}: not signed in or no edit permission.", sourceObjectId);
+				return false;
+			}
+
+			var metadataTemplate = BuildCloudMetadataTemplate(sourceObjectId);
+			if (metadataTemplate is null)
+			{
+				return false;
+			}
+
+			byte[] datBytes;
+			try
+			{
+				datBytes = await File.ReadAllBytesAsync(savePath, cancellationToken);
+			}
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+			{
+				Logger.LogError(ex, "Unable to read saved DAT file {Path} for cloud upload of object {ObjectId}.", savePath, sourceObjectId);
+				return false;
+			}
+
+			var createdDate = metadataTemplate.CreatedDate ?? DateOnly.FromDateTime(File.GetCreationTimeUtc(savePath));
+			var modifiedDate = metadataTemplate.ModifiedDate ?? DateOnly.FromDateTime(File.GetLastWriteTimeUtc(savePath));
+			var request = new CloudVersionRequest(
+				sourceObjectId,
+				datBytes,
+				createdDate,
+				modifiedDate,
+				metadataTemplate.Availability,
+				CurrentFile.xxHash3,
+				(targetId, uploaded) => ApplyUploadedServerIdentity(metadataTemplate, targetId, uploaded));
+
+			CloudVersionResult result;
+			try
+			{
+				result = await cloudVersionPublisher.PublishAsync(request, canEditSource: true, cancellationToken);
+			}
+			catch (ObjectServiceApiException ex) when (ex.IsUnauthorized)
+			{
+				EditorContext.AccountSession.HandleUnauthorized();
+				Logger.LogError("Could not upload cloud object {ObjectId}: {Message}", sourceObjectId, ex.Message);
+				return false;
+			}
+			catch (ObjectServiceApiException ex) when (ex.IsForbidden)
+			{
+				Logger.LogError("You do not have permission to upload a new version of cloud object {ObjectId}: {Message}", sourceObjectId, ex.Message);
+				return false;
+			}
+			catch (Exception ex) when (ex is ObjectServiceApiException or HttpRequestException or TaskCanceledException)
+			{
+				Logger.LogError(ex, "Failed to upload cloud object {ObjectId} to the Object Service.", sourceObjectId);
+				return false;
+			}
+
+			switch (result.Outcome)
+			{
+				case CloudVersionOutcome.NotSignedIn:
+					Logger.LogInformation("Cloud object {ObjectId} was not uploaded because you are not signed in.", sourceObjectId);
+					return false;
+
+				case CloudVersionOutcome.NotPermitted:
+					Logger.LogWarning("Cloud object {ObjectId} was not uploaded because your account does not have permission to edit it.", sourceObjectId);
+					return false;
+
+				case CloudVersionOutcome.ContentAlreadyExists:
+					Logger.LogWarning("Cloud object {ObjectId} was not uploaded because identical DAT content already exists on the server as another object.", sourceObjectId);
+					return false;
+
+				case CloudVersionOutcome.MetadataOnlyUpdated:
+					if (result.Descriptor is { } metadataDescriptor)
+					{
+						EditorContext.OnlineCache[result.TargetObjectId] = metadataDescriptor;
+					}
+
+					Logger.LogInformation("Synced metadata for cloud object {ObjectId}; DAT content was unchanged so no new version was created.", sourceObjectId);
+					return true;
+
+				case CloudVersionOutcome.NewVersionUploaded:
+					if (result.Descriptor is not { } descriptor)
+					{
+						Logger.LogError("Cloud object {ObjectId} upload returned no descriptor.", sourceObjectId);
+						return false;
+					}
+
+					EditorContext.OnlineCache[result.TargetObjectId] = descriptor;
+					await AdoptCloudVersionAsync(descriptor, savePath, result.XxHash3);
+					if (!result.MetadataSynced && !string.IsNullOrWhiteSpace(result.MetadataError))
+					{
+						Logger.LogWarning("Uploaded new cloud object {TargetId}, but metadata sync reported: {Error}", result.TargetObjectId, result.MetadataError);
+					}
+
+					Logger.LogInformation("Uploaded edited object {SourceId} as new cloud object version {TargetId}.", sourceObjectId, result.TargetObjectId);
+					return true;
+
+				default:
+					return false;
+			}
+		}
+		finally
+		{
+			_ = cloudSyncLock.Release();
+		}
+	}
+
+	DtoObjectPostResponse? BuildCloudMetadataTemplate(UniqueObjectId targetObjectId)
+	{
+		var metadataModel = GetViewModel<ObjectMetadataViewModel>()?.Model;
 		if (metadataModel == null)
 		{
-			Logger.LogWarning("Cannot upload metadata - metadata is null");
-			return;
+			Logger.LogWarning("Cannot upload cloud object: metadata is null.");
+			return null;
 		}
 
 		if (Model?.DatInfo == null)
 		{
-			Logger.LogWarning("Cannot upload metadata - DatInfo is null");
-			return;
+			Logger.LogWarning("Cannot upload cloud object: DatInfo is null.");
+			return null;
 		}
 
 		var locoObject = Model.LocoObject;
 		if (locoObject?.StringTable == null)
 		{
-			Logger.LogWarning("Cannot upload metadata - the object has no string table");
-			return;
+			Logger.LogWarning("Cannot upload cloud object: the object has no string table.");
+			return null;
 		}
 
-		try
+		return new DtoObjectPostResponse(
+			Id: targetObjectId,
+			Name: metadataModel.InternalName,
+			DisplayName: CurrentFile.DisplayName,
+			DatChecksum: Model.DatInfo.S5Header.Checksum,
+			Description: metadataModel.Description,
+			ObjectSource: Model.DatInfo.S5Header.ObjectSource.Convert(
+				Model.DatInfo.S5Header.Name,
+				Model.DatInfo.S5Header.Checksum),
+			ObjectType: Model.DatInfo.S5Header.ObjectType.Convert(),
+			VehicleType: metadataModel.VehicleType,
+			Availability: metadataModel.Availability,
+			CreatedDate: metadataModel.CreatedDate.HasValue
+				? DateOnly.FromDateTime(metadataModel.CreatedDate.Value.UtcDateTime)
+				: null,
+			ModifiedDate: metadataModel.ModifiedDate.HasValue
+				? DateOnly.FromDateTime(metadataModel.ModifiedDate.Value.UtcDateTime)
+				: null,
+			UploadedDate: DateOnly.FromDateTime(metadataModel.UploadedDate.UtcDateTime),
+			Licence: metadataModel.Licence,
+			Authors: metadataModel.Authors,
+			Tags: metadataModel.Tags,
+			ObjectPacks: metadataModel.ObjectPacks,
+			DatObjects: metadataModel.DatObjects,
+			StringTable: new DtoStringTableDescriptor(locoObject.StringTable.Table, targetObjectId),
+			SubObject: metadataModel.SubObject);
+	}
+
+	static DtoObjectPostResponse ApplyUploadedServerIdentity(
+		DtoObjectPostResponse template,
+		UniqueObjectId targetObjectId,
+		DtoObjectPostResponse? uploaded)
+	{
+		var datObjects = uploaded?.DatObjects is { Count: > 0 } uploadedDatObjects
+			? uploadedDatObjects
+			: template.DatObjects;
+		return template with
 		{
-			Logger.LogInformation("Uploading metadata for object {ObjectId}", objectId);
+			Id = targetObjectId,
+			Name = uploaded?.Name ?? template.Name,
+			DatChecksum = uploaded?.DatChecksum ?? template.DatChecksum,
+			ObjectSource = uploaded?.ObjectSource ?? template.ObjectSource,
+			ObjectType = uploaded?.ObjectType ?? template.ObjectType,
+			VehicleType = uploaded?.VehicleType ?? template.VehicleType,
+			UploadedDate = uploaded?.UploadedDate ?? template.UploadedDate,
+			DatObjects = datObjects,
+			StringTable = new DtoStringTableDescriptor(template.StringTable.Table, targetObjectId),
+			SubObject = uploaded?.SubObject ?? template.SubObject,
+		};
+	}
 
-			// Create DTO from current metadata
-			var dtoRequest = new DtoObjectPostResponse(
-				Id: objectId,
-				Name: metadataModel.InternalName,
-				DisplayName: CurrentFile.DisplayName,
-				DatChecksum: Model.DatInfo.S5Header.Checksum,
-				Description: metadataModel.Description,
-				ObjectSource: Model.DatInfo.S5Header.ObjectSource.Convert(
-					Model.DatInfo.S5Header.Name,
-					Model.DatInfo.S5Header.Checksum),
-				ObjectType: Model.DatInfo.S5Header.ObjectType.Convert(),
-				VehicleType: metadataModel.VehicleType,
-				Availability: metadataModel.Availability,
-				CreatedDate: metadataModel.CreatedDate.HasValue
-					? DateOnly.FromDateTime(metadataModel.CreatedDate.Value.UtcDateTime)
-					: null,
-				ModifiedDate: metadataModel.ModifiedDate.HasValue
-					? DateOnly.FromDateTime(metadataModel.ModifiedDate.Value.UtcDateTime)
-					: null,
-				UploadedDate: DateOnly.FromDateTime(metadataModel.UploadedDate.UtcDateTime),
-				Licence: metadataModel.Licence,
-				Authors: metadataModel.Authors,
-				Tags: metadataModel.Tags,
-				ObjectPacks: metadataModel.ObjectPacks,
-				DatObjects: metadataModel.DatObjects,
-				StringTable: new DtoStringTableDescriptor(locoObject.StringTable.Table, objectId),
-				SubObject: metadataModel.SubObject
-			);
+	async Task AdoptCloudVersionAsync(DtoObjectPostResponse descriptor, string savedPath, ulong? fallbackXxHash3)
+	{
+		var newObjectId = descriptor.Id;
+		var newXxHash3 = descriptor.DatObjects?.FirstOrDefault()?.xxHash3 ?? fallbackXxHash3;
+		var newSavePath = Path.Combine(
+			EditorContext.Settings.DownloadFolder,
+			Path.ChangeExtension($"{CurrentFile.DisplayName}-{newObjectId}", ".dat"));
 
-			var result = await EditorContext.ObjectServiceClient.UpdateObjectAsyncDetailed(objectId, dtoRequest);
-
-			if (result != null)
+		var adoptedFileName = CurrentFile.FileName;
+		if (!string.IsNullOrEmpty(savedPath)
+			&& File.Exists(savedPath)
+			&& !string.Equals(savedPath, newSavePath, StringComparison.OrdinalIgnoreCase))
+		{
+			try
 			{
-				Logger.LogInformation("Successfully uploaded metadata for object {ObjectId}", objectId);
+				File.Move(savedPath, newSavePath, overwrite: true);
+				adoptedFileName = newSavePath;
 			}
-			else
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 			{
-				Logger.LogError("Failed to upload metadata for object {ObjectId}: object was not found", objectId);
+				Logger.LogDebug(ex, "Could not rename local cloud object copy from {OldPath} to {NewPath}", savedPath, newSavePath);
+				adoptedFileName = savedPath;
 			}
 		}
-		catch (ObjectServiceApiException ex) when (ex.IsUnauthorized)
+		else if (File.Exists(newSavePath))
 		{
-			EditorContext.AccountSession.HandleUnauthorized();
-			Logger.LogError("Could not upload metadata for object {ObjectId}: {Message}", objectId, ex.Message);
+			adoptedFileName = newSavePath;
 		}
-		catch (ObjectServiceApiException ex) when (ex.IsForbidden)
+
+		void Apply()
 		{
-			Logger.LogError("You do not have permission to edit cloud object {ObjectId}: {Message}", objectId, ex.Message);
+			CurrentFile = CurrentFile with
+			{
+				Id = newObjectId,
+				FileName = adoptedFileName,
+				DatChecksum = descriptor.DatChecksum,
+				xxHash3 = newXxHash3,
+				CreatedDate = descriptor.CreatedDate ?? CurrentFile.CreatedDate,
+				ModifiedDate = descriptor.ModifiedDate ?? CurrentFile.ModifiedDate,
+				ObjectSource = descriptor.ObjectSource,
+				ObjectType = descriptor.ObjectType,
+				VehicleType = descriptor.VehicleType ?? CurrentFile.VehicleType,
+			};
+
+			if (GetViewModel<ObjectMetadataViewModel>() is { } metadataViewModel)
+			{
+				metadataViewModel.UpdateCloudIdentity(newObjectId, descriptor.DatObjects, descriptor.UploadedDate, descriptor.Availability);
+			}
+
+			EditorContext.AccountSession.MarkObjectOwned(newObjectId);
+			NotifyDocumentRetargeted();
+			UpdateCloudEditPermissions();
 		}
-		catch (Exception ex) when (ex is ObjectServiceApiException or HttpRequestException or TaskCanceledException)
+
+		if (Application.Current is not null && !Dispatcher.UIThread.CheckAccess())
 		{
-			Logger.LogError(ex, "Error uploading metadata for object {ObjectId}", objectId);
+			await Dispatcher.UIThread.InvokeAsync(Apply);
+		}
+		else
+		{
+			Apply();
 		}
 	}
 

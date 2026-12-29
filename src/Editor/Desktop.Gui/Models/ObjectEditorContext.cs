@@ -4,6 +4,7 @@ using Common.Logging;
 using Dat.Converters;
 using Dat.FileParsing;
 using Dat.Types;
+using Definitions;
 using Definitions.DTO;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Graphics;
@@ -20,6 +21,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -569,6 +572,12 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 			Logger.LogInformation("Automatic object discovery and upload to master service is {IsEnabledString}", isEnabledString);
 			if (Settings.AutoObjectDiscoveryAndUpload)
 			{
+				if (!AccountSession.IsSignedIn)
+				{
+					Logger.LogInformation("Automatic object discovery and upload is enabled, but you are not signed in; skipping upload of {Count} new object(s). Sign in to upload objects.", localButNotOnline.Count);
+					return;
+				}
+
 				// Check read-only mode once up front (and refresh any cached value) so a batch of
 				// uploads doesn't repeatedly query the server.
 				if (await IsServerReadOnlyAsync(forceRefresh: true))
@@ -591,6 +600,12 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 
 	public async Task UploadDatToServer(ObjectIndexEntry dat)
 	{
+		if (!AccountSession.IsSignedIn)
+		{
+			Logger.LogInformation("Skipping upload of {FileName}: sign in to upload objects to the object service.", dat.FileName);
+			return;
+		}
+
 		if (await IsServerReadOnlyAsync())
 		{
 			Logger.LogInformation("Skipping upload of {FileName}: the object service is in read-only mode.", dat.FileName);
@@ -608,10 +623,30 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 			return;
 		}
 
-		var createdObject = await ObjectServiceClient.UploadDatFileAsync(dat.FileName ?? string.Empty, await File.ReadAllBytesAsync(filename), creationDate, modifiedDate);
-		if (createdObject is not null && AccountSession.IsSignedIn)
+		try
 		{
-			await AccountSession.RefreshOwnedObjectsAsync();
+			var createdObject = await ObjectServiceClient.UploadDatFileDetailedAsync(
+				await File.ReadAllBytesAsync(filename),
+				creationDate,
+				modifiedDate,
+				ObjectAvailability.Available);
+			if (createdObject is not null)
+			{
+				await AccountSession.RefreshOwnedObjectsAsync();
+			}
+		}
+		catch (ObjectServiceApiException ex) when (ex.StatusCode == HttpStatusCode.Accepted)
+		{
+			Logger.LogInformation("Object {FileName} already exists on the object service; skipping upload.", dat.FileName);
+		}
+		catch (ObjectServiceApiException ex) when (ex.IsUnauthorized)
+		{
+			AccountSession.HandleUnauthorized();
+			Logger.LogError("Could not upload {FileName}: {Message}", dat.FileName, ex.Message);
+		}
+		catch (Exception ex) when (ex is ObjectServiceApiException or HttpRequestException or TaskCanceledException)
+		{
+			Logger.LogError(ex, "Failed to upload {FileName} to the object service.", dat.FileName);
 		}
 
 		await Task.Delay(100); // wait 100ms, ie don't DoS the server

@@ -497,6 +497,26 @@ public class ObjectQueryService : IObjectQueryService
 			return new UploadResult(false, null, "Uploading OpenLoco objects is not allowed", 400);
 		}
 
+		// Every uploaded object must belong to an account: owner/author permissions are derived from it.
+		// Resolve the caller before touching the filesystem or database so an unresolvable principal
+		// can never leave an orphaned file or unowned object behind.
+		UniqueObjectId? ownerUserId = null;
+		var currentUser = _httpContextAccessor.HttpContext?.User;
+		if (currentUser?.Identity?.IsAuthenticated == true)
+		{
+			var user = await _userManager.GetUserAsync(currentUser);
+			if (user != null)
+			{
+				ownerUserId = user.Id;
+			}
+		}
+
+		if (ownerUserId is null)
+		{
+			_logger.LogWarning("Rejected upload \"{Name}\": the authenticated caller could not be resolved to a user account", hdrs.S5.Name);
+			return new UploadResult(false, null, "An authenticated user account is required to upload objects.", 401);
+		}
+
 		_logger.LogInformation("Accepted upload \"{Name}\" ({Checksum}); detected source {Source}, storing it in the Custom folder", hdrs.S5.Name, hdrs.S5.Checksum, detectedSource);
 
 		// xxHash3 over the whole file is the authoritative identity: identical content means the object
@@ -531,18 +551,6 @@ public class ObjectQueryService : IObjectQueryService
 		if (LocoObject.Object is VehicleObject veh)
 		{
 			vehicleType = veh.Type;
-		}
-
-		// Determine the owner user if the request is authenticated
-		UniqueObjectId? ownerUserId = null;
-		var currentUser = _httpContextAccessor.HttpContext?.User;
-		if (currentUser?.Identity?.IsAuthenticated == true)
-		{
-			var user = await _userManager.GetUserAsync(currentUser);
-			if (user != null)
-			{
-				ownerUserId = user.Id;
-			}
 		}
 
 		var objName = await _db.GetUniqueObjectNameAsync(hdrs.S5.Name, hdrs.S5.Checksum, xxHash3, ct);

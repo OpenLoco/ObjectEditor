@@ -254,6 +254,21 @@ public sealed class AccountSession : ReactiveObject, IApiSessionProvider
 		}
 	}
 
+	/// <summary>Records a newly uploaded cloud object as owned by the signed-in account without waiting for a list refresh.</summary>
+	public void MarkObjectOwned(UniqueObjectId id)
+	{
+		bool changed;
+		lock (stateLock)
+		{
+			changed = ownedObjectIds.Add(id);
+		}
+
+		if (changed)
+		{
+			NotifyStateChanged();
+		}
+	}
+
 	/// <summary>
 	/// UI-level mirror of the API's CanEditObject ownership rule: vanilla objects are locked for
 	/// everyone, Admin/Curator may edit any non-vanilla object, otherwise the caller must own the

@@ -1,7 +1,9 @@
+using Definitions;
 using Definitions.DTO;
 using Definitions.DTO.Identity;
 using Definitions.Web;
 using Microsoft.Extensions.Logging;
+using System.IO.Hashing;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -79,6 +81,47 @@ public partial class ApiClient
 			() => new HttpRequestMessage(HttpMethod.Get, $"{Routes.Prefix}{Routes.Objects}{Routes.Mine}"),
 			cancellationToken).ConfigureAwait(false);
 		return await ReadRequiredAsync<IReadOnlyList<DtoObjectEntry>>(response, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <summary>
+	/// Uploads the supplied DAT bytes as a new cloud object version. Because object identity is the
+	/// DAT content hash, an edited object is published as a new object owned by the signed-in account.
+	/// The full descriptor is returned; non-success statuses (including 202 when identical content
+	/// already exists) throw <see cref="ObjectServiceApiException"/> so callers can react.
+	/// </summary>
+	public async Task<DtoObjectPostResponse> UploadDatFileDetailedAsync(
+		byte[] datFileBytes,
+		DateOnly creationDate,
+		DateOnly modifiedDate,
+		ObjectAvailability availability = ObjectAvailability.Available,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(datFileBytes);
+		if (datFileBytes.Length == 0)
+		{
+			throw new ArgumentException("DAT bytes must not be empty.", nameof(datFileBytes));
+		}
+
+		var request = new DtoObjectPost(
+			Convert.ToBase64String(datFileBytes),
+			XxHash3.HashToUInt64(datFileBytes),
+			availability,
+			creationDate,
+			modifiedDate);
+		using var response = await SendAuthenticatedAsync(
+			() => JsonRequest(HttpMethod.Post, Routes.Prefix + Routes.Objects, request),
+			cancellationToken).ConfigureAwait(false);
+		if (response.StatusCode == HttpStatusCode.Accepted)
+		{
+			// 202 is a success status code, but the Object Service uses it to mean "identical content
+			// already exists". Surface it as a typed duplicate response instead of deserialising the
+			// problem body as a descriptor.
+			var duplicateMessage = await ReadErrorMessageAsync(response, cancellationToken).ConfigureAwait(false);
+			throw new ObjectServiceApiException(HttpStatusCode.Accepted, duplicateMessage);
+		}
+
+		await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+		return await ReadRequiredAsync<DtoObjectPostResponse>(response, cancellationToken).ConfigureAwait(false);
 	}
 
 	public async Task<IReadOnlyList<DtoObjectEntry>> ListLikedObjectsAsync(CancellationToken cancellationToken = default)

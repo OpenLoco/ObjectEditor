@@ -111,7 +111,7 @@
 						<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
 							<StackPanel Spacing="8" Margin="4">
 								<TextBlock Classes="muted" TextWrapping="Wrap"
-									Text="Objects you uploaded to this server. Open one to edit its metadata and save the changes back to the cloud, or delete it. Admins and curators can edit any non-vanilla cloud object from the online browser."/>
+									Text="Objects you uploaded to this server. Open one to edit it; saving publishes the edited DAT and metadata as a new cloud version, or delete it. Admins and curators can edit any non-vanilla cloud object from the online browser."/>
 								<TextBlock Classes="muted" IsVisible="{Binding !HasMyObjects}" Text="You have not uploaded any cloud objects yet."/>
 								<ItemsControl ItemsSource="{Binding MyObjects}">
 									<ItemsControl.ItemTemplate>

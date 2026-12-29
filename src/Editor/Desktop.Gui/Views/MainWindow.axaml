@@ -249,7 +249,7 @@
 												<TextBlock VerticalAlignment="Center" Text="{Binding SaveAsText}"/>
 											</StackPanel>
 										</Button>
-										<Button Classes="information toolbar" Command="{Binding SyncToCloudCommand}" IsVisible="{Binding SyncToCloudIsVisible}" ToolTip.Tip="Upload metadata changes for this cloud object to the Object Service">
+										<Button Classes="information toolbar" Command="{Binding SyncToCloudCommand}" IsVisible="{Binding SyncToCloudIsVisible}" ToolTip.Tip="Upload this edited object as a new version on the Object Service (with its metadata)">
 											<StackPanel Orientation="Horizontal" Spacing="6">
 												<materialIcons:MaterialIcon Width="16" Height="16" Kind="CloudUpload"/>
 												<TextBlock VerticalAlignment="Center" Text="{Binding SyncToCloudText}"/>

@@ -23,8 +23,7 @@ public class VehicleViewsTests
 	static VehicleObject MakeVehicle()
 		=> new()
 		{
-			MaxCargo = [4, 0],
-			CompatibleCargoCategories = [[CargoCategory.Coal], []],
+			CargoSlots = [new VehicleCargoSlot { MaxCargo = 4, Categories = [CargoCategory.Coal] }],
 			CargoTypeSpriteOffsets = new() { [CargoCategory.Coal] = 1 },
 			CarComponents = [new VehicleObjectCar()],
 			BodySprites = [new BodySprite()],
@@ -87,7 +86,7 @@ public class VehicleViewsTests
 		input.Value = 9;
 		Dispatcher.UIThread.RunJobs();
 
-		Assert.That(model.MaxCargo[0], Is.EqualTo(9));
+		Assert.That(model.CargoSlots[0].MaxCargo, Is.EqualTo(9));
 	}
 
 	[AvaloniaTest]

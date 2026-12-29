@@ -72,26 +72,6 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 	public string BogieSpritesSummary
 		=> $"{BogieSprites.Count} of {MaxBogieSprites}";
 
-	/// <summary>The car component limit as a decimal, for the numeric input's Maximum.</summary>
-	public decimal MaxCarComponentsValue
-		=> MaxCarComponents;
-
-	[Range(0, VehicleObjectLoader.Constants.MaxCarComponents)]
-	public uint8_t NumCarComponents
-	{
-		get => model.NumCarComponents;
-		set
-		{
-			if (model.NumCarComponents == value)
-			{
-				return;
-			}
-
-			model.NumCarComponents = value;
-			this.RaisePropertyChanged();
-		}
-	}
-
 	[Length(0, VehicleObjectLoader.Constants.MaxCarComponents)]
 	public ObservableCollection<VehicleObjectCarViewModel> CarComponents { get; }
 

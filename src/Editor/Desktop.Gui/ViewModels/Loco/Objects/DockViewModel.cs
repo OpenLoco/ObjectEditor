@@ -67,7 +67,7 @@ public class DockViewModel(DockObject model)
 
 	[Category("Building")]
 	[Length(1, DockObjectLoader.Constants.BuildingVariationCount)]
-	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingList()).ToBindingList())];
+	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [.. model.BuildingComponents.BuildingVariations.Select(x => x.PartIndices.ToBindingList())];
 
 	[Category("Building")]
 	[Length(1, DockObjectLoader.Constants.BuildingHeightCount)]

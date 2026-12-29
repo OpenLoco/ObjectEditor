@@ -132,11 +132,11 @@ public class IndustryViewModel(IndustryObject model)
 
 	[Category("Building")]
 	[Length(IndustryObjectLoader.Constants.AnimationSequencesCount, IndustryObjectLoader.Constants.AnimationSequencesCount)]
-	public BindingList<BindingList<uint8_t>> AnimationSequences { get; init; } = model.AnimationSequences.Select(x => x.ToBindingList()).ToBindingList();
+	public BindingList<BindingList<uint8_t>> AnimationSequences { get; init; } = [.. model.AnimationSequences.Select(x => x.Frames.ToBindingList())];
 
 	[Category("Building")]
 	[Length(1, IndustryObjectLoader.Constants.BuildingVariationCount)]
-	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingList()).ToBindingList())];
+	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; } = [.. model.BuildingComponents.BuildingVariations.Select(x => x.PartIndices.ToBindingList())];
 
 	[Category("Building")]
 	[Length(1, IndustryObjectLoader.Constants.BuildingHeightCount)]
@@ -226,5 +226,7 @@ public class IndustryViewModel(IndustryObject model)
 		ProducedCargo.Synchronize();
 		RequiredCargo.Synchronize();
 		WallTypes.Synchronize();
+		Model.AnimationSequences = [.. AnimationSequences.Select(x => new IndustryAnimationSequence { Frames = [.. x] })];
+		Model.BuildingComponents.BuildingVariations = [.. BuildingVariations.Select(x => new BuildingVariation { PartIndices = [.. x] })];
 	}
 }

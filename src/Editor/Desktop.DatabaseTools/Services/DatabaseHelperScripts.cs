@@ -90,9 +90,9 @@ public static class DatabaseHelperScripts
 				if (o.LocoObject != null)
 				{
 					var struc = (BuildingObject)o.LocoObject.Object;
-					foreach (var cargo in struc.ProducedCargoType.Zip(struc.ProducedQuantity))
+					foreach (var cargo in struc.ProducedCargo)
 					{
-						results.Add((obj, (cargo.First.Name, cargo.Second)));
+						results.Add((obj, (cargo.Cargo.Name, cargo.Quantity)));
 					}
 				}
 			}

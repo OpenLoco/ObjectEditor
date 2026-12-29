@@ -236,8 +236,8 @@ public class ObjectValidationTests
 	{
 		var building = new BuildingObject
 		{
-			ProducedCargoType = [Make("COAL", ObjectType.Cargo, 0x10)],
-			ConsumedCargoType = [Make("WOOD", ObjectType.Cargo, 0x20)],
+			ProducedCargo = [new() { Cargo = Make("COAL", ObjectType.Cargo, 0x10) }],
+			ConsumedCargo = [new() { Cargo = Make("WOOD", ObjectType.Cargo, 0x20) }],
 		};
 
 		var deps = ObjectValidation.GetObjectDependencies(building).Select(x => x.Name).ToList();

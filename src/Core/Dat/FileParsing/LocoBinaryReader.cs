@@ -153,20 +153,20 @@ public class LocoBinaryReader : BinaryReader
 		return result;
 	}
 
-	public List<List<byte>> ReadBuildingVariations(int count)
+	public List<BuildingVariation> ReadBuildingVariations(int count)
 	{
-		var result = new List<List<byte>>();
+		var result = new List<BuildingVariation>();
 
 		for (var i = 0; i < count; ++i)
 		{
-			List<byte> tmp = [];
-			byte b;
+			List<uint8_t> partIndices = [];
+			uint8_t b;
 			while ((b = ReadByte()) != LocoConstants.Terminator)
 			{
-				tmp.Add(b);
+				partIndices.Add(b);
 			}
 
-			result.Add(tmp);
+			result.Add(new BuildingVariation { PartIndices = partIndices });
 		}
 
 		return result;
@@ -320,31 +320,37 @@ public class LocoBinaryReader : BinaryReader
 			result[i] = new CargoOffset[nibbleSize][];
 			for (var j = 0; j < nibbleSize; ++j)
 			{
-				var offsets = new List<CargoOffset>(15 /*Constants.MaxStationCargoDensity*/);
-
-				var z = ReadSByte();
-				while (PeekByte() != LocoConstants.Terminator)
-				{
-					offsets.Add(ReadCargoOffset(z));
-				}
-
-				// 4 terminators!!
-				SkipTerminator();
-				SkipTerminator();
-				SkipTerminator();
-				SkipTerminator();
-
-				result[i][j] = [.. offsets];
+				result[i][j] = ReadCargoOffsetGroup().Offsets;
 			}
 		}
 
 		return result;
+	}
 
-		CargoOffset ReadCargoOffset(int8_t z)
-			=> new()
+	public CargoOffsetGroup ReadCargoOffsetGroup()
+	{
+		var z = ReadSByte();
+		var offsets = new List<CargoOffset>(15 /*Constants.MaxStationCargoDensity*/);
+
+		while (PeekByte() != LocoConstants.Terminator)
+		{
+			offsets.Add(new CargoOffset
 			{
 				A = new Pos3 { X = ReadSByte(), Y = ReadSByte(), Z = z },
 				B = new Pos3 { X = ReadSByte(), Y = ReadSByte(), Z = z },
-			};
+			});
+		}
+
+		// 4 terminators!!
+		SkipTerminator();
+		SkipTerminator();
+		SkipTerminator();
+		SkipTerminator();
+
+		return new CargoOffsetGroup
+		{
+			Z = z,
+			Offsets = [.. offsets],
+		};
 	}
 }

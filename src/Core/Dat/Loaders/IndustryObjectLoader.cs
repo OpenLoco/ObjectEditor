@@ -123,7 +123,7 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		{
 			var size = br.ReadByte();
 			var frames = br.ReadBytes(size);
-			model.AnimationSequences.Add([.. frames]);
+			model.AnimationSequences.Add(new IndustryAnimationSequence { Frames = [.. frames] });
 		}
 
 		// random animations
@@ -223,8 +223,8 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		// animation sequences
 		foreach (var x in model.AnimationSequences)
 		{
-			bw.Write((uint8_t)x.Count);
-			bw.Write(x.ToArray());
+			bw.Write((uint8_t)x.Frames.Count);
+			bw.Write(x.Frames.ToArray());
 		}
 
 		// random animations

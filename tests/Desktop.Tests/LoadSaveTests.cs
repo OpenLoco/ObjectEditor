@@ -252,12 +252,8 @@ public class LoadSaveTests
 				Assert.That(struc.ScaffoldingColour, Is.EqualTo(Colour.Yellow), nameof(struc.ScaffoldingColour));
 				Assert.That(struc.GeneratorFunction, Is.EqualTo(3), nameof(struc.GeneratorFunction));
 				Assert.That(struc.AverageNumberOnMap, Is.EqualTo(3), nameof(struc.AverageNumberOnMap));
-				// ProducedQuantity
-				// ProducedCargoType
-				// RequiredCargoType
-				// CollectionAssert.AreEqual(struc.var_A6, Array.CreateInstance(typeof(byte), 2), nameof(struc.var_A6));
-				// CollectionAssert.AreEqual(struc.var_A8, Array.CreateInstance(typeof(byte), 2), nameof(struc.var_A8));
-				// CollectionAssert.AreEqual(struc.var_A4, Array.CreateInstance(typeof(byte), 2), nameof(struc.var_A4));
+				Assert.That(struc.ProducedCargo, Is.Empty, nameof(struc.ProducedCargo));
+				Assert.That(struc.ConsumedCargo, Is.Empty, nameof(struc.ConsumedCargo));
 				Assert.That(struc.DemolishRatingReduction, Is.Zero, nameof(struc.DemolishRatingReduction));
 				Assert.That(struc.TownAmenityCategory, Is.EqualTo(TownAmenityCategory.None), nameof(struc.TownAmenityCategory));
 				Assert.That(struc.ElevatorHeightSequences, Is.Empty, nameof(struc.ElevatorHeightSequences));
@@ -474,7 +470,7 @@ public class LoadSaveTests
 		{
 			using (Assert.EnterMultipleScope())
 			{
-				Assert.That(struc.AnimationSequences, Is.All.EqualTo(new byte[0]));
+				Assert.That(struc.AnimationSequences, Has.All.Matches<IndustryAnimationSequence>(x => x.Frames.Count == 0));
 				Assert.That(struc.Colours, Is.EqualTo(4), nameof(struc.Colours));
 				// Buildings
 				Assert.That(struc.BuildingSizeFlags, Is.EqualTo(7), nameof(struc.BuildingSizeFlags));
@@ -504,21 +500,21 @@ public class LoadSaveTests
 				Assert.That(struc.BuildingComponents.BuildingAnimations[9].AnimationSpeed, Is.Zero);
 				// BuildingParts
 				Assert.That(struc.BuildingComponents.BuildingVariations, Has.Count.EqualTo(5));
-				Assert.That(struc.BuildingComponents.BuildingVariations[0], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[0][0], Is.Zero);
-				Assert.That(struc.BuildingComponents.BuildingVariations[0][1], Is.EqualTo(1));
-				Assert.That(struc.BuildingComponents.BuildingVariations[1], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[1][0], Is.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[1][1], Is.EqualTo(3));
-				Assert.That(struc.BuildingComponents.BuildingVariations[2], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[2][0], Is.EqualTo(4));
-				Assert.That(struc.BuildingComponents.BuildingVariations[2][1], Is.EqualTo(5));
-				Assert.That(struc.BuildingComponents.BuildingVariations[3], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[3][0], Is.EqualTo(6));
-				Assert.That(struc.BuildingComponents.BuildingVariations[3][1], Is.EqualTo(7));
-				Assert.That(struc.BuildingComponents.BuildingVariations[4], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[4][0], Is.EqualTo(8));
-				Assert.That(struc.BuildingComponents.BuildingVariations[4][1], Is.EqualTo(9));
+				Assert.That(struc.BuildingComponents.BuildingVariations[0].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[0].PartIndices[0], Is.Zero);
+				Assert.That(struc.BuildingComponents.BuildingVariations[0].PartIndices[1], Is.EqualTo(1));
+				Assert.That(struc.BuildingComponents.BuildingVariations[1].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[1].PartIndices[0], Is.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[1].PartIndices[1], Is.EqualTo(3));
+				Assert.That(struc.BuildingComponents.BuildingVariations[2].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[2].PartIndices[0], Is.EqualTo(4));
+				Assert.That(struc.BuildingComponents.BuildingVariations[2].PartIndices[1], Is.EqualTo(5));
+				Assert.That(struc.BuildingComponents.BuildingVariations[3].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[3].PartIndices[0], Is.EqualTo(6));
+				Assert.That(struc.BuildingComponents.BuildingVariations[3].PartIndices[1], Is.EqualTo(7));
+				Assert.That(struc.BuildingComponents.BuildingVariations[4].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[4].PartIndices[0], Is.EqualTo(8));
+				Assert.That(struc.BuildingComponents.BuildingVariations[4].PartIndices[1], Is.EqualTo(9));
 				// Rest of object
 				Assert.That(struc.SellCostFactor, Is.EqualTo(240), nameof(struc.SellCostFactor));
 				Assert.That(struc.BuildCostFactor, Is.EqualTo(400), nameof(struc.BuildCostFactor));
@@ -578,7 +574,7 @@ public class LoadSaveTests
 		{
 			using (Assert.EnterMultipleScope())
 			{
-				Assert.That(struc.AnimationSequences, Is.All.EqualTo(new byte[0]));
+				Assert.That(struc.AnimationSequences, Has.All.Matches<IndustryAnimationSequence>(x => x.Frames.Count == 0));
 				Assert.That(struc.Colours, Is.EqualTo(4), nameof(struc.Colours));
 				// Buildings
 				Assert.That(struc.BuildingSizeFlags, Is.EqualTo(1), nameof(struc.BuildingSizeFlags));
@@ -598,12 +594,12 @@ public class LoadSaveTests
 				Assert.That(struc.BuildingComponents.BuildingAnimations[3].AnimationSpeed, Is.Zero);
 				// BuildingParts
 				Assert.That(struc.BuildingComponents.BuildingVariations, Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[0], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[0][0], Is.Zero);
-				Assert.That(struc.BuildingComponents.BuildingVariations[0][1], Is.EqualTo(1));
-				Assert.That(struc.BuildingComponents.BuildingVariations[1], Has.Count.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[1][0], Is.EqualTo(2));
-				Assert.That(struc.BuildingComponents.BuildingVariations[1][1], Is.EqualTo(3));
+				Assert.That(struc.BuildingComponents.BuildingVariations[0].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[0].PartIndices[0], Is.Zero);
+				Assert.That(struc.BuildingComponents.BuildingVariations[0].PartIndices[1], Is.EqualTo(1));
+				Assert.That(struc.BuildingComponents.BuildingVariations[1].PartIndices, Has.Count.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[1].PartIndices[0], Is.EqualTo(2));
+				Assert.That(struc.BuildingComponents.BuildingVariations[1].PartIndices[1], Is.EqualTo(3));
 
 				// Rest of object
 				Assert.That(struc.SellCostFactor, Is.EqualTo(240), nameof(struc.SellCostFactor));
@@ -1247,7 +1243,6 @@ public class LoadSaveTests
 			{
 				Assert.That(struc.Mode, Is.EqualTo(TransportMode.Air), nameof(struc.Mode));
 				Assert.That(struc.Type, Is.EqualTo(VehicleType.Aircraft), nameof(struc.Type));
-				Assert.That(struc.NumCarComponents, Is.EqualTo(1), nameof(struc.NumCarComponents));
 				Assert.That(struc.RoadOrTrackType, Is.Null, nameof(struc.RoadOrTrackType));
 				Assert.That(struc.TrackTypeId, Is.Zero, nameof(struc.TrackTypeId));
 				Assert.That(struc.RequiredTrackExtras.Count, Is.Zero, nameof(struc.RequiredTrackExtras));
@@ -1258,7 +1253,7 @@ public class LoadSaveTests
 				Assert.That(struc.RunCostFactor, Is.EqualTo(55), nameof(struc.RunCostFactor));
 				Assert.That(struc.CompanyColourSchemeIndex, Is.EqualTo(CompanyColourType.Airplane), nameof(struc.CompanyColourSchemeIndex));
 				Assert.That(struc.CompatibleVehicles.Count, Is.Zero, nameof(struc.CompatibleVehicles));
-				Assert.That(struc.CarComponents, Has.Count.EqualTo(4), nameof(struc.CarComponents));
+				Assert.That(struc.CarComponents, Has.Count.EqualTo(1), nameof(struc.CarComponents));
 				Assert.That(struc.BodySprites, Has.Count.EqualTo(4), nameof(struc.BodySprites));
 				Assert.That(struc.BogieSprites, Has.Count.EqualTo(2), nameof(struc.BogieSprites));
 				Assert.That(struc.Power, Is.EqualTo(3000), nameof(struc.Power));
@@ -1266,12 +1261,10 @@ public class LoadSaveTests
 				Assert.That(struc.RackSpeed, Is.EqualTo(120), nameof(struc.RackSpeed));
 				Assert.That(struc.Weight, Is.EqualTo(141), nameof(struc.Weight));
 				Assert.That(struc.Flags, Is.EqualTo(VehicleObjectFlags.Refittable), nameof(struc.Flags));
-				Assert.That(struc.MaxCargo, Is.EqualTo(new[] { 160, 0 }), nameof(struc.MaxCargo));
-				Assert.That(struc.CompatibleCargoCategories, Has.Length.EqualTo(2), nameof(struc.CompatibleCargoCategories));
-				Assert.That(struc.CompatibleCargoCategories[0], Is.EqualTo(new[] { CargoCategory.Passengers }), nameof(struc.CompatibleCargoCategories) + "[0]");
-				Assert.That(struc.CompatibleCargoCategories[1], Is.Empty, nameof(struc.CompatibleCargoCategories) + "[1]");
+				Assert.That(struc.CargoSlots, Has.Count.EqualTo(1), nameof(struc.CargoSlots));
+				Assert.That(struc.CargoSlots[0].MaxCargo, Is.EqualTo(160), nameof(struc.CargoSlots) + "[0]");
+				Assert.That(struc.CargoSlots[0].Categories, Is.EqualTo(new[] { CargoCategory.Passengers }), nameof(struc.CargoSlots) + "[0]");
 				Assert.That(struc.CargoTypeSpriteOffsets, Is.EqualTo(new Dictionary<CargoCategory, byte> { [CargoCategory.Passengers] = 0 }), nameof(struc.CargoTypeSpriteOffsets));
-				Assert.That(struc.NumSimultaneousCargoTypes, Is.EqualTo(1), nameof(struc.NumSimultaneousCargoTypes));
 				Assert.That(struc.ParticleEmitters, Is.Empty, nameof(struc.ParticleEmitters));
 				Assert.That(struc.ShipWakeSpacing, Is.Zero, nameof(struc.ShipWakeSpacing));
 				Assert.That(struc.DesignedYear, Is.EqualTo(1957), nameof(struc.DesignedYear));

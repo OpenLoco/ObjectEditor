@@ -9,7 +9,6 @@ public class DtoObjectVehicle : IDtoSubObject
 {
 	public TransportMode Mode { get; set; }
 	public VehicleType Type { get; set; }
-	public uint8_t NumCarComponents { get; set; }
 	public ObjectModelHeader? RoadOrTrackType { get; set; }
 	public object_id TrackTypeId { get; set; }
 	public uint8_t CostIndex { get; set; }
@@ -28,10 +27,8 @@ public class DtoObjectVehicle : IDtoSubObject
 	public Speed16 RackSpeed { get; set; }
 	public uint16_t Weight { get; set; }
 	public VehicleObjectFlags Flags { get; set; }
-	public List<uint8_t> MaxCargo { get; set; } = [0, 0];
-	public List<CargoCategory>[] CompatibleCargoCategories { get; set; } = new List<CargoCategory>[2];
+	public List<VehicleCargoSlot> CargoSlots { get; set; } = [];
 	public Dictionary<CargoCategory, uint8_t> CargoTypeSpriteOffsets { get; set; } = [];
-	public uint8_t NumSimultaneousCargoTypes { get; set; }
 	public List<EmitterAnimation> ParticleEmitters { get; set; } = [];
 	public uint8_t ShipWakeSpacing { get; set; }
 	public uint16_t DesignedYear { get; set; }

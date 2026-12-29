@@ -16,12 +16,7 @@ public class VehicleViewModelTests
 		=> new(name, type, ObjectSource.Custom, checksum);
 
 	static VehicleObject MakeVehicle()
-		=> new()
-		{
-			MaxCargo = [0, 0],
-			CompatibleCargoCategories = [[], []],
-			CargoTypeSpriteOffsets = [],
-		};
+		=> new();
 
 	[Test]
 	public void Components_AddingACarComponent_WritesItToTheModel()
@@ -55,17 +50,6 @@ public class VehicleViewModelTests
 	}
 
 	[Test]
-	public void Components_NumCarComponents_IsWrittenToTheModel()
-	{
-		var model = MakeVehicle();
-		using var viewModel = new VehicleComponentsViewModel(model);
-
-		viewModel.NumCarComponents = 3;
-
-		Assert.That(model.NumCarComponents, Is.EqualTo(3));
-	}
-
-	[Test]
 	public void Cargo_AddingACategory_CreatesTheMatchingSpriteOffset()
 	{
 		var model = MakeVehicle();
@@ -76,10 +60,11 @@ public class VehicleViewModelTests
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(model.MaxCargo[0], Is.EqualTo(4));
-			Assert.That(model.CompatibleCargoCategories[0], Has.Count.EqualTo(1));
+			Assert.That(model.CargoSlots, Has.Count.EqualTo(1));
+			Assert.That(model.CargoSlots[0].MaxCargo, Is.EqualTo(4));
+			Assert.That(model.CargoSlots[0].Categories, Has.Count.EqualTo(1));
 			Assert.That(model.CargoTypeSpriteOffsets, Has.Count.EqualTo(1));
-			Assert.That(model.CargoTypeSpriteOffsets.ContainsKey(model.CompatibleCargoCategories[0][0]), Is.True);
+			Assert.That(model.CargoTypeSpriteOffsets.ContainsKey(model.CargoSlots[0].Categories[0]), Is.True);
 		}
 	}
 
@@ -87,8 +72,7 @@ public class VehicleViewModelTests
 	public void Cargo_RemovingACategory_RemovesItsSpriteOffset()
 	{
 		var model = MakeVehicle();
-		model.MaxCargo = [4, 0];
-		model.CompatibleCargoCategories = [[CargoCategory.Coal], []];
+		model.CargoSlots = [new VehicleCargoSlot { MaxCargo = 4, Categories = [CargoCategory.Coal] }];
 		model.CargoTypeSpriteOffsets = new() { [CargoCategory.Coal] = 7 };
 		using var viewModel = new VehicleCargoViewModel(model);
 
@@ -97,32 +81,31 @@ public class VehicleViewModelTests
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(model.CompatibleCargoCategories[0], Is.Empty);
+			Assert.That(model.CargoSlots, Is.Empty);
 			Assert.That(model.CargoTypeSpriteOffsets, Is.Empty);
 		}
 	}
 
 	[Test]
-	public void Cargo_NumSimultaneousCargoTypes_CountsTheSlotsInUse()
+	public void Cargo_SlotsInUse_AreWrittenToTheModel()
 	{
 		var model = MakeVehicle();
 		using var viewModel = new VehicleCargoViewModel(model);
 
-		Assert.That(viewModel.NumSimultaneousCargoTypes, Is.Zero);
-
 		viewModel.CargoSlot1.MaxCargo = 1;
-		Assert.That(model.NumSimultaneousCargoTypes, Is.EqualTo(1));
+		viewModel.CargoSlot1.AddCategoryCommand.Execute().Subscribe();
+		Assert.That(model.CargoSlots, Has.Count.EqualTo(1));
 
 		viewModel.CargoSlot2.MaxCargo = 2;
-		Assert.That(model.NumSimultaneousCargoTypes, Is.EqualTo(2));
+		viewModel.CargoSlot2.AddCategoryCommand.Execute().Subscribe();
+		Assert.That(model.CargoSlots, Has.Count.EqualTo(2));
 	}
 
 	[Test]
 	public void Cargo_OffsetChange_IsWrittenToTheModel()
 	{
 		var model = MakeVehicle();
-		model.MaxCargo = [4, 0];
-		model.CompatibleCargoCategories = [[CargoCategory.Goods], []];
+		model.CargoSlots = [new VehicleCargoSlot { MaxCargo = 4, Categories = [CargoCategory.Goods] }];
 		model.CargoTypeSpriteOffsets = new() { [CargoCategory.Goods] = 0 };
 		using var viewModel = new VehicleCargoViewModel(model);
 
@@ -257,6 +240,7 @@ public class VehicleViewModelTests
 
 		viewModel.Components.AddBogieSpriteCommand.Execute().Subscribe();
 		viewModel.Cargo.CargoSlot1.MaxCargo = 3;
+		viewModel.Cargo.CargoSlot1.AddCategoryCommand.Execute().Subscribe();
 		viewModel.Dependencies.CompatibleVehicles.Add(new VehicleReferenceViewModel(MakeHeader("TRAIN1", ObjectType.Vehicle)));
 		viewModel.Sounds.StartSounds.Add(new SoundReferenceViewModel(MakeHeader("HORN1", ObjectType.Sound)));
 
@@ -265,7 +249,8 @@ public class VehicleViewModelTests
 		using (Assert.EnterMultipleScope())
 		{
 			Assert.That(model.BogieSprites, Has.Count.EqualTo(1));
-			Assert.That(model.MaxCargo[0], Is.EqualTo(3));
+			Assert.That(model.CargoSlots, Has.Count.EqualTo(1));
+			Assert.That(model.CargoSlots[0].MaxCargo, Is.EqualTo(3));
 			Assert.That(model.CompatibleVehicles, Has.Count.EqualTo(1));
 			Assert.That(model.StartSounds, Has.Count.EqualTo(1));
 		}

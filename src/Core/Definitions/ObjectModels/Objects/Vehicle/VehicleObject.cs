@@ -8,7 +8,6 @@ public class VehicleObject : ILocoStruct
 {
 	public TransportMode Mode { get; set; }
 	public VehicleType Type { get; set; }
-	public uint8_t NumCarComponents { get; set; }
 	public ObjectModelHeader? RoadOrTrackType { get; set; }
 	public object_id TrackTypeId { get; set; }
 	public uint8_t CostIndex { get; set; }
@@ -27,10 +26,8 @@ public class VehicleObject : ILocoStruct
 	public Speed16 RackSpeed { get; set; }
 	public uint16_t Weight { get; set; }
 	public VehicleObjectFlags Flags { get; set; }
-	public List<uint8_t> MaxCargo { get; set; } = [0, 0]; // VehicleObjectLoader.Constants.MaxCompatibleCargoCategories
-	public List<CargoCategory>[] CompatibleCargoCategories { get; set; } = new List<CargoCategory>[2]; // VehicleObjectLoader.Constants.MaxCompatibleCargoCategories
+	public List<VehicleCargoSlot> CargoSlots { get; set; } = [];
 	public Dictionary<CargoCategory, uint8_t> CargoTypeSpriteOffsets { get; set; } = [];
-	public uint8_t NumSimultaneousCargoTypes { get; set; }
 	public List<EmitterAnimation> ParticleEmitters { get; set; } = [];
 	public uint8_t ShipWakeSpacing { get; set; } // the distance between each wake of the boat. 0 will be a single wake. anything > 0 gives dual wakes
 	public uint16_t DesignedYear { get; set; }
@@ -85,9 +82,17 @@ public class VehicleObject : ILocoStruct
 			yield return new ValidationResult($"{nameof(RequiredTrackExtras)} must have at most 4 entries.", [nameof(RequiredTrackExtras)]);
 		}
 
-		if (NumSimultaneousCargoTypes > 2)
+		if (CargoSlots.Count > 2)
 		{
-			yield return new ValidationResult($"{nameof(NumSimultaneousCargoTypes)} must be between 0 and 2 inclusive.", [nameof(NumSimultaneousCargoTypes)]);
+			yield return new ValidationResult($"{nameof(CargoSlots)} must have at most 2 entries.", [nameof(CargoSlots)]);
+		}
+
+		foreach (var cargoSlot in CargoSlots)
+		{
+			foreach (var result in cargoSlot.Validate(validationContext))
+			{
+				yield return result;
+			}
 		}
 
 		if (CompatibleVehicles.Count > 8)

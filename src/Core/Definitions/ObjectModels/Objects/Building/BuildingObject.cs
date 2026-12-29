@@ -28,14 +28,14 @@ public class BuildingObject : ILocoStruct, IHasBuildingComponents
 	public Colour ScaffoldingColour { get; set; }
 	public uint8_t GeneratorFunction { get; set; } // for misc buildings generator function, otherwise its a set of flags representing town densities the building can be built in
 	public uint8_t AverageNumberOnMap { get; set; }
-	public List<uint8_t> ProducedQuantity { get; set; } = [];
-	public List<ObjectModelHeader> ProducedCargoType { get; set; } = [];
-	public List<ObjectModelHeader> ConsumedCargoType { get; set; } = [];
-	public List<uint8_t> ProducedCargoQuantity { get; set; } = [];
-	public List<uint8_t> ConsumedCargoQuantity { get; set; } = [];
+	[Length(0, Constants.MaxProducedCargoType)]
+	public List<BuildingProducedCargo> ProducedCargo { get; set; } = [];
+	[Length(0, Constants.MaxRequiredCargoType)]
+	public List<BuildingConsumedCargo> ConsumedCargo { get; set; } = [];
 	public int16_t DemolishRatingReduction { get; set; }
 	public TownAmenityCategory TownAmenityCategory { get; set; }
-	public List<uint8_t[]> ElevatorHeightSequences { get; set; } = [];
+	[Length(0, Constants.MaxElevatorHeightSequencesCount)]
+	public List<ElevatorHeightSequence> ElevatorHeightSequences { get; set; } = [];
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{
@@ -43,11 +43,6 @@ public class BuildingObject : ILocoStruct, IHasBuildingComponents
 		foreach (var result in BuildingComponents.Validate(bcValidationContext))
 		{
 			yield return result;
-		}
-
-		if (ProducedQuantity.Count != 2)
-		{
-			yield return new ValidationResult($"{nameof(ProducedQuantity)} must have exactly 2 entries.", [nameof(ProducedQuantity)]);
 		}
 
 		if (Flags.HasFlag(BuildingObjectFlags.MiscBuilding))

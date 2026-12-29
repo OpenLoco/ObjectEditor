@@ -20,6 +20,6 @@ public class DtoObjectTrackStation : IDtoSubObject
 	public uint8_t PlatformType { get; set; }
 	public List<ObjectModelHeader> CompatibleTrackObjects { get; set; } = [];
 	public CargoOffset[][][] CargoOffsets { get; set; } = [];
-	public uint8_t[][] DiagonalCargoOffsetBytes { get; set; } = [];
+	public CargoOffsetGroup[] DiagonalCargoOffsets { get; set; } = [];
 	public UniqueObjectId Id { get; set; }
 }

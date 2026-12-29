@@ -17,7 +17,7 @@ public class BuildingComponents : ILocoStruct
 	public List<BuildingPartAnimation> BuildingAnimations { get; set; } = [];
 
 	[Length(1, BuildingObject.Constants.MaxVariationsCount)]
-	public List<List<uint8_t>> BuildingVariations { get; set; } = [];
+	public List<BuildingVariation> BuildingVariations { get; set; } = [];
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{
@@ -48,7 +48,7 @@ public class BuildingComponents : ILocoStruct
 
 			foreach (var bv in BuildingVariations)
 			{
-				foreach (var bvl in bv)
+				foreach (var bvl in bv.PartIndices)
 				{
 					if (bvl >= BuildingHeights.Count)
 					{

@@ -456,11 +456,7 @@ namespace Definitions.Migrations
                     b.Property<uint>("Colours")
                         .HasColumnType("INTEGER");
 
-                    b.PrimitiveCollection<string>("ConsumedCargoQuantity")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.Property<string>("ConsumedCargoType")
+                    b.Property<string>("ConsumedCargo")
                         .IsRequired()
                         .HasColumnType("json");
 
@@ -489,15 +485,7 @@ namespace Definitions.Migrations
                     b.Property<ulong>("ParentId")
                         .HasColumnType("INTEGER");
 
-                    b.PrimitiveCollection<string>("ProducedCargoQuantity")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.Property<string>("ProducedCargoType")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.PrimitiveCollection<string>("ProducedQuantity")
+                    b.Property<string>("ProducedCargo")
                         .IsRequired()
                         .HasColumnType("json");
 
@@ -1620,7 +1608,7 @@ namespace Definitions.Migrations
                     b.Property<ushort>("DesignedYear")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("DiagonalCargoOffsetBytes")
+                    b.Property<string>("DiagonalCargoOffsets")
                         .IsRequired()
                         .HasColumnType("json");
 
@@ -1756,16 +1744,16 @@ namespace Definitions.Migrations
                         .IsRequired()
                         .HasColumnType("json");
 
+                    b.Property<string>("CargoSlots")
+                        .IsRequired()
+                        .HasColumnType("json");
+
                     b.Property<string>("CargoTypeSpriteOffsets")
                         .IsRequired()
                         .HasColumnType("json");
 
                     b.Property<byte>("CompanyColourSchemeIndex")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("CompatibleCargoCategories")
-                        .IsRequired()
-                        .HasColumnType("json");
 
                     b.Property<string>("CompatibleVehicles")
                         .IsRequired()
@@ -1799,17 +1787,7 @@ namespace Definitions.Migrations
                     b.Property<string>("GearboxMotorSound")
                         .HasColumnType("json");
 
-                    b.PrimitiveCollection<string>("MaxCargo")
-                        .IsRequired()
-                        .HasColumnType("json");
-
                     b.Property<byte>("Mode")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<byte>("NumCarComponents")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<byte>("NumSimultaneousCargoTypes")
                         .HasColumnType("INTEGER");
 
                     b.Property<ushort>("ObsoleteYear")

@@ -6,6 +6,7 @@ using Gui.Attributes;
 using PropertyModels.ComponentModel.DataAnnotations;
 using PropertyModels.Extensions;
 using ReactiveUI;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -16,20 +17,17 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 {
 	public BuildingViewModel(BuildingObject model) : base(model)
 	{
-		ProducedQuantity = [with(model.ProducedQuantity)];
-		ProducedCargoType = new(model.ProducedCargoType, h => new CargoReferenceViewModel(h), list => model.ProducedCargoType = [.. list]);
-		ConsumedCargoType = new(model.ConsumedCargoType, h => new CargoReferenceViewModel(h), list => model.ConsumedCargoType = [.. list]);
-		ProducedCargoQuantity = [with(model.ProducedCargoQuantity)];
-		ConsumedCargoQuantity = [with(model.ConsumedCargoQuantity)];
+		ProducedCargo = [.. model.ProducedCargo.Select(x => new BuildingProducedCargoViewModel(x))];
+		ConsumedCargo = [.. model.ConsumedCargo.Select(x => new BuildingConsumedCargoViewModel(x))];
 
-		BuildingVariations = [with(model.BuildingComponents.BuildingVariations.Select(x => x.ToBindingList()).ToBindingList())];
+		BuildingVariations = [.. model.BuildingComponents.BuildingVariations.Select(x => x.PartIndices.ToBindingList())];
 		BuildingHeights = model.BuildingComponents.BuildingHeights.ToBindingList();
 		BuildingAnimations = model.BuildingComponents.BuildingAnimations.ToBindingList();
 
-		ElevatorSequence1 = model.ElevatorHeightSequences.Count > 0 ? new(model.ElevatorHeightSequences[0]) : null;
-		ElevatorSequence2 = model.ElevatorHeightSequences.Count > 1 ? new(model.ElevatorHeightSequences[1]) : null;
-		ElevatorSequence3 = model.ElevatorHeightSequences.Count > 2 ? new(model.ElevatorHeightSequences[2]) : null;
-		ElevatorSequence4 = model.ElevatorHeightSequences.Count > 3 ? new(model.ElevatorHeightSequences[3]) : null;
+		ElevatorSequence1 = CreateElevatorSequence(model.ElevatorHeightSequences, 0);
+		ElevatorSequence2 = CreateElevatorSequence(model.ElevatorHeightSequences, 1);
+		ElevatorSequence3 = CreateElevatorSequence(model.ElevatorHeightSequences, 2);
+		ElevatorSequence4 = CreateElevatorSequence(model.ElevatorHeightSequences, 3);
 
 		#region Building Components Synchronization
 
@@ -51,9 +49,12 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 
 	public override void SynchronizeToModel()
 	{
-		ProducedCargoType.Synchronize();
-		ConsumedCargoType.Synchronize();
+		Model.ProducedCargo = [.. ProducedCargo.Where(x => x.HasCargo).Select(x => x.Model)];
+		Model.ConsumedCargo = [.. ConsumedCargo.Where(x => x.HasCargo).Select(x => x.Model)];
 	}
+
+	static BindingList<byte>? CreateElevatorSequence(List<ElevatorHeightSequence> sequences, int index)
+		=> index < sequences.Count ? sequences[index].Heights.ToBindingList() : null;
 
 	void OnBuildingVariationsChanged(object? sender, ListChangedEventArgs e)
 	{
@@ -103,10 +104,13 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 
 	void SynchronizeBuildingComponentsToModel()
 	{
-		Model.BuildingComponents.BuildingVariations = [.. BuildingVariations.Select(x => x.ToList())];
+		Model.BuildingComponents.BuildingVariations = ToBuildingVariations();
 		Model.BuildingComponents.BuildingHeights = [.. BuildingHeights];
 		Model.BuildingComponents.BuildingAnimations = [.. BuildingAnimations];
 	}
+
+	List<BuildingVariation> ToBuildingVariations()
+		=> [.. BuildingVariations.Select(x => new BuildingVariation { PartIndices = [.. x] })];
 
 	void NotifyBuildingChanged()
 	{
@@ -114,7 +118,7 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 		{
 			BuildingAnimations = [.. BuildingAnimations],
 			BuildingHeights = [.. BuildingHeights],
-			BuildingVariations = [.. BuildingVariations.Select(x => x.ToList())]
+			BuildingVariations = ToBuildingVariations()
 		});
 	}
 
@@ -191,11 +195,11 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 		set => Model.SellCostFactor = value;
 	}
 
-	[Category("Production"), Length(1, BuildingObject.Constants.MaxProducedCargoType)] public BindingList<uint8_t> ProducedQuantity { get; set; }
-	[Category("Production"), Length(0, BuildingObject.Constants.MaxProducedCargoType)] public ObjectReferenceList<CargoReferenceViewModel> ProducedCargoType { get; set; }
-	[Category("Production"), Length(0, BuildingObject.Constants.MaxProducedCargoType)] public ObjectReferenceList<CargoReferenceViewModel> ConsumedCargoType { get; set; }
-	[Category("Production"), Length(1, BuildingObject.Constants.MaxProducedCargoType)] public BindingList<uint8_t> ProducedCargoQuantity { get; set; }
-	[Category("Production"), Length(1, BuildingObject.Constants.MaxProducedCargoType)] public BindingList<uint8_t> ConsumedCargoQuantity { get; set; }
+	[Category("Production"), Length(0, BuildingObject.Constants.MaxProducedCargoType)]
+	public BindingList<BuildingProducedCargoViewModel> ProducedCargo { get; set; }
+
+	[Category("Production"), Length(0, BuildingObject.Constants.MaxRequiredCargoType)]
+	public BindingList<BuildingConsumedCargoViewModel> ConsumedCargo { get; set; }
 
 	[Category("Building"), Length(1, BuildingObject.Constants.MaxVariationsCount)]
 	public BindingList<BindingList<uint8_t>> BuildingVariations { get; init; }

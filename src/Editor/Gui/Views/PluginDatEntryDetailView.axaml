@@ -1,0 +1,73 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="600"
+	x:Class="Gui.Views.PluginDatEntryDetailView"
+	x:DataType="vm:PluginDatEntryViewModel">
+
+	<ScrollViewer>
+		<StackPanel Margin="12" Spacing="10">
+			<StackPanel Spacing="2">
+				<TextBlock Text="{Binding DisplayName}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+				<TextBlock Classes="muted" Text="{Binding Filename}" TextWrapping="Wrap" />
+			</StackPanel>
+
+			<Border Classes="card">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Object header" Margin="0" />
+					<Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+						<TextBlock Classes="muted" Text="Object name" />
+						<TextBlock Grid.Column="1" Text="{Binding ObjectName}" TextWrapping="Wrap" />
+						<TextBlock Grid.Row="1" Classes="muted" Text="Object type" />
+						<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ObjectTypeText}" />
+						<TextBlock Grid.Row="2" Classes="muted" Text="Source game" />
+						<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SourceGameText}" />
+						<TextBlock Grid.Row="3" Classes="muted" Text="Flags" />
+						<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding FlagsText}" FontFamily="Cascadia Mono, Consolas" />
+						<TextBlock Grid.Row="4" Classes="muted" Text="Checksum" />
+						<TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding ChecksumText}" FontFamily="Cascadia Mono, Consolas" />
+						<TextBlock Grid.Row="5" Classes="muted" Text="Decoded file size" />
+						<TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding DecodedFileSizeText}" />
+						<TextBlock Grid.Row="6" Classes="muted" Text="Serialized length" />
+						<TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding SerializedLengthText}" />
+					</Grid>
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Object header 3" Margin="0" />
+					<Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="8">
+						<TextBlock Classes="muted" Text="Image count" />
+						<TextBlock Grid.Column="1" Text="{Binding NumImagesText}" />
+						<TextBlock Grid.Row="1" Classes="muted" Text="Intelligence" />
+						<TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding IntelligenceText}" />
+						<TextBlock Grid.Row="2" Classes="muted" Text="Aggressiveness" />
+						<TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding AggressivenessText}" />
+						<TextBlock Grid.Row="3" Classes="muted" Text="Competitiveness" />
+						<TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding CompetitivenessText}" />
+						<TextBlock Grid.Row="4" Classes="muted" Text="Padding bytes" />
+						<TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Header3PaddingHex}" FontFamily="Cascadia Mono, Consolas" />
+					</Grid>
+				</StackPanel>
+			</Border>
+
+			<Border Classes="card">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Dependencies" Margin="0" />
+					<StackPanel Spacing="2">
+						<TextBlock Classes="muted" Text="{Binding RequiredObjectsCountText}" />
+						<TextBlock Text="{Binding RequiredObjectsText}" TextWrapping="Wrap" />
+					</StackPanel>
+					<StackPanel Spacing="2">
+						<TextBlock Classes="muted" Text="{Binding AlsoLoadObjectsCountText}" />
+						<TextBlock Text="{Binding AlsoLoadObjectsText}" TextWrapping="Wrap" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+		</StackPanel>
+	</ScrollViewer>
+</UserControl>

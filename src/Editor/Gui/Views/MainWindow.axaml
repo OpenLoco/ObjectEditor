@@ -157,6 +157,9 @@
 					<MenuItem Command="{Binding OpenTutorial}" Header="Open tutorial (.DAT)" HotKey="Ctrl+T" InputGesture="Ctrl+T"/>
 					<MenuItem Command="{Binding OpenScores}" Header="Open scores file (.DAT)" HotKey="Ctrl+Shift+H" InputGesture="Ctrl+Shift+H"/>
 					<MenuItem Command="{Binding OpenLanguage}" Header="Open language file (.DAT)" HotKey="Ctrl+L" InputGesture="Ctrl+L"/>
+					<MenuItem Command="{Binding OpenPluginDat}" Header="Open object index (plugin.dat)" HotKey="Ctrl+Shift+P" InputGesture="Ctrl+Shift+P"/>
+					<MenuItem Command="{Binding OpenPlugin2Dat}" Header="Open plugin2.dat" HotKey="Ctrl+Shift+Q" InputGesture="Ctrl+Shift+Q"/>
+					<MenuItem Command="{Binding OpenGameCfg}" Header="Open game configuration (game.cfg)" HotKey="Ctrl+Shift+G" InputGesture="Ctrl+Shift+G"/>
 				</MenuItem>
 				<MenuItem Classes="SubItems" Header="_Objects" ItemsSource="{Binding ObjDataItems}">
 					<MenuItem.Styles>

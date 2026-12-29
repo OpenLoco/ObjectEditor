@@ -1,0 +1,89 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+	x:Class="Gui.Views.Plugin2DatView"
+	x:DataType="vm:Plugin2DatViewModel">
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Spacing="2">
+				<TextBlock Classes="section" Text="{Binding SummaryText}" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding DetailText}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasLoadError}">
+			<StackPanel Spacing="4">
+				<TextBlock Classes="section" Text="Unable to read plugin2.dat" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding LoadError}" TextWrapping="Wrap" />
+			</StackPanel>
+		</Border>
+
+		<DockPanel IsVisible="{Binding !HasLoadError}">
+			<Border Classes="card" Margin="8,8,8,0" DockPanel.Dock="Top" IsVisible="{Binding HasParseError}">
+				<StackPanel Spacing="4">
+					<TextBlock Classes="section" Text="Object index could not be parsed" Margin="0" />
+					<TextBlock Classes="muted" Text="{Binding ParseErrorText}" TextWrapping="Wrap" />
+				</StackPanel>
+			</Border>
+
+			<DockPanel IsVisible="{Binding HasIndex}">
+				<Border Classes="toolbar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
+					<TextBlock Classes="muted" Text="{Binding IndexSummary}" TextWrapping="Wrap" />
+				</Border>
+
+				<Border Classes="toolbar" DockPanel.Dock="Bottom" BorderThickness="0,1,0,0">
+					<TextBlock Classes="muted" Text="{Binding IndexCountText}" />
+				</Border>
+
+				<Grid ColumnDefinitions="340,1,*">
+					<ListBox Grid.Column="0" ItemsSource="{Binding IndexEntries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}" BorderThickness="0,1,0,0" CornerRadius="0">
+						<ListBox.ItemTemplate>
+							<DataTemplate x:DataType="vm:PluginDatEntryViewModel">
+								<Grid RowDefinitions="Auto,Auto" Margin="2,3">
+									<TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+									<TextBlock Grid.Row="1" Classes="muted" Text="{Binding Filename}" FontSize="11" TextTrimming="CharacterEllipsis" />
+								</Grid>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+
+					<Border Grid.Column="1" Background="{DynamicResource BorderBrush}" />
+
+					<ContentControl Grid.Column="2" Content="{Binding SelectedEntry}" IsVisible="{Binding SelectedEntry, Converter={x:Static ObjectConverters.IsNotNull}}" />
+				</Grid>
+			</DockPanel>
+
+			<ScrollViewer IsVisible="{Binding !HasIndex}">
+				<StackPanel Margin="12" Spacing="10">
+					<Border Classes="card" IsVisible="{Binding IsEmpty}">
+						<StackPanel Spacing="4">
+							<TextBlock Classes="section" Text="Empty file" Margin="0" />
+							<TextBlock Classes="muted" Text="This plugin2.dat file contains no data." TextWrapping="Wrap" />
+						</StackPanel>
+					</Border>
+
+					<Border Classes="card" IsVisible="{Binding HasTextPreview}">
+						<StackPanel Spacing="6">
+							<TextBlock Classes="section" Text="Text contents" Margin="0" />
+							<TextBlock Text="{Binding TextPreview}" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap" />
+						</StackPanel>
+					</Border>
+
+					<Border Classes="card" IsVisible="{Binding HasHexDump}">
+						<StackPanel Spacing="6">
+							<TextBlock Classes="section" Text="Binary contents" Margin="0" />
+							<ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+								<TextBlock Text="{Binding HexDump}" FontFamily="Cascadia Mono, Consolas" TextWrapping="NoWrap" />
+							</ScrollViewer>
+						</StackPanel>
+					</Border>
+				</StackPanel>
+			</ScrollViewer>
+		</DockPanel>
+	</DockPanel>
+</UserControl>

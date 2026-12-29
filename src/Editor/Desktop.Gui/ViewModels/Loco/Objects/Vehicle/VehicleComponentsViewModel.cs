@@ -4,6 +4,7 @@ using ReactiveUI;
 using System;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Reactive;
 
 namespace Gui.ViewModels.Loco.Objects.Vehicle;
@@ -24,19 +25,19 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 
 		this.model = model;
 
-		CarComponents = [with(model.CarComponents)];
-		BodySprites = [with(model.BodySprites)];
-		BogieSprites = [with(model.BogieSprites)];
+		CarComponents = [with(model.CarComponents.Select(x => new VehicleObjectCarViewModel(x)).ToList())];
+		BodySprites = [with(model.BodySprites.Select(x => new VehicleBodySpriteViewModel(x)).ToList())];
+		BogieSprites = [with(model.BogieSprites.Select(x => new VehicleBogieSpriteViewModel(x)).ToList())];
 
 		AddCarComponentCommand = ListCapacity.CreateAddCommand(
-			CarComponents, VehicleObjectLoader.Constants.MaxCarComponents, () => new VehicleObjectCar());
-		RemoveCarComponentCommand = ReactiveCommand.Create<VehicleObjectCar>(x => CarComponents.Remove(x));
+			CarComponents, VehicleObjectLoader.Constants.MaxCarComponents, () => new VehicleObjectCarViewModel(new VehicleObjectCar()));
+		RemoveCarComponentCommand = ReactiveCommand.Create<VehicleObjectCarViewModel>(x => CarComponents.Remove(x));
 		AddBodySpriteCommand = ListCapacity.CreateAddCommand(
-			BodySprites, VehicleObjectLoader.Constants.MaxBodySprites, () => new BodySprite());
-		RemoveBodySpriteCommand = ReactiveCommand.Create<BodySprite>(x => BodySprites.Remove(x));
+			BodySprites, VehicleObjectLoader.Constants.MaxBodySprites, () => new VehicleBodySpriteViewModel(new BodySprite()));
+		RemoveBodySpriteCommand = ReactiveCommand.Create<VehicleBodySpriteViewModel>(x => BodySprites.Remove(x));
 		AddBogieSpriteCommand = ListCapacity.CreateAddCommand(
-			BogieSprites, VehicleObjectLoader.Constants.MaxBogieSprites, () => new BogieSprite());
-		RemoveBogieSpriteCommand = ReactiveCommand.Create<BogieSprite>(x => BogieSprites.Remove(x));
+			BogieSprites, VehicleObjectLoader.Constants.MaxBogieSprites, () => new VehicleBogieSpriteViewModel(new BogieSprite()));
+		RemoveBogieSpriteCommand = ReactiveCommand.Create<VehicleBogieSpriteViewModel>(x => BogieSprites.Remove(x));
 
 		CarComponents.ListChanged += OnListChanged;
 		BodySprites.ListChanged += OnListChanged;
@@ -91,27 +92,27 @@ public class VehicleComponentsViewModel : ReactiveObject, IViewModel, IDisposabl
 	}
 
 	[Length(0, VehicleObjectLoader.Constants.MaxCarComponents)]
-	public BindingList<VehicleObjectCar> CarComponents { get; }
+	public BindingList<VehicleObjectCarViewModel> CarComponents { get; }
 
 	[Length(0, VehicleObjectLoader.Constants.MaxBodySprites)]
-	public BindingList<BodySprite> BodySprites { get; }
+	public BindingList<VehicleBodySpriteViewModel> BodySprites { get; }
 
 	[Length(0, VehicleObjectLoader.Constants.MaxBogieSprites)]
-	public BindingList<BogieSprite> BogieSprites { get; }
+	public BindingList<VehicleBogieSpriteViewModel> BogieSprites { get; }
 
 	public ReactiveCommand<Unit, Unit> AddCarComponentCommand { get; }
-	public ReactiveCommand<VehicleObjectCar, Unit> RemoveCarComponentCommand { get; }
+	public ReactiveCommand<VehicleObjectCarViewModel, Unit> RemoveCarComponentCommand { get; }
 	public ReactiveCommand<Unit, Unit> AddBodySpriteCommand { get; }
-	public ReactiveCommand<BodySprite, Unit> RemoveBodySpriteCommand { get; }
+	public ReactiveCommand<VehicleBodySpriteViewModel, Unit> RemoveBodySpriteCommand { get; }
 	public ReactiveCommand<Unit, Unit> AddBogieSpriteCommand { get; }
-	public ReactiveCommand<BogieSprite, Unit> RemoveBogieSpriteCommand { get; }
+	public ReactiveCommand<VehicleBogieSpriteViewModel, Unit> RemoveBogieSpriteCommand { get; }
 
 	/// <summary>Writes the sprite lists back to the object model.</summary>
 	public void SynchronizeToModel()
 	{
-		model.CarComponents = [.. CarComponents];
-		model.BodySprites = [.. BodySprites];
-		model.BogieSprites = [.. BogieSprites];
+		model.CarComponents = [.. CarComponents.Select(x => x.Model)];
+		model.BodySprites = [.. BodySprites.Select(x => x.Model)];
+		model.BogieSprites = [.. BogieSprites.Select(x => x.Model)];
 	}
 
 	void OnListChanged(object? sender, ListChangedEventArgs e)

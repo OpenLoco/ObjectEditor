@@ -11,7 +11,6 @@ using Definitions.ObjectModels.Objects.Building;
 using Definitions.ObjectModels.Objects.Common;
 using Definitions.ObjectModels.Objects.Sound;
 using Definitions.ObjectModels.Types;
-using Gui.Attributes;
 using Gui.Models;
 using Gui.Models.Audio;
 using Gui.Services;
@@ -243,24 +242,18 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 	private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Type?> StructToViewModelTypeCache = new();
 
-	/// <summary>
-	/// Finds the view model type for an object model type. More than one view model may exist for an
-	/// object type while a replacement is being trialled, in which case the one marked with
-	/// <see cref="PreferredObjectViewModelAttribute"/> wins.
-	/// </summary>
+	/// <summary>Finds the view model type for an object model type.</summary>
 	public static Type? FindViewModelType(Type structType)
 		=> StructToViewModelTypeCache.GetOrAdd(structType, t =>
 			Assembly
 				.GetExecutingAssembly()
 				.GetTypes()
-				.Where(type
+				.SingleOrDefault(type
 					=> type.IsClass
 					&& !type.IsAbstract
 					&& type.BaseType?.IsGenericType == true
 					&& type.BaseType.GetGenericTypeDefinition() == typeof(BaseViewModel<>)
-					&& type.BaseType.GenericTypeArguments.Single() == t)
-				.OrderByDescending(type => type.GetCustomAttribute<PreferredObjectViewModelAttribute>() != null)
-				.FirstOrDefault());
+					&& type.BaseType.GenericTypeArguments.Single() == t));
 
 	public IViewModel? GetViewModelFromStruct(LocoObject locoObject)
 	{
@@ -347,7 +340,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 
 			// The vehicle object is too complex for a single property grid, so its editor is split into
 			// focused sub view models that each get their own tab.
-			if (objectViewModel is VehicleViewModel2 vehicleViewModel)
+			if (objectViewModel is VehicleViewModel vehicleViewModel)
 			{
 				AddViewModelToGroup(vehicleViewModel.Components, objectGroup);
 				AddViewModelToGroup(vehicleViewModel.Cargo, objectGroup);

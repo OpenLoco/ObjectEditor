@@ -1,0 +1,46 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="240"
+	x:Class="Gui.Views.VehicleFrictionSoundView"
+	x:DataType="vm:VehicleFrictionSoundViewModel">
+
+	<StackPanel Spacing="8">
+		<vi:VehicleSoundObjectView />
+		<Grid ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+			<TextBlock Grid.Row="0" Grid.Column="0" Text="Minimum speed" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding MinSpeed, Mode=TwoWay}"
+						   Minimum="-2147483648" Maximum="2147483647" Width="140" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="0" Grid.Column="2" Text="Speed frequency factor" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding SpeedFreqFactor, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="1" Grid.Column="0" Text="Base frequency" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding BaseFrequency, Mode=TwoWay}"
+						   Minimum="0" Maximum="65535" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="1" Grid.Column="2" Text="Speed volume factor" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding SpeedVolumeFactor, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="2" Grid.Column="0" Text="Base volume" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding BaseVolume, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="2" Grid.Column="2" Text="Max volume" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding MaxVolume, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+		</Grid>
+	</StackPanel>
+</UserControl>

@@ -10,7 +10,7 @@ using System.Reactive.Linq;
 namespace Tests;
 
 [TestFixture]
-public class VehicleViewModel2Tests
+public class VehicleViewModelTests
 {
 	static ObjectModelHeader MakeHeader(string name, ObjectType type, uint checksum = 0)
 		=> new(name, type, ObjectSource.Custom, checksum);
@@ -185,9 +185,9 @@ public class VehicleViewModel2Tests
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(model.FrictionSound, Is.SameAs(viewModel.FrictionSound));
-			Assert.That(model.SimpleMotorSound, Is.SameAs(viewModel.SimpleMotorSound));
-			Assert.That(model.GearboxMotorSound, Is.SameAs(viewModel.GearboxMotorSound));
+			Assert.That(model.FrictionSound, Is.SameAs(viewModel.FrictionSound.Model));
+			Assert.That(model.SimpleMotorSound, Is.SameAs(viewModel.SimpleMotorSound.Model));
+			Assert.That(model.GearboxMotorSound, Is.SameAs(viewModel.GearboxMotorSound.Model));
 		}
 	}
 
@@ -250,10 +250,10 @@ public class VehicleViewModel2Tests
 	}
 
 	[Test]
-	public void VehicleViewModel2_SynchronizeToModel_WritesEverySubViewModelBack()
+	public void VehicleViewModel_SynchronizeToModel_WritesEverySubViewModelBack()
 	{
 		var model = MakeVehicle();
-		using var viewModel = new VehicleViewModel2(model);
+		using var viewModel = new VehicleViewModel(model);
 
 		viewModel.Components.AddBogieSpriteCommand.Execute().Subscribe();
 		viewModel.Cargo.CargoSlot1.MaxCargo = 3;
@@ -272,10 +272,10 @@ public class VehicleViewModel2Tests
 	}
 
 	[Test]
-	public void VehicleViewModel2_ExposesTheFourSubViewModels()
+	public void VehicleViewModel_ExposesTheFourSubViewModels()
 	{
 		var model = MakeVehicle();
-		using var viewModel = new VehicleViewModel2(model);
+		using var viewModel = new VehicleViewModel(model);
 
 		using (Assert.EnterMultipleScope())
 		{
@@ -287,15 +287,15 @@ public class VehicleViewModel2Tests
 	}
 
 	[Test]
-	public void FindViewModelType_PrefersThePreferredViewModel()
+	public void FindViewModelType_ReturnsTheVehicleViewModel()
 	{
 		var vmType = ObjectEditorViewModel.FindViewModelType(typeof(VehicleObject));
 
-		Assert.That(vmType, Is.EqualTo(typeof(VehicleViewModel2)));
+		Assert.That(vmType, Is.EqualTo(typeof(VehicleViewModel)));
 	}
 
 	[Test]
-	public void FindViewModelType_ReturnsTheOnlyCandidateWhenThereIsNoPreferredOne()
+	public void FindViewModelType_ReturnsTheBuildingViewModel()
 	{
 		var vmType = ObjectEditorViewModel.FindViewModelType(typeof(Definitions.ObjectModels.Objects.Building.BuildingObject));
 
@@ -494,5 +494,144 @@ public class VehicleViewModel2Tests
 		viewModel.CargoSlot2.AddCategoryCommand.Execute().Subscribe();
 
 		Assert.That(viewModel.CargoSlot2.Categories, Has.Count.EqualTo(1));
+	}
+
+	[Test]
+	public void Components_EditingCarComponentHelper_WritesThroughToTheModel()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleComponentsViewModel(model);
+
+		viewModel.AddCarComponentCommand.Execute().Subscribe();
+		viewModel.CarComponents[0].FrontBogiePosition = 7;
+		viewModel.CarComponents[0].BackBogiePosition = 8;
+		viewModel.CarComponents[0].BodySpriteIndex = 2;
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(model.CarComponents, Has.Count.EqualTo(1));
+			Assert.That(model.CarComponents[0].FrontBogiePosition, Is.EqualTo(7));
+			Assert.That(model.CarComponents[0].BackBogiePosition, Is.EqualTo(8));
+			Assert.That(model.CarComponents[0].BodySpriteIndex, Is.EqualTo(2));
+		}
+
+		viewModel.SynchronizeToModel();
+		Assert.That(model.CarComponents[0].FrontBogiePosition, Is.EqualTo(7));
+	}
+
+	[Test]
+	public void Components_EditingBodyAndBogieHelper_WritesThroughToTheModel()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleComponentsViewModel(model);
+
+		viewModel.AddBodySpriteCommand.Execute().Subscribe();
+		viewModel.AddBogieSpriteCommand.Execute().Subscribe();
+
+		viewModel.BodySprites[0].HalfLength = 5;
+		viewModel.BodySprites[0].HasSprites = true;
+		viewModel.BogieSprites[0].Width = 6;
+		viewModel.BogieSprites[0].HasSprites = true;
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(model.BodySprites, Has.Count.EqualTo(1));
+			Assert.That(model.BodySprites[0].HalfLength, Is.EqualTo(5));
+			Assert.That(model.BodySprites[0].Flags, Is.EqualTo(BodySpriteFlags.HasSprites));
+			Assert.That(model.BogieSprites, Has.Count.EqualTo(1));
+			Assert.That(model.BogieSprites[0].Width, Is.EqualTo(6));
+			Assert.That(model.BogieSprites[0].Flags, Is.EqualTo(BogieSpriteFlags.HasSprites));
+		}
+
+		viewModel.SynchronizeToModel();
+		Assert.That(model.BodySprites[0].HalfLength, Is.EqualTo(5));
+	}
+
+	[Test]
+	public void Sounds_EditingParticleEmitterHelper_WritesThroughToTheModel()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleSoundsViewModel(model);
+
+		viewModel.AddParticleEmitterCommand.Execute().Subscribe();
+		viewModel.ParticleEmitters[0].Type = EmitterAnimationType.SteamPuff1;
+		viewModel.ParticleEmitters[0].EmitterVerticalPos = 4;
+		viewModel.ParticleEmitters[0].AnimationObject = new SteamReferenceViewModel(MakeHeader("STEAM1", ObjectType.Steam));
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(model.ParticleEmitters, Has.Count.EqualTo(1));
+			Assert.That(model.ParticleEmitters[0].Type, Is.EqualTo(EmitterAnimationType.SteamPuff1));
+			Assert.That(model.ParticleEmitters[0].EmitterVerticalPos, Is.EqualTo(4));
+			Assert.That(model.ParticleEmitters[0].AnimationObject.Name, Is.EqualTo("STEAM1"));
+		}
+
+		viewModel.SynchronizeToModel();
+		Assert.That(model.ParticleEmitters[0].Type, Is.EqualTo(EmitterAnimationType.SteamPuff1));
+	}
+
+	[Test]
+	public void Sounds_EditingSoundHelperViews_WritesThroughToTheModel()
+	{
+		var model = MakeVehicle();
+		using var viewModel = new VehicleSoundsViewModel(model);
+
+		viewModel.FrictionSound.BaseFrequency = 120;
+		viewModel.SimpleMotorSound.IdleFrequency = 80;
+		viewModel.GearboxMotorSound.IdleFrequency = 90;
+
+		viewModel.SynchronizeToModel();
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(model.FrictionSound, Is.Not.Null);
+			Assert.That(model.FrictionSound!.BaseFrequency, Is.EqualTo(120));
+			Assert.That(model.SimpleMotorSound, Is.Not.Null);
+			Assert.That(model.SimpleMotorSound!.IdleFrequency, Is.EqualTo(80));
+			Assert.That(model.GearboxMotorSound, Is.Not.Null);
+			Assert.That(model.GearboxMotorSound!.IdleFrequency, Is.EqualTo(90));
+		}
+	}
+
+	[Test]
+	public void VehicleViewModel_SimpleScalarProperties_WriteThroughToTheModel()
+	{
+		var model = new VehicleObject();
+		using var viewModel = new VehicleViewModel(model);
+
+		viewModel.Mode = TransportMode.Road;
+		viewModel.Type = VehicleType.Bus;
+		viewModel.Weight = 101;
+		viewModel.Power = 202;
+		viewModel.Speed = 303;
+		viewModel.DesignedYear = 1970;
+		viewModel.ObsoleteYear = 1990;
+		viewModel.Reliability = 80;
+		viewModel.RackSpeed = 404;
+		viewModel.Flags = VehicleObjectFlags.CanReverse;
+		viewModel.CostIndex = 5;
+		viewModel.CostFactor = 600;
+		viewModel.RunCostIndex = 7;
+		viewModel.RunCostFactor = 800;
+		viewModel.SpecialColourSchemeIndex = CompanyColourType.BusAndTram;
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(model.Mode, Is.EqualTo(TransportMode.Road));
+			Assert.That(model.Type, Is.EqualTo(VehicleType.Bus));
+			Assert.That(model.Weight, Is.EqualTo(101));
+			Assert.That(model.Power, Is.EqualTo(202));
+			Assert.That(model.Speed, Is.EqualTo(303));
+			Assert.That(model.DesignedYear, Is.EqualTo(1970));
+			Assert.That(model.ObsoleteYear, Is.EqualTo(1990));
+			Assert.That(model.Reliability, Is.EqualTo(80));
+			Assert.That(model.RackSpeed, Is.EqualTo(404));
+			Assert.That(model.Flags, Is.EqualTo(VehicleObjectFlags.CanReverse));
+			Assert.That(model.CostIndex, Is.EqualTo(5));
+			Assert.That(model.CostFactor, Is.EqualTo(600));
+			Assert.That(model.RunCostIndex, Is.EqualTo(7));
+			Assert.That(model.RunCostFactor, Is.EqualTo(800));
+			Assert.That(model.CompanyColourSchemeIndex, Is.EqualTo(CompanyColourType.BusAndTram));
+		}
 	}
 }

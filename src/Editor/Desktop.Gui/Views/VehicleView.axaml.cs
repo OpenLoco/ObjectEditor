@@ -2,9 +2,9 @@ using Avalonia.Controls;
 
 namespace Gui.Views;
 
-public partial class VehicleView2 : UserControl
+public partial class VehicleView : UserControl
 {
-	public VehicleView2()
+	public VehicleView()
 	{
 		InitializeComponent();
 	}

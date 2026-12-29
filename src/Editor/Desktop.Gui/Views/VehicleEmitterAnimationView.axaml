@@ -1,0 +1,33 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	xmlns:vi="using:Gui.Views"
+	mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="180"
+	x:Class="Gui.Views.VehicleEmitterAnimationView"
+	x:DataType="vm:VehicleEmitterAnimationViewModel">
+
+	<StackPanel Spacing="8">
+		<Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+			<TextBlock Grid.Row="0" Grid.Column="0" Text="Animation type" VerticalAlignment="Center" />
+			<ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding Source={x:Static vm:VehicleEmitterAnimationViewModel.AvailableTypes}}"
+					  SelectedItem="{Binding Type, Mode=TwoWay}" HorizontalAlignment="Left" MinWidth="180" />
+
+			<TextBlock Grid.Row="1" Grid.Column="0" Text="Vertical position" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding EmitterVerticalPos, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+		</Grid>
+
+		<StackPanel Spacing="4" IsVisible="{Binding IsAnimationSet}">
+			<TextBlock Classes="section" Text="Animation object" />
+			<StackPanel Orientation="Horizontal" Spacing="6">
+				<TextBlock Text="{Binding AnimationObjectName}" VerticalAlignment="Center" MinWidth="160" />
+				<Button Content="Pick…" Command="{Binding PickAnimationObjectCommand}" ToolTip.Tip="Select the steam object that provides the animation sprites" />
+				<Button Content="✕" Classes="danger" Command="{Binding ClearAnimationObjectCommand}" IsEnabled="{Binding HasAnimationObject}" ToolTip.Tip="Clear the animation object reference" />
+			</StackPanel>
+		</StackPanel>
+	</StackPanel>
+</UserControl>

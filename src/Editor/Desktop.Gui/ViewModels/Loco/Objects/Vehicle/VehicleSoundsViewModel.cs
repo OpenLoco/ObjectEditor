@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 
@@ -31,18 +32,18 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 
 		// The loader requires the sound structure matching DrivingSoundType to be present, so make sure
 		// all three exist and write them straight back to the model.
-		FrictionSound = model.FrictionSound ?? new FrictionSound();
-		SimpleMotorSound = model.SimpleMotorSound ?? new SimpleMotorSound();
-		GearboxMotorSound = model.GearboxMotorSound ?? new GearboxMotorSound();
-		model.FrictionSound = FrictionSound;
-		model.SimpleMotorSound = SimpleMotorSound;
-		model.GearboxMotorSound = GearboxMotorSound;
+		FrictionSound = new(model.FrictionSound ?? new FrictionSound());
+		SimpleMotorSound = new(model.SimpleMotorSound ?? new SimpleMotorSound());
+		GearboxMotorSound = new(model.GearboxMotorSound ?? new GearboxMotorSound());
+		model.FrictionSound = FrictionSound.Model;
+		model.SimpleMotorSound = SimpleMotorSound.Model;
+		model.GearboxMotorSound = GearboxMotorSound.Model;
 
 		drivingSound = model.DrivingSound is { } drivingSoundModel ? new(drivingSoundModel) : null;
 
 		StartSounds = new(model.StartSounds, h => new SoundReferenceViewModel(h), list => model.StartSounds = [.. list]);
 		CrossingSounds = new(model.CrossingSounds, h => new SoundReferenceViewModel(h), list => model.CrossingSounds = [.. list]);
-		ParticleEmitters = [with(model.ParticleEmitters)];
+		ParticleEmitters = [with(model.ParticleEmitters.Select(x => new VehicleEmitterAnimationViewModel(x)).ToList())];
 
 		PickDrivingSoundCommand = ReactiveCommand.CreateFromTask(PickDrivingSoundAsync);
 		ClearDrivingSoundCommand = ReactiveCommand.Create(() => { DrivingSound = null; });
@@ -53,8 +54,8 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 			CrossingSounds, VehicleObjectLoader.Constants.MaxCrossingSounds, AddCrossingSoundAsync);
 		RemoveCrossingSoundCommand = ReactiveCommand.Create<SoundReferenceViewModel>(x => CrossingSounds.Remove(x));
 		AddParticleEmitterCommand = ListCapacity.CreateAddCommand(
-			ParticleEmitters, VehicleObjectLoader.Constants.MaxEmitterAnimations, () => new EmitterAnimation());
-		RemoveParticleEmitterCommand = ReactiveCommand.Create<EmitterAnimation>(x => ParticleEmitters.Remove(x));
+			ParticleEmitters, VehicleObjectLoader.Constants.MaxEmitterAnimations, () => new VehicleEmitterAnimationViewModel(new EmitterAnimation()));
+		RemoveParticleEmitterCommand = ReactiveCommand.Create<VehicleEmitterAnimationViewModel>(x => ParticleEmitters.Remove(x));
 
 		ParticleEmitters.ListChanged += OnParticleEmittersChanged;
 	}
@@ -139,11 +140,11 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 	public bool IsGearboxMotorSound
 		=> model.DrivingSoundType == DrivingSoundType.GearboxMotor;
 
-	public FrictionSound FrictionSound { get; }
+	public VehicleFrictionSoundViewModel FrictionSound { get; }
 
-	public SimpleMotorSound SimpleMotorSound { get; }
+	public VehicleSimpleMotorSoundViewModel SimpleMotorSound { get; }
 
-	public GearboxMotorSound GearboxMotorSound { get; }
+	public VehicleGearboxMotorSoundViewModel GearboxMotorSound { get; }
 
 	[Description("The sounds the vehicle can make when starting. Essentially it's \"horn\"")]
 	[Length(0, VehicleObjectLoader.Constants.MaxStartSounds)]
@@ -154,7 +155,7 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 	public ObjectReferenceList<SoundReferenceViewModel> CrossingSounds { get; }
 
 	[Length(0, VehicleObjectLoader.Constants.MaxEmitterAnimations)]
-	public BindingList<EmitterAnimation> ParticleEmitters { get; }
+	public BindingList<VehicleEmitterAnimationViewModel> ParticleEmitters { get; }
 
 	public ReactiveCommand<Unit, Unit> PickDrivingSoundCommand { get; }
 	public ReactiveCommand<Unit, Unit> ClearDrivingSoundCommand { get; }
@@ -163,7 +164,7 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 	public ReactiveCommand<Unit, Unit> AddCrossingSoundCommand { get; }
 	public ReactiveCommand<SoundReferenceViewModel, Unit> RemoveCrossingSoundCommand { get; }
 	public ReactiveCommand<Unit, Unit> AddParticleEmitterCommand { get; }
-	public ReactiveCommand<EmitterAnimation, Unit> RemoveParticleEmitterCommand { get; }
+	public ReactiveCommand<VehicleEmitterAnimationViewModel, Unit> RemoveParticleEmitterCommand { get; }
 
 	[Description("If 0, boat has a single wake animation. if > 0, boat has 2 wakes, offset horizontally by this value")]
 	public uint8_t ShipWakeSpacing
@@ -181,14 +182,20 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 		}
 	}
 
-	/// <summary>Writes the reference lists back to the object model.</summary>
+	/// <summary>Writes the reference lists and sound structures back to the object model.</summary>
 	public void SynchronizeToModel()
 	{
 		StartSounds.Synchronize();
 		CrossingSounds.Synchronize();
 
+		model.FrictionSound = FrictionSound.Model;
+		model.SimpleMotorSound = SimpleMotorSound.Model;
+		model.GearboxMotorSound = GearboxMotorSound.Model;
+		model.ParticleEmitters = [.. ParticleEmitters.Select(x => x.Model)];
+
 		this.RaisePropertyChanged(nameof(StartSoundsSummary));
 		this.RaisePropertyChanged(nameof(CrossingSoundsSummary));
+		this.RaisePropertyChanged(nameof(ParticleEmittersSummary));
 	}
 
 	async Task PickDrivingSoundAsync()
@@ -220,7 +227,7 @@ public class VehicleSoundsViewModel : ReactiveObject, IViewModel, IDisposable
 
 	void OnParticleEmittersChanged(object? sender, ListChangedEventArgs e)
 	{
-		model.ParticleEmitters = [.. ParticleEmitters];
+		model.ParticleEmitters = [.. ParticleEmitters.Select(x => x.Model)];
 		this.RaisePropertyChanged(nameof(ParticleEmittersSummary));
 	}
 

@@ -82,8 +82,8 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:Loco.Objects.Building.BuildingComponentsViewModel">
 			<vi:BuildingComponentsView />
 		</DataTemplate>
-		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleViewModel2">
-			<vi:VehicleView2 />
+		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleViewModel">
+			<vi:VehicleView />
 		</DataTemplate>
 		<DataTemplate DataType="vm:Loco.Objects.Vehicle.VehicleComponentsViewModel">
 			<vi:VehicleComponentsView />

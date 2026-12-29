@@ -5,8 +5,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
 	xmlns:gvm="using:Gui.ViewModels"
-	xmlns:domv="using:Definitions.ObjectModels.Objects.Vehicle"
-	xmlns:pgc="clr-namespace:Avalonia.PropertyGrid.Controls;assembly=Avalonia.PropertyGrid"
+	xmlns:vi="using:Gui.Views"
 	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="700"
 	x:Class="Gui.Views.VehicleSoundsView"
 	x:DataType="vm:VehicleSoundsViewModel">
@@ -30,24 +29,24 @@
 				</StackPanel>
 			</Border>
 
-			<Border BorderThickness="1" Padding="4" IsVisible="{Binding IsFrictionSound}">
-				<StackPanel Spacing="4">
-					<TextBlock Text="Friction sound" FontWeight="SemiBold" />
-					<pgc:PropertyGrid DataContext="{Binding FrictionSound}" IsCategoryVisible="False" />
+			<Border Classes="card" IsVisible="{Binding IsFrictionSound}">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Friction sound" />
+					<vi:VehicleFrictionSoundView DataContext="{Binding FrictionSound}" />
 				</StackPanel>
 			</Border>
 
-			<Border BorderThickness="1" Padding="4" IsVisible="{Binding IsSimpleMotorSound}">
-				<StackPanel Spacing="4">
-					<TextBlock Text="Simple motor sound" FontWeight="SemiBold" />
-					<pgc:PropertyGrid DataContext="{Binding SimpleMotorSound}" IsCategoryVisible="False" />
+			<Border Classes="card" IsVisible="{Binding IsSimpleMotorSound}">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Simple motor sound" />
+					<vi:VehicleSimpleMotorSoundView DataContext="{Binding SimpleMotorSound}" />
 				</StackPanel>
 			</Border>
 
-			<Border BorderThickness="1" Padding="4" IsVisible="{Binding IsGearboxMotorSound}">
-				<StackPanel Spacing="4">
-					<TextBlock Text="Gearbox motor sound" FontWeight="SemiBold" />
-					<pgc:PropertyGrid DataContext="{Binding GearboxMotorSound}" IsCategoryVisible="False" />
+			<Border Classes="card" IsVisible="{Binding IsGearboxMotorSound}">
+				<StackPanel Spacing="8">
+					<TextBlock Classes="section" Text="Gearbox motor sound" />
+					<vi:VehicleGearboxMotorSoundView DataContext="{Binding GearboxMotorSound}" />
 				</StackPanel>
 			</Border>
 
@@ -110,16 +109,17 @@
 					</StackPanel>
 					<ItemsControl ItemsSource="{Binding ParticleEmitters}">
 						<ItemsControl.ItemTemplate>
-							<DataTemplate x:DataType="domv:EmitterAnimation">
-								<Border BorderThickness="1" Margin="0,2" Padding="4">
+							<DataTemplate x:DataType="vm:VehicleEmitterAnimationViewModel">
+								<Border Classes="card" Margin="0,0,0,4" Padding="8">
 									<DockPanel>
 										<Button DockPanel.Dock="Right"
 												Content="✕"
 												Classes="danger"
 												VerticalAlignment="Top"
 												Command="{Binding $parent[ItemsControl].((vm:VehicleSoundsViewModel)DataContext).RemoveParticleEmitterCommand}"
-												CommandParameter="{Binding}" />
-										<pgc:PropertyGrid DataContext="{Binding}" IsCategoryVisible="False" />
+												CommandParameter="{Binding}"
+												ToolTip.Tip="Remove this particle emitter" />
+										<vi:VehicleEmitterAnimationView />
 									</DockPanel>
 								</Border>
 							</DataTemplate>

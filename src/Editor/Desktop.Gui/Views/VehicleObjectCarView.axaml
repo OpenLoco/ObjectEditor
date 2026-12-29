@@ -1,0 +1,44 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="160"
+	x:Class="Gui.Views.VehicleObjectCarView"
+	x:DataType="vm:VehicleObjectCarViewModel">
+
+	<Grid ColumnDefinitions="150,*,150,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+		<TextBlock Grid.Row="0" Grid.Column="0" Text="Front bogie position" VerticalAlignment="Center"
+				   ToolTip.Tip="Offset of the front bogie along the car" />
+		<NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding FrontBogiePosition, Mode=TwoWay}"
+					   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+					   FormatString="F0" ParsingNumberStyle="Integer" />
+
+		<TextBlock Grid.Row="0" Grid.Column="2" Text="Back bogie position" VerticalAlignment="Center"
+				   ToolTip.Tip="Offset of the back bogie along the car" />
+		<NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding BackBogiePosition, Mode=TwoWay}"
+					   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+					   FormatString="F0" ParsingNumberStyle="Integer" />
+
+		<TextBlock Grid.Row="1" Grid.Column="0" Text="Front bogie sprite index" VerticalAlignment="Center" />
+		<NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding FrontBogieSpriteIndex, Mode=TwoWay}"
+					   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+					   FormatString="F0" ParsingNumberStyle="Integer" />
+
+		<TextBlock Grid.Row="1" Grid.Column="2" Text="Back bogie sprite index" VerticalAlignment="Center" />
+		<NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding BackBogieSpriteIndex, Mode=TwoWay}"
+					   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+					   FormatString="F0" ParsingNumberStyle="Integer" />
+
+		<TextBlock Grid.Row="2" Grid.Column="0" Text="Body sprite index" VerticalAlignment="Center" />
+		<NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding BodySpriteIndex, Mode=TwoWay}"
+					   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+					   FormatString="F0" ParsingNumberStyle="Integer" />
+
+		<TextBlock Grid.Row="2" Grid.Column="2" Text="Emitter horizontal offset" VerticalAlignment="Center" />
+		<NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding EmitterHorizontalOffset, Mode=TwoWay}"
+					   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+					   FormatString="F0" ParsingNumberStyle="Integer" />
+	</Grid>
+</UserControl>

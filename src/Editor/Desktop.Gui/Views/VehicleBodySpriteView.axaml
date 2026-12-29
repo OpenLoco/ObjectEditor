@@ -1,0 +1,67 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels.Loco.Objects.Vehicle"
+	mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="300"
+	x:Class="Gui.Views.VehicleBodySpriteView"
+	x:DataType="vm:VehicleBodySpriteViewModel">
+
+	<StackPanel Spacing="8">
+		<Grid ColumnDefinitions="150,*,150,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="8">
+			<TextBlock Grid.Row="0" Grid.Column="0" Text="Flat rotation frames" VerticalAlignment="Center"
+					   ToolTip.Tip="When Has sprites is set, must be 8, 16, 32, 64 or 128" />
+			<NumericUpDown Grid.Row="0" Grid.Column="1" Value="{Binding NumFlatRotationFrames, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="0" Grid.Column="2" Text="Sloped rotation frames" VerticalAlignment="Center"
+					   ToolTip.Tip="When Has sprites is set, must be 4, 8, 16 or 32" />
+			<NumericUpDown Grid.Row="0" Grid.Column="3" Value="{Binding NumSlopedRotationFrames, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="1" Grid.Column="0" Text="Animation frames" VerticalAlignment="Center"
+					   ToolTip.Tip="When Has sprites is set, must be 1, 2 or 4" />
+			<NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding NumAnimationFrames, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="1" Grid.Column="2" Text="Cargo load frames" VerticalAlignment="Center"
+					   ToolTip.Tip="When Has sprites is set, must be between 1 and 5" />
+			<NumericUpDown Grid.Row="1" Grid.Column="3" Value="{Binding NumCargoLoadFrames, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="2" Grid.Column="0" Text="Cargo frames" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="2" Grid.Column="1" Value="{Binding NumCargoFrames, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="2" Grid.Column="2" Text="Roll frames" VerticalAlignment="Center"
+					   ToolTip.Tip="When Has sprites is set, must be 1 or 3" />
+			<NumericUpDown Grid.Row="2" Grid.Column="3" Value="{Binding NumRollFrames, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+
+			<TextBlock Grid.Row="3" Grid.Column="0" Text="Half length" VerticalAlignment="Center" />
+			<NumericUpDown Grid.Row="3" Grid.Column="1" Value="{Binding HalfLength, Mode=TwoWay}"
+						   Minimum="0" Maximum="255" Width="120" HorizontalAlignment="Left"
+						   FormatString="F0" ParsingNumberStyle="Integer" />
+		</Grid>
+
+		<StackPanel Spacing="4">
+			<TextBlock Classes="section" Text="Flags" />
+			<WrapPanel Orientation="Horizontal" ItemSpacing="12" LineSpacing="4">
+				<CheckBox IsChecked="{Binding HasSprites, Mode=TwoWay}" Content="Has sprites" />
+				<CheckBox IsChecked="{Binding RotationalSymmetry, Mode=TwoWay}" Content="Rotational symmetry" />
+				<CheckBox IsChecked="{Binding Flag02Deprecated, Mode=TwoWay}" Content="Flag 02 (deprecated)" />
+				<CheckBox IsChecked="{Binding HasGentleSprites, Mode=TwoWay}" Content="Has gentle sprites" />
+				<CheckBox IsChecked="{Binding HasSteepSprites, Mode=TwoWay}" Content="Has steep sprites" />
+				<CheckBox IsChecked="{Binding HasBrakingLights, Mode=TwoWay}" Content="Has braking lights" />
+				<CheckBox IsChecked="{Binding HasSpeedAnimation, Mode=TwoWay}" Content="Has speed animation" />
+			</WrapPanel>
+		</StackPanel>
+	</StackPanel>
+</UserControl>

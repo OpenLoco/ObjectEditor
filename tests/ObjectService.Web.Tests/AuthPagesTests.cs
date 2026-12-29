@@ -89,17 +89,42 @@ public sealed class AuthPagesTests
 		Assert.That(html, Does.Contain("Login with Discord"));
 		Assert.That(html, Does.Contain("action=\"/bff/auth/discord/start\""));
 		Assert.That(html, Does.Contain("name=\"returnUrl\" value=\"/objects\""));
+		Assert.That(html, Does.Contain("class=\"btn btn--primary btn--block auth-provider auth-provider--discord\""));
 		Assert.That(html, Does.Contain("Continue with Test Provider (Development)"));
+		Assert.That(html, Does.Contain("class=\"btn btn--secondary btn--block auth-provider\""));
 		Assert.That(html, Does.Contain("href=\"/account/login?mode=register&returnUrl=%2Fobjects\""));
+		Assert.That(html, Does.Contain("Log in with email"));
+		Assert.That(html, Does.Contain("Create account"));
 		Assert.That(html, Does.Contain("href=\"/account/forgot-password\""));
 		Assert.That(html, Does.Contain("id=\"loginEmail\""));
 		Assert.That(html, Does.Contain("type=\"email\""));
 		Assert.That(html, Does.Contain("autocomplete=\"current-password\""));
+		Assert.That(Regex.IsMatch(html, "class=\"btn btn--secondary btn--block\" type=\"submit\"[^>]*>Log in</button>"), Is.True);
 		Assert.That(html, Does.Contain("Log in as developer"));
 		Assert.That(html, Does.Contain("action=\"/bff/dev-login\""));
 		Assert.That(html, Does.Not.Contain("href=\"/dev/quick-login\""));
 		Assert.That(html, Does.Not.Contain("Dev Login"));
 		Assert.That(html, Does.Not.Contain("href=\"/account/register\""));
+		Assert.That(html.IndexOf("Login with Discord", StringComparison.Ordinal), Is.LessThan(html.IndexOf("auth-tabs", StringComparison.Ordinal)));
+		Assert.That(html.IndexOf("Login with Discord", StringComparison.Ordinal), Is.LessThan(html.IndexOf("id=\"loginEmail\"", StringComparison.Ordinal)));
+	}
+
+	[Test]
+	public async Task LoginPage_OrdersDiscordFirstRegardlessOfProviderOrder()
+	{
+		using var factory = CreateFactory(request => request.RequestUri!.AbsolutePath switch
+		{
+			"/v2/identity/external/providers" => RecordingHandler.Json(new[]
+			{
+				new DtoExternalProviderDescriptor("test", "Test Provider (Development)"),
+				new DtoExternalProviderDescriptor("discord", "Discord"),
+			}),
+			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
+		});
+
+		var html = await GetHtmlAsync(factory, "/account/login");
+
+		Assert.That(html.IndexOf("Login with Discord", StringComparison.Ordinal), Is.LessThan(html.IndexOf("Continue with Test Provider (Development)", StringComparison.Ordinal)));
 	}
 
 	[Test]
@@ -119,7 +144,9 @@ public sealed class AuthPagesTests
 		Assert.That(html, Does.Contain("id=\"registerPassword\""));
 		Assert.That(html, Does.Contain("id=\"registerConfirmPassword\""));
 		Assert.That(html, Does.Contain("href=\"/account/login?returnUrl=%2Fobjects\""));
+		Assert.That(html, Does.Contain("Log in with email"));
 		Assert.That(html, Does.Not.Contain("id=\"loginEmail\""));
+		Assert.That(html.IndexOf("Sign up with Discord", StringComparison.Ordinal), Is.LessThan(html.IndexOf("auth-tabs", StringComparison.Ordinal)));
 	}
 
 	[Test]

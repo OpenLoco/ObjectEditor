@@ -1073,8 +1073,8 @@ a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
   gap: var(--space-xs);
   padding: var(--space-xs);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
 }
 
 .auth-tab {
@@ -1083,7 +1083,7 @@ a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
   justify-content: center;
   height: 36px;
   padding: 0 var(--space-md);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1092,15 +1092,22 @@ a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
 }
 
 .auth-tab:hover {
-  background: var(--surface-subtle);
+  background: var(--surface-raised);
   color: var(--text);
   text-decoration: none;
 }
 
 .auth-tab--active,
 .auth-tab--active:hover {
-  background: var(--accent);
-  color: var(--button-primary-text);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.auth-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
 }
 
 .auth-providers {
@@ -1112,6 +1119,11 @@ a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
 .auth-provider {
   height: 44px;
   font-size: var(--text-base);
+}
+
+.auth-provider--discord {
+  height: 48px;
+  font-weight: 700;
 }
 
 .auth-provider--discord:not(:disabled) {

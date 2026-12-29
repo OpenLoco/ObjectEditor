@@ -12,13 +12,8 @@
         <div class="auth-card__header">
             <p class="eyebrow">Account</p>
             <h1>@(IsRegisterMode ? "Create your account" : "Log in")</h1>
-            <p class="lead">@(IsRegisterMode ? "Register to upload and manage objects, packs and catalogue data." : "Sign in to manage your objects, packs and catalogue data.")</p>
+            <p class="lead">@(IsRegisterMode ? "Create an account with Discord, or register with email." : "Sign in with Discord, or use your email and password.")</p>
         </div>
-
-        <nav class="auth-tabs" aria-label="Account access">
-            <a class="@(IsRegisterMode ? "auth-tab" : "auth-tab auth-tab--active")" href="@ModeHref(register: false)" aria-current="@(IsRegisterMode ? null : "page")">Log in</a>
-            <a class="@(IsRegisterMode ? "auth-tab auth-tab--active" : "auth-tab")" href="@ModeHref(register: true)" aria-current="@(IsRegisterMode ? "page" : null)">Create account</a>
-        </nav>
 
         @if (_readOnly)
         {
@@ -41,87 +36,94 @@
             @if (_providers.Count > 0)
             {
                 <div class="auth-providers">
-                    @foreach (var provider in _providers)
+                    @foreach (var provider in OrderedProviders)
                     {
                         <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
                             <AntiforgeryToken />
                             <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
-                            <button class="@(IsDiscord(provider) ? "btn btn--primary btn--block auth-provider auth-provider--discord" : "btn btn--primary btn--block auth-provider")" type="submit" disabled="@_readOnly">@ProviderLabel(provider)</button>
+                            <button class="@(IsDiscord(provider) ? "btn btn--primary btn--block auth-provider auth-provider--discord" : "btn btn--secondary btn--block auth-provider")" type="submit" disabled="@_readOnly">@ProviderLabel(provider)</button>
                         </form>
                     }
                     @if (IsRegisterMode)
                     {
-                        <p class="hint">Signing in with @string.Join(" or ", _providers.Select(p => p.DisplayName)) creates your account automatically. We only store your provider account identifier and chosen display name.</p>
+                        <p class="hint">Signing in with @string.Join(" or ", OrderedProviders.Select(p => p.DisplayName)) creates your account automatically. We only store your provider account identifier and chosen display name.</p>
                     }
                 </div>
-                <div class="auth-divider" role="separator"><span>or @(IsRegisterMode ? "register" : "sign in") with email</span></div>
+                <div class="auth-divider" role="separator"><span>or use email</span></div>
             }
 
-            @if (IsRegisterMode)
-            {
-                <EditForm Model="RegisterInput" FormName="register" method="post" OnValidSubmit="RegisterAsync">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary class="validation-summary" />
+            <div class="auth-manual">
+                <nav class="auth-tabs" aria-label="Email account access">
+                    <a class="@(IsRegisterMode ? "auth-tab" : "auth-tab auth-tab--active")" href="@ModeHref(register: false)" aria-current="@(IsRegisterMode ? null : "page")">Log in with email</a>
+                    <a class="@(IsRegisterMode ? "auth-tab auth-tab--active" : "auth-tab")" href="@ModeHref(register: true)" aria-current="@(IsRegisterMode ? "page" : null)">Create account</a>
+                </nav>
 
-                    <div class="field">
-                        <label class="field-label" for="registerUserName">Username</label>
-                        <InputText @bind-Value="RegisterInput.UserName" id="registerUserName" class="field-input" autocomplete="username" />
-                        <ValidationMessage For="() => RegisterInput.UserName" />
-                    </div>
+                @if (IsRegisterMode)
+                {
+                    <EditForm Model="RegisterInput" FormName="register" method="post" OnValidSubmit="RegisterAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="validation-summary" />
 
-                    <div class="field">
-                        <label class="field-label" for="registerEmail">Email</label>
-                        <InputText @bind-Value="RegisterInput.Email" id="registerEmail" type="email" inputmode="email" class="field-input" autocomplete="email" />
-                        <ValidationMessage For="() => RegisterInput.Email" />
-                    </div>
-
-                    <div class="field">
-                        <label class="field-label" for="registerPassword">Password</label>
-                        <InputText @bind-Value="RegisterInput.Password" id="registerPassword" type="password" class="field-input" autocomplete="new-password" />
-                        <ValidationMessage For="() => RegisterInput.Password" />
-                    </div>
-
-                    <div class="field">
-                        <label class="field-label" for="registerConfirmPassword">Confirm password</label>
-                        <InputText @bind-Value="RegisterInput.ConfirmPassword" id="registerConfirmPassword" type="password" class="field-input" autocomplete="new-password" />
-                        <ValidationMessage For="() => RegisterInput.ConfirmPassword" />
-                    </div>
-
-                    <div class="form-actions">
-                        <button class="btn btn--primary btn--block" type="submit" disabled="@_readOnly">Create account</button>
-                    </div>
-                </EditForm>
-            }
-            else
-            {
-                <EditForm Model="LoginInput" FormName="login" method="post" OnValidSubmit="LogInAsync">
-                    <DataAnnotationsValidator />
-                    <ValidationSummary class="validation-summary" />
-
-                    <div class="field">
-                        <label class="field-label" for="loginEmail">Email</label>
-                        <InputText @bind-Value="LoginInput.Email" id="loginEmail" type="email" inputmode="email" class="field-input" autocomplete="username" />
-                        <ValidationMessage For="() => LoginInput.Email" />
-                    </div>
-
-                    <div class="field">
-                        <div class="auth-field-label-row">
-                            <label class="field-label" for="loginPassword">Password</label>
-                            <a class="auth-field-link" href="/account/forgot-password">Forgot password?</a>
+                        <div class="field">
+                            <label class="field-label" for="registerUserName">Username</label>
+                            <InputText @bind-Value="RegisterInput.UserName" id="registerUserName" class="field-input" autocomplete="username" />
+                            <ValidationMessage For="() => RegisterInput.UserName" />
                         </div>
-                        <InputText @bind-Value="LoginInput.Password" id="loginPassword" type="password" class="field-input" autocomplete="current-password" />
-                        <ValidationMessage For="() => LoginInput.Password" />
-                    </div>
 
-                    <div class="form-actions">
-                        <button class="btn btn--primary btn--block" type="submit" disabled="@_readOnly">Log in</button>
-                    </div>
-                </EditForm>
+                        <div class="field">
+                            <label class="field-label" for="registerEmail">Email</label>
+                            <InputText @bind-Value="RegisterInput.Email" id="registerEmail" type="email" inputmode="email" class="field-input" autocomplete="email" />
+                            <ValidationMessage For="() => RegisterInput.Email" />
+                        </div>
 
-                <div class="auth-links">
-                    <a href="/account/resend-confirmation">Resend confirmation email</a>
-                </div>
-            }
+                        <div class="field">
+                            <label class="field-label" for="registerPassword">Password</label>
+                            <InputText @bind-Value="RegisterInput.Password" id="registerPassword" type="password" class="field-input" autocomplete="new-password" />
+                            <ValidationMessage For="() => RegisterInput.Password" />
+                        </div>
+
+                        <div class="field">
+                            <label class="field-label" for="registerConfirmPassword">Confirm password</label>
+                            <InputText @bind-Value="RegisterInput.ConfirmPassword" id="registerConfirmPassword" type="password" class="field-input" autocomplete="new-password" />
+                            <ValidationMessage For="() => RegisterInput.ConfirmPassword" />
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="@ManualSubmitClass" type="submit" disabled="@_readOnly">Create account</button>
+                        </div>
+                    </EditForm>
+                }
+                else
+                {
+                    <EditForm Model="LoginInput" FormName="login" method="post" OnValidSubmit="LogInAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="validation-summary" />
+
+                        <div class="field">
+                            <label class="field-label" for="loginEmail">Email</label>
+                            <InputText @bind-Value="LoginInput.Email" id="loginEmail" type="email" inputmode="email" class="field-input" autocomplete="username" />
+                            <ValidationMessage For="() => LoginInput.Email" />
+                        </div>
+
+                        <div class="field">
+                            <div class="auth-field-label-row">
+                                <label class="field-label" for="loginPassword">Password</label>
+                                <a class="auth-field-link" href="/account/forgot-password">Forgot password?</a>
+                            </div>
+                            <InputText @bind-Value="LoginInput.Password" id="loginPassword" type="password" class="field-input" autocomplete="current-password" />
+                            <ValidationMessage For="() => LoginInput.Password" />
+                        </div>
+
+                        <div class="form-actions">
+                            <button class="@ManualSubmitClass" type="submit" disabled="@_readOnly">Log in</button>
+                        </div>
+                    </EditForm>
+
+                    <div class="auth-links">
+                        <a href="/account/resend-confirmation">Resend confirmation email</a>
+                    </div>
+                }
+            </div>
         }
 
         @if (_isDevelopment && !_registered)
@@ -196,6 +198,12 @@
 
         return IsRegisterMode ? $"Sign up with {provider.DisplayName}" : $"Continue with {provider.DisplayName}";
     }
+
+    private IEnumerable<DtoExternalProviderDescriptor> OrderedProviders
+        => _providers.OrderByDescending(p => IsDiscord(p));
+
+    private string ManualSubmitClass
+        => _providers.Count == 0 ? "btn btn--primary btn--block" : "btn btn--secondary btn--block";
 
     private static bool IsDiscord(DtoExternalProviderDescriptor provider)
         => string.Equals(provider.Provider, "discord", StringComparison.OrdinalIgnoreCase);

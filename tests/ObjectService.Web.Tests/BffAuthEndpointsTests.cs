@@ -342,6 +342,26 @@ public sealed class BffAuthEndpointsTests
 	}
 
 	[Test]
+	public async Task DevLogin_ApiFailure_RedirectsToUnifiedAuthWithError()
+	{
+		using var factory = CreateFactory();
+		factory.Responder = request =>
+		{
+			Assert.That(request.Method, Is.EqualTo(HttpMethod.Post));
+			Assert.That(request.RequestUri!.AbsolutePath, Is.EqualTo("/v2/identity/dev-login"));
+			return RecordingHandler.Problem("{\"title\":\"Unauthorized\",\"detail\":\"Dev login is disabled\"}", HttpStatusCode.Unauthorized);
+		};
+		using var client = CreateClient(factory);
+		var (cookie, token) = CreateAntiforgery(factory);
+
+		using var response = await client.SendAsync(PostForm("/bff/dev-login", cookie, token));
+
+		Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+		Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/account/login?mode=login&error=dev_login_failed&devError=Dev%20login%20is%20disabled"));
+		Assert.That(factory.Services.GetRequiredService<BffSessionStore>().Count, Is.Zero);
+	}
+
+	[Test]
 	public async Task LinkStart_WithoutSession_ReturnsUnauthorized()
 	{
 		using var factory = CreateFactory();
@@ -653,6 +673,8 @@ internal sealed class BffEndpointsFactory : WebApplicationFactory<Program>
 
 	public string EnvironmentName { get; set; } = "Development";
 
+	public DtoServerStatus ServerStatus { get; set; } = new(false, false);
+
 	public IReadOnlyList<HttpRequestMessage> ApiRequests
 		=> Handler.Requests.Where(r => !IsLayoutRequest(r)).ToList();
 
@@ -662,7 +684,7 @@ internal sealed class BffEndpointsFactory : WebApplicationFactory<Program>
 			IsLayoutRequest(request)
 				? request.RequestUri?.AbsolutePath == "/health"
 					? RecordingHandler.Json(new { healthy = true })
-					: RecordingHandler.Json(new DtoServerStatus(false, false))
+					: RecordingHandler.Json(ServerStatus)
 				: Responder is not null
 					? Responder(request)
 					: throw new InvalidOperationException("No API response configured for this test."));

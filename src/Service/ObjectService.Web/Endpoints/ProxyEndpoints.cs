@@ -63,7 +63,7 @@ public static class ProxyEndpoints
 				}
 				catch (ApiException ex)
 				{
-					return Results.LocalRedirect($"/dev/quick-login?error={Uri.EscapeDataString(ex.Message)}");
+					return Results.LocalRedirect($"/account/login?mode=login&error=dev_login_failed&devError={Uri.EscapeDataString(ex.Message)}");
 				}
 			}).AllowAnonymous();
 		}

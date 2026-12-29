@@ -1,6 +1,7 @@
 @inherits LayoutComponentBase
 @inject ObjectServiceApiClient ApiClient
 @inject IHostEnvironment Environment
+@inject NavigationManager NavigationManager
 
 <div class="site-shell">
     <header class="site-header">
@@ -52,15 +53,9 @@
                     }
                     else
                     {
-                        <a class="btn btn--secondary btn--sm" href="/account/login">Log in</a>
-                        <a class="btn btn--primary btn--sm" href="/account/register">Register</a>
+                        <a class="btn btn--primary btn--sm" href="@LoginHref">Log in</a>
                     }
                 </div>
-            }
-
-            @if (_isDevelopment && !_isAuthenticated)
-            {
-                <a class="btn btn--secondary btn--sm" href="/dev/quick-login">Dev Login</a>
             }
 
             @if (_showDevPanel)
@@ -101,6 +96,23 @@
     private string? _userName;
     private ClaimsPrincipal? _user;
     private DtoServerDiagnostics? _diagnostics;
+
+    private string LoginHref
+    {
+        get
+        {
+            var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+            var path = relative.Split('?', '#')[0];
+            if (string.IsNullOrEmpty(path)
+                || path.StartsWith("account/", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("dev/", StringComparison.OrdinalIgnoreCase))
+            {
+                return "/account/login";
+            }
+
+            return $"/account/login?returnUrl={Uri.EscapeDataString("/" + relative)}";
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {

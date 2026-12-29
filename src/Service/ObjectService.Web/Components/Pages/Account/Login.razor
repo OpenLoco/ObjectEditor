@@ -2,21 +2,27 @@
 @inject BffAccountService AccountService
 @inject IdentityRedirectManager RedirectManager
 @inject ObjectServiceApiClient ApiClient
+@inject IHostEnvironment HostEnvironment
 @attribute [AllowAnonymous]
 
-<PageTitle>Log in - OpenLoco Object Service</PageTitle>
+<PageTitle>@(IsRegisterMode ? "Create account" : "Log in") - OpenLoco Object Service</PageTitle>
 
 <section class="auth-shell">
-    <div class="auth-card stack">
+    <div class="auth-card">
         <div class="auth-card__header">
             <p class="eyebrow">Account</p>
-            <h1>Log in</h1>
-            <p class="lead">Sign in to manage your objects, packs and catalogue data.</p>
+            <h1>@(IsRegisterMode ? "Create your account" : "Log in")</h1>
+            <p class="lead">@(IsRegisterMode ? "Register to upload and manage objects, packs and catalogue data." : "Sign in to manage your objects, packs and catalogue data.")</p>
         </div>
+
+        <nav class="auth-tabs" aria-label="Account access">
+            <a class="@(IsRegisterMode ? "auth-tab" : "auth-tab auth-tab--active")" href="@ModeHref(register: false)" aria-current="@(IsRegisterMode ? null : "page")">Log in</a>
+            <a class="@(IsRegisterMode ? "auth-tab auth-tab--active" : "auth-tab")" href="@ModeHref(register: true)" aria-current="@(IsRegisterMode ? "page" : null)">Create account</a>
+        </nav>
 
         @if (_readOnly)
         {
-            <div class="alert alert--warning">The server is in read-only mode. Logging in is not available right now.</div>
+            <div class="alert alert--warning">The server is in read-only mode. @(IsRegisterMode ? "Registration is not available right now." : "Logging in is not available right now.")</div>
         }
 
         @if (_errorMessage is not null)
@@ -24,62 +30,136 @@
             <div class="alert alert--error" role="alert">@_errorMessage</div>
         }
 
-        @if (_providers.Count > 0)
+        @if (_registered)
         {
-            <div class="stack">
-                @foreach (var provider in _providers)
-                {
-                    <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
-                        <AntiforgeryToken />
-                        <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
-                        <button class="btn btn--primary btn--full" type="submit" disabled="@_readOnly">Continue with @provider.DisplayName</button>
-                    </form>
-                }
+            <div class="alert alert--success" role="status">
+                Registration successful! Please <a href="@ModeHref(register: false)">log in</a>.
             </div>
-            <div class="auth-links"><span>Or sign in with a local account</span></div>
+        }
+        else
+        {
+            @if (_providers.Count > 0)
+            {
+                <div class="auth-providers">
+                    @foreach (var provider in _providers)
+                    {
+                        <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
+                            <AntiforgeryToken />
+                            <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
+                            <button class="@(IsDiscord(provider) ? "btn btn--primary btn--block auth-provider auth-provider--discord" : "btn btn--primary btn--block auth-provider")" type="submit" disabled="@_readOnly">@ProviderLabel(provider)</button>
+                        </form>
+                    }
+                    @if (IsRegisterMode)
+                    {
+                        <p class="hint">Signing in with @string.Join(" or ", _providers.Select(p => p.DisplayName)) creates your account automatically. We only store your provider account identifier and chosen display name.</p>
+                    }
+                </div>
+                <div class="auth-divider" role="separator"><span>or @(IsRegisterMode ? "register" : "sign in") with email</span></div>
+            }
+
+            @if (IsRegisterMode)
+            {
+                <EditForm Model="RegisterInput" FormName="register" method="post" OnValidSubmit="RegisterAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="validation-summary" />
+
+                    <div class="field">
+                        <label class="field-label" for="registerUserName">Username</label>
+                        <InputText @bind-Value="RegisterInput.UserName" id="registerUserName" class="field-input" autocomplete="username" />
+                        <ValidationMessage For="() => RegisterInput.UserName" />
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="registerEmail">Email</label>
+                        <InputText @bind-Value="RegisterInput.Email" id="registerEmail" type="email" inputmode="email" class="field-input" autocomplete="email" />
+                        <ValidationMessage For="() => RegisterInput.Email" />
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="registerPassword">Password</label>
+                        <InputText @bind-Value="RegisterInput.Password" id="registerPassword" type="password" class="field-input" autocomplete="new-password" />
+                        <ValidationMessage For="() => RegisterInput.Password" />
+                    </div>
+
+                    <div class="field">
+                        <label class="field-label" for="registerConfirmPassword">Confirm password</label>
+                        <InputText @bind-Value="RegisterInput.ConfirmPassword" id="registerConfirmPassword" type="password" class="field-input" autocomplete="new-password" />
+                        <ValidationMessage For="() => RegisterInput.ConfirmPassword" />
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn--primary btn--block" type="submit" disabled="@_readOnly">Create account</button>
+                    </div>
+                </EditForm>
+            }
+            else
+            {
+                <EditForm Model="LoginInput" FormName="login" method="post" OnValidSubmit="LogInAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="validation-summary" />
+
+                    <div class="field">
+                        <label class="field-label" for="loginEmail">Email</label>
+                        <InputText @bind-Value="LoginInput.Email" id="loginEmail" type="email" inputmode="email" class="field-input" autocomplete="username" />
+                        <ValidationMessage For="() => LoginInput.Email" />
+                    </div>
+
+                    <div class="field">
+                        <div class="auth-field-label-row">
+                            <label class="field-label" for="loginPassword">Password</label>
+                            <a class="auth-field-link" href="/account/forgot-password">Forgot password?</a>
+                        </div>
+                        <InputText @bind-Value="LoginInput.Password" id="loginPassword" type="password" class="field-input" autocomplete="current-password" />
+                        <ValidationMessage For="() => LoginInput.Password" />
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn--primary btn--block" type="submit" disabled="@_readOnly">Log in</button>
+                    </div>
+                </EditForm>
+
+                <div class="auth-links">
+                    <a href="/account/resend-confirmation">Resend confirmation email</a>
+                </div>
+            }
         }
 
-        <EditForm Model="Input" FormName="login" method="post" OnValidSubmit="LogInAsync">
-            <DataAnnotationsValidator />
-            <ValidationSummary class="validation-summary" />
-
-            <div class="field">
-                <label class="field-label" for="loginEmail">Email</label>
-                <InputText @bind-Value="Input.Email" id="loginEmail" class="field-input" autocomplete="username" />
-                <ValidationMessage For="() => Input.Email" />
+        @if (_isDevelopment && !_registered)
+        {
+            <div class="auth-dev">
+                <div class="auth-divider" role="separator"><span>Development only</span></div>
+                <p class="hint">Sign in as the configured development administrator without entering credentials.</p>
+                <form method="post" action="/bff/dev-login">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
+                    <button class="btn btn--secondary btn--block" type="submit" disabled="@_readOnly">Log in as developer</button>
+                </form>
             </div>
-
-            <div class="field">
-                <label class="field-label" for="loginPassword">Password</label>
-                <InputText @bind-Value="Input.Password" id="loginPassword" type="password" class="field-input" autocomplete="current-password" />
-                <ValidationMessage For="() => Input.Password" />
-            </div>
-
-            <div class="form-actions">
-                <button class="btn btn--primary" type="submit" disabled="@_readOnly">Log in</button>
-            </div>
-        </EditForm>
-
-        <div class="auth-links">
-            <a href="/account/register">Create an account</a>
-            <a href="/account/forgot-password">Forgot your password?</a>
-            <a href="/account/resend-confirmation">Resend confirmation email</a>
-        </div>
+        }
     </div>
 </section>
 
 @code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
     [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrlAlt { get; set; }
     [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+    [SupplyParameterFromQuery(Name = "devError")] public string? DevError { get; set; }
+    [SupplyParameterFromQuery(Name = "mode")] public string? Mode { get; set; }
 
-    [SupplyParameterFromForm(FormName = "login")] private LoginModel Input { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "login")] private LoginModel LoginInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "register")] private RegisterModel RegisterInput { get; set; } = new();
 
     private string? _errorMessage;
     private bool _readOnly;
+    private bool _registered;
+    private bool _isDevelopment;
     private List<DtoExternalProviderDescriptor> _providers = [];
 
-    private string EffectiveReturnUrl
+    private bool IsRegisterMode => string.Equals(Mode, "register", StringComparison.OrdinalIgnoreCase);
+
+    private string? LocalReturnUrl
     {
         get
         {
@@ -90,18 +170,52 @@
                 && !target.StartsWith("/\\", StringComparison.Ordinal)
                 && !target.Contains('\\')
                     ? target
-                    : "/account/manage";
+                    : null;
         }
     }
 
+    private string EffectiveReturnUrl => LocalReturnUrl ?? "/account/manage";
+
+    private string ModeHref(bool register)
+    {
+        var query = register ? "?mode=register" : string.Empty;
+        if (LocalReturnUrl is { } returnUrl)
+        {
+            query += (query.Length == 0 ? "?" : "&") + $"returnUrl={Uri.EscapeDataString(returnUrl)}";
+        }
+
+        return "/account/login" + query;
+    }
+
+    private string ProviderLabel(DtoExternalProviderDescriptor provider)
+    {
+        if (IsDiscord(provider))
+        {
+            return IsRegisterMode ? "Sign up with Discord" : "Login with Discord";
+        }
+
+        return IsRegisterMode ? $"Sign up with {provider.DisplayName}" : $"Continue with {provider.DisplayName}";
+    }
+
+    private static bool IsDiscord(DtoExternalProviderDescriptor provider)
+        => string.Equals(provider.Provider, "discord", StringComparison.OrdinalIgnoreCase);
+
     protected override async Task OnInitializedAsync()
     {
+        _isDevelopment = HostEnvironment.IsDevelopment();
         _errorMessage = Error switch
         {
             "access_denied" => "Sign-in was cancelled.",
             "oauth_failed" => "Unable to sign in with that provider. Please try again.",
-            _ => _errorMessage,
+            "dev_login_failed" when !string.IsNullOrWhiteSpace(DevError) => DevError,
+            "dev_login_failed" => "Unable to log in as the development administrator. Please try again.",
+            _ => null,
         };
+
+        if (_errorMessage is null && !string.IsNullOrWhiteSpace(DevError))
+        {
+            _errorMessage = DevError;
+        }
 
         try
         {
@@ -133,9 +247,8 @@
 
         try
         {
-            await AccountService.LoginAsync(Input.Email, Input.Password);
-            var target = string.IsNullOrWhiteSpace(ReturnUrl) ? ReturnUrlAlt : ReturnUrl;
-            RedirectManager.RedirectTo(string.IsNullOrWhiteSpace(target) ? "/account/manage" : target);
+            await AccountService.LoginAsync(LoginInput.Email, LoginInput.Password);
+            RedirectManager.RedirectTo(EffectiveReturnUrl);
         }
         catch (ApiException ex)
         {
@@ -144,6 +257,47 @@
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             _errorMessage = "Unable to reach the Object Service API. Please try again later.";
+        }
+    }
+
+    private async Task RegisterAsync()
+    {
+        if (_readOnly)
+        {
+            _errorMessage = "The server is in read-only mode. Registration is not available right now.";
+            return;
+        }
+
+        try
+        {
+            await AccountService.RegisterAsync(RegisterInput.Email, RegisterInput.UserName, RegisterInput.Password);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Registration failed." : ex.Message;
+            return;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Unable to reach the Object Service API. Please try again later.";
+            return;
+        }
+
+        try
+        {
+            await AccountService.LoginAsync(RegisterInput.Email, RegisterInput.Password);
+            if (HttpContext is not null)
+            {
+                RedirectManager.RedirectToWithStatus(EffectiveReturnUrl, "Registration successful! You are now logged in.", HttpContext);
+            }
+            else
+            {
+                RedirectManager.RedirectTo(EffectiveReturnUrl);
+            }
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _registered = true;
         }
     }
 
@@ -156,5 +310,27 @@
         [Required(ErrorMessage = "Password is required")]
         [DataType(DataType.Password)]
         public string Password { get; set; } = string.Empty;
+    }
+
+    public sealed class RegisterModel
+    {
+        [Required(ErrorMessage = "Username is required")]
+        [MinLength(3, ErrorMessage = "Username must be at least 3 characters")]
+        [MaxLength(256, ErrorMessage = "Username must be at most 256 characters")]
+        public string UserName { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
+        public string Email { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Password is required")]
+        [MinLength(6, ErrorMessage = "Password must be at least 6 characters")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Please confirm your password")]
+        [Compare(nameof(Password), ErrorMessage = "Passwords do not match")]
+        [DataType(DataType.Password)]
+        public string ConfirmPassword { get; set; } = string.Empty;
     }
 }

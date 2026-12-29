@@ -1,178 +1,24 @@
 @page "/account/register"
-@inject BffAccountService AccountService
-@inject IdentityRedirectManager RedirectManager
-@inject ObjectServiceApiClient ApiClient
+@inject NavigationManager NavigationManager
 @attribute [AllowAnonymous]
 
-<PageTitle>Register - OpenLoco Object Service</PageTitle>
-
-<section class="auth-shell">
-    <div class="auth-card stack">
-        <div class="auth-card__header">
-            <p class="eyebrow">Account</p>
-            <h1>Create an account</h1>
-            <p class="lead">Register to upload and manage objects, packs and catalogue data.</p>
-        </div>
-
-        @if (_registered)
-        {
-            <div class="alert alert--success" role="status">
-                Registration successful! Please <a href="/account/login">log in</a>.
-            </div>
-        }
-        else
-        {
-            @if (_readOnly)
-            {
-                <div class="alert alert--warning">The server is in read-only mode. Registration is not available right now.</div>
-            }
-
-            @if (_errorMessage is not null)
-            {
-                <div class="alert alert--error" role="alert">@_errorMessage</div>
-            }
-
-            @if (_providers.Count > 0)
-            {
-                <div class="stack">
-                    @foreach (var provider in _providers)
-                    {
-                        <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
-                            <AntiforgeryToken />
-                            <input type="hidden" name="returnUrl" value="/account/manage" />
-                            <button class="btn btn--primary btn--full" type="submit" disabled="@_readOnly">Continue with @provider.DisplayName</button>
-                        </form>
-                    }
-                    <p class="hint">Signing in with @string.Join(" or ", _providers.Select(p => p.DisplayName)) creates your account automatically. We only store your provider account identifier and chosen display name.</p>
-                </div>
-                <div class="auth-links"><span>Or register with a local account</span></div>
-            }
-
-            <EditForm Model="Input" FormName="register" method="post" OnValidSubmit="RegisterAsync">
-                <DataAnnotationsValidator />
-                <ValidationSummary class="validation-summary" />
-
-                <div class="field">
-                    <label class="field-label" for="registerUserName">Username</label>
-                    <InputText @bind-Value="Input.UserName" id="registerUserName" class="field-input" autocomplete="username" />
-                    <ValidationMessage For="() => Input.UserName" />
-                </div>
-
-                <div class="field">
-                    <label class="field-label" for="registerEmail">Email</label>
-                    <InputText @bind-Value="Input.Email" id="registerEmail" class="field-input" autocomplete="email" />
-                    <ValidationMessage For="() => Input.Email" />
-                </div>
-
-                <div class="field">
-                    <label class="field-label" for="registerPassword">Password</label>
-                    <InputText @bind-Value="Input.Password" id="registerPassword" type="password" class="field-input" autocomplete="new-password" />
-                    <ValidationMessage For="() => Input.Password" />
-                </div>
-
-                <div class="field">
-                    <label class="field-label" for="registerConfirmPassword">Confirm password</label>
-                    <InputText @bind-Value="Input.ConfirmPassword" id="registerConfirmPassword" type="password" class="field-input" autocomplete="new-password" />
-                    <ValidationMessage For="() => Input.ConfirmPassword" />
-                </div>
-
-                <div class="form-actions">
-                    <button class="btn btn--primary" type="submit" disabled="@_readOnly">Register</button>
-                </div>
-            </EditForm>
-        }
-
-        <div class="auth-links">
-            <a href="/account/login">Already have an account? Log in</a>
-        </div>
-    </div>
-</section>
-
 @code {
-    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+    [SupplyParameterFromQuery(Name = "returnUrl")] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "ReturnUrl")] public string? ReturnUrlAlt { get; set; }
 
-    [SupplyParameterFromForm(FormName = "register")] private RegisterModel Input { get; set; } = new();
-
-    private string? _errorMessage;
-    private bool _readOnly;
-    private bool _registered;
-    private List<DtoExternalProviderDescriptor> _providers = [];
-
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        try
+        var target = string.IsNullOrWhiteSpace(ReturnUrl) ? ReturnUrlAlt : ReturnUrl;
+        var suffix = string.Empty;
+        if (!string.IsNullOrWhiteSpace(target)
+            && target.StartsWith('/')
+            && !target.StartsWith("//", StringComparison.Ordinal)
+            && !target.StartsWith("/\\", StringComparison.Ordinal)
+            && !target.Contains('\\'))
         {
-            var status = await ApiClient.GetServerStatusAsync();
-            _readOnly = status.FrontendReadOnly;
-        }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            _readOnly = false;
-        }
-
-        try
-        {
-            _providers = [.. await ApiClient.GetExternalProvidersAsync()];
-        }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            _providers = [];
-        }
-    }
-
-    private async Task RegisterAsync()
-    {
-        if (_readOnly)
-        {
-            _errorMessage = "The server is in read-only mode. Registration is not available right now.";
-            return;
+            suffix = $"&returnUrl={Uri.EscapeDataString(target)}";
         }
 
-        try
-        {
-            await AccountService.RegisterAsync(Input.Email, Input.UserName, Input.Password);
-        }
-        catch (ApiException ex)
-        {
-            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Registration failed." : ex.Message;
-            return;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-        {
-            _errorMessage = "Unable to reach the Object Service API. Please try again later.";
-            return;
-        }
-
-        try
-        {
-            await AccountService.LoginAsync(Input.Email, Input.Password);
-            RedirectManager.RedirectToWithStatus("/account/manage", "Registration successful! You are now logged in.", HttpContext!);
-        }
-        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
-        {
-            _registered = true;
-        }
-    }
-
-    public sealed class RegisterModel
-    {
-        [Required(ErrorMessage = "Username is required")]
-        [MinLength(3, ErrorMessage = "Username must be at least 3 characters")]
-        [MaxLength(256, ErrorMessage = "Username must be at most 256 characters")]
-        public string UserName { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "Email is required")]
-        [EmailAddress(ErrorMessage = "Please enter a valid email address")]
-        public string Email { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "Password is required")]
-        [MinLength(6, ErrorMessage = "Password must be at least 6 characters")]
-        [DataType(DataType.Password)]
-        public string Password { get; set; } = string.Empty;
-
-        [Required(ErrorMessage = "Please confirm your password")]
-        [Compare(nameof(Password), ErrorMessage = "Passwords do not match")]
-        [DataType(DataType.Password)]
-        public string ConfirmPassword { get; set; } = string.Empty;
+        NavigationManager.NavigateTo($"/account/login?mode=register{suffix}", forceLoad: true);
     }
 }

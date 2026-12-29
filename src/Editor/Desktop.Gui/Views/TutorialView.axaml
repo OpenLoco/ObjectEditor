@@ -1,0 +1,131 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:tut="using:Gui.ViewModels.Loco.Tutorial"
+	mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="600"
+	x:Class="Gui.Views.TutorialView"
+	x:DataType="tut:TutorialViewModel">
+
+	<UserControl.DataTemplates>
+		<DataTemplate DataType="tut:TutorialFrameViewModel">
+			<Border Classes="card" Margin="0,0,0,8">
+				<Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch" Margin="0">
+					<Expander.Header>
+						<StackPanel Spacing="2">
+							<StackPanel Orientation="Horizontal" Spacing="8">
+								<TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+								<TextBlock Classes="subtle" Text="{Binding WordRange}" VerticalAlignment="Center" />
+							</StackPanel>
+							<TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+						</StackPanel>
+					</Expander.Header>
+					<StackPanel Spacing="8" Margin="8">
+						<ItemsControl ItemsSource="{Binding Fields}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate DataType="tut:TutorialFieldViewModel">
+									<Grid ColumnDefinitions="200,*" Margin="0,1">
+										<TextBlock Classes="muted" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+										<TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas" />
+									</Grid>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+						<StackPanel Spacing="4">
+							<TextBlock Text="Mouse events" FontWeight="SemiBold" />
+							<TextBlock Classes="muted" Text="{Binding MouseEventsEmptyText}" IsVisible="{Binding !HasMouseEvents}" />
+							<ItemsControl ItemsSource="{Binding MouseEvents}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="tut:TutorialMouseEventViewModel">
+										<Border Background="{DynamicResource SurfaceSunkenBrush}" CornerRadius="4" Padding="6" Margin="0,0,0,4">
+											<StackPanel Spacing="2">
+												<StackPanel Orientation="Horizontal" Spacing="8">
+													<TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+													<TextBlock Classes="muted" Text="{Binding Details}" VerticalAlignment="Center" TextWrapping="Wrap" />
+												</StackPanel>
+												<TextBlock Classes="subtle" Text="{Binding RawWords}" FontFamily="Cascadia Mono, Consolas" />
+											</StackPanel>
+										</Border>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</StackPanel>
+					</StackPanel>
+				</Expander>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate DataType="tut:TutorialDiagnosticViewModel">
+			<Border Classes="card" Margin="0,0,0,6">
+				<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+					<Border CornerRadius="3" Padding="6,2" VerticalAlignment="Top" Background="{DynamicResource DangerBrush}" IsVisible="{Binding IsError}">
+						<TextBlock Text="{Binding SeverityText}" Foreground="{DynamicResource DangerForegroundBrush}" FontWeight="SemiBold" FontSize="12" />
+					</Border>
+					<Border CornerRadius="3" Padding="6,2" VerticalAlignment="Top" Background="{DynamicResource WarningBrush}" IsVisible="{Binding IsWarning}">
+						<TextBlock Text="{Binding SeverityText}" Foreground="{DynamicResource WarningForegroundBrush}" FontWeight="SemiBold" FontSize="12" />
+					</Border>
+					<TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding Message}" TextWrapping="Wrap" />
+					<TextBlock Grid.Row="1" Grid.Column="1" Margin="8,2,0,0" Classes="subtle" Text="{Binding Location}" />
+				</Grid>
+			</Border>
+		</DataTemplate>
+	</UserControl.DataTemplates>
+
+	<DockPanel>
+		<Border Classes="toolbar" DockPanel.Dock="Top">
+			<StackPanel Spacing="4">
+				<TextBlock Classes="section" Text="{Binding Title}" Margin="0" />
+				<TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+				<ItemsControl ItemsSource="{Binding Stats}" IsVisible="{Binding !HasLoadError}">
+					<ItemsControl.ItemsPanel>
+						<ItemsPanelTemplate>
+							<WrapPanel Orientation="Horizontal" />
+						</ItemsPanelTemplate>
+					</ItemsControl.ItemsPanel>
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="tut:TutorialStatViewModel">
+							<Border Background="{DynamicResource SurfaceSunkenBrush}" CornerRadius="4" Padding="8,4" Margin="0,0,6,0">
+								<StackPanel Spacing="1">
+									<TextBlock Classes="subtle" Text="{Binding Label}" FontSize="11" />
+									<TextBlock Text="{Binding Value}" FontWeight="SemiBold" />
+								</StackPanel>
+							</Border>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</StackPanel>
+		</Border>
+		<ScrollViewer>
+			<StackPanel Margin="8" Spacing="8">
+				<Border Classes="card" IsVisible="{Binding HasLoadError}">
+					<StackPanel Spacing="4">
+						<TextBlock Classes="section" Text="Unable to load tutorial" Margin="0" />
+						<TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+					</StackPanel>
+				</Border>
+
+				<StackPanel Spacing="4" IsVisible="{Binding HasDiagnostics}">
+					<TextBlock Classes="section" Text="Diagnostics" Margin="0" />
+					<ItemsControl ItemsSource="{Binding Diagnostics}" />
+				</StackPanel>
+
+				<Border Classes="card" IsVisible="{Binding ShowEmptyState}">
+					<StackPanel Spacing="4">
+						<TextBlock Classes="section" Text="{Binding EmptyTitle}" Margin="0" />
+						<TextBlock Classes="muted" Text="{Binding EmptyMessage}" TextWrapping="Wrap" />
+					</StackPanel>
+				</Border>
+
+				<StackPanel Spacing="4" IsVisible="{Binding ShowTimeline}">
+					<Grid ColumnDefinitions="*,Auto">
+						<TextBlock Classes="section" Text="Timeline" Margin="0" VerticalAlignment="Center" />
+						<TextBlock Grid.Column="1" Classes="subtle" Text="{Binding LoadedFramesStatus}" VerticalAlignment="Center" />
+					</Grid>
+					<ItemsControl ItemsSource="{Binding Frames}" />
+					<Button Classes="ghost" Content="Load more frames" Command="{Binding LoadMoreFramesCommand}" IsVisible="{Binding HasMoreFrames}" HorizontalAlignment="Left" />
+				</StackPanel>
+			</StackPanel>
+		</ScrollViewer>
+	</DockPanel>
+</UserControl>

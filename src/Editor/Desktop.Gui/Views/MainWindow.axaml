@@ -18,7 +18,6 @@
 		xmlns:sys="clr-namespace:System;assembly=mscorlib"
 		xmlns:vi="using:Gui.Views"
 		xmlns:vm="using:Gui.ViewModels"
-		xmlns:vmlt="using:Gui.ViewModels.Loco.Tutorial"
 		Width="1920" Height="1080" d:DesignHeight="900" d:DesignWidth="1440" x:DataType="vm:MainWindowViewModel" Icon="/Assets/loco_icon.png" mc:Ignorable="d">
 	<!--  https://docs.avaloniaui.net/docs/0.10.x/tutorials/music-store-app/creating-a-modern-looking-window  -->
 	<Design.DataContext>
@@ -127,17 +126,6 @@
 					<ItemsRepeater.ItemTemplate>
 						<DataTemplate>
 							<ContentControl Margin="4" Content="{Binding}"/>
-						</DataTemplate>
-					</ItemsRepeater.ItemTemplate>
-				</ItemsRepeater>
-			</ScrollViewer>
-		</DataTemplate>
-		<DataTemplate DataType="vmlt:TutorialViewModel">
-			<ScrollViewer>
-				<ItemsRepeater Background="{DynamicResource SurfaceBrush}" ItemsSource="{Binding TutorialInputs}">
-					<ItemsRepeater.ItemTemplate>
-						<DataTemplate>
-							<TextBlock Margin="4,2" Text="{Binding}"/>
 						</DataTemplate>
 					</ItemsRepeater.ItemTemplate>
 				</ItemsRepeater>

@@ -4,16 +4,18 @@ namespace Definitions.Database;
 
 public class TblObjectSound : DbSubObject, IConvertibleToTable<TblObjectSound, SoundObject>
 {
-	public uint8_t ShouldLoop { get; set; }
+	public bool Loop { get; set; }
 	public uint32_t Volume { get; set; }
-	public SoundObjectData SoundObjectData { get; set; } = null!;
+	public SoundEffectWaveFormat Format { get; set; } = new();
+	public byte[] PcmData { get; set; } = [];
 
 	public static TblObjectSound FromObject(TblObject tbl, SoundObject obj)
 		=> new()
 		{
 			Parent = tbl,
-			ShouldLoop = obj.ShouldLoop,
+			Loop = obj.Loop,
 			Volume = obj.Volume,
-			SoundObjectData = obj.SoundObjectData,
+			Format = obj.Format,
+			PcmData = obj.PcmData,
 		};
 }

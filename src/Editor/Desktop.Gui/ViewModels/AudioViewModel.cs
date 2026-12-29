@@ -10,7 +10,6 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Runtime.InteropServices;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
@@ -101,7 +100,7 @@ public class AudioViewModel : ReactiveObject, IViewModel, IDisposable
 		{
 			WaveStream = new RawSourceWaveStream(
 				new MemoryStream(soundObject.PcmData),
-				AudioHelpers.SoundEffectFormatToWaveFormat(soundObject.SoundObjectData.PcmHeader));
+				AudioHelpers.SoundEffectFormatToWaveFormat(soundObject.Format));
 		}
 	}
 
@@ -296,8 +295,7 @@ public class AudioViewModel : ReactiveObject, IViewModel, IDisposable
 		var datWav = GetAsDatWav(LocoAudioType.SoundEffect);
 		if (datWav != null)
 		{
-			_soundObject.SoundObjectData.PcmHeader = datWav.Value.Header;
-			_soundObject.SoundObjectData.Length = (uint32_t)(uint)datWav.Value.Data.Length;
+			_soundObject.Format = datWav.Value.Header;
 			_soundObject.PcmData = datWav.Value.Data;
 		}
 	}

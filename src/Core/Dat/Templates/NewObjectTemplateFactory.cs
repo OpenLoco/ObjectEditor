@@ -88,7 +88,7 @@ public static class NewObjectTemplateFactory
 		=> objectType switch
 		{
 			ObjectType.InterfaceSkin => new Definitions.ObjectModels.Objects.InterfaceSkin.InterfaceSkinObject(),
-			ObjectType.Sound => new SoundObject { SoundObjectData = new() },
+			ObjectType.Sound => new SoundObject(),
 			ObjectType.Currency => new CurrencyObject(),
 			ObjectType.Steam => new SteamObject { SoundEffects = CreatePlaceholderHeaders(9) },
 			ObjectType.CliffEdge => new Definitions.ObjectModels.Objects.CliffEdge.CliffEdgeObject(),

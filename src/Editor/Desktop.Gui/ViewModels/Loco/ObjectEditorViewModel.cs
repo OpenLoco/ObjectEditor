@@ -546,8 +546,7 @@ public class ObjectEditorViewModel : BaseFileViewModel<LocoUIObjectModel>
 				return false;
 			}
 
-			soundObject.SoundObjectData.PcmHeader = datWav.Value.Header;
-			soundObject.SoundObjectData.Length = (uint32_t)(uint)datWav.Value.Data.Length;
+			soundObject.Format = datWav.Value.Header;
 			soundObject.PcmData = datWav.Value.Data;
 		}
 

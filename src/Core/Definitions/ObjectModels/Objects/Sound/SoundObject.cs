@@ -5,20 +5,16 @@ namespace Definitions.ObjectModels.Objects.Sound;
 
 public class SoundObject : ILocoStruct, ISoundData
 {
-	public uint8_t ShouldLoop { get; set; }
+	public bool Loop { get; set; }
 	public uint32_t Volume { get; set; }
-	public SoundObjectData SoundObjectData { get; set; } = null!;
+	public SoundEffectWaveFormat Format { get; set; } = new();
 	[Browsable(false)] public byte[] PcmData { get; set; } = [];
-
-	// unk
-	public uint32_t NumUnkStructs { get; set; }
-	[Browsable(false)] public byte[] UnkData { get; set; } = [];
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{
-		if (SoundObjectData?.Offset < -1) // todo: move validation into SoundObjectData
+		if (Format.SampleRate < 0)
 		{
-			yield return new ValidationResult($"{nameof(SoundObjectData.Offset)} must be -1 or non-negative.", [nameof(SoundObjectData), nameof(SoundObjectData.Offset)]);
+			yield return new ValidationResult($"{nameof(Format)}.{nameof(SoundEffectWaveFormat.SampleRate)} must not be negative.", [nameof(Format), nameof(SoundEffectWaveFormat.SampleRate)]);
 		}
 	}
 }

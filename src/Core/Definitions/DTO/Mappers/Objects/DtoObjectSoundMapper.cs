@@ -6,20 +6,21 @@ public static class DtoObjectSoundMapper
 {
 	public static DtoObjectSound ToDto(this TblObjectSound tblobjectsound) => new()
 	{
-		ShouldLoop = tblobjectsound.ShouldLoop,
+		Loop = tblobjectsound.Loop,
 		Volume = tblobjectsound.Volume,
-		SoundObjectData = tblobjectsound.SoundObjectData,
+		Format = tblobjectsound.Format,
+		PcmData = tblobjectsound.PcmData,
 		Id = tblobjectsound.Id,
 	};
 
 	public static TblObjectSound ToTblObjectSoundEntity(this DtoObjectSound model, TblObject parent) => new()
 	{
 		Parent = parent,
-		ShouldLoop = model.ShouldLoop,
+		Loop = model.Loop,
 		Volume = model.Volume,
-		SoundObjectData = model.SoundObjectData,
+		Format = model.Format,
+		PcmData = model.PcmData,
 		Id = model.Id,
 	};
 
 }
-

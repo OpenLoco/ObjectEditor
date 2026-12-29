@@ -13,13 +13,17 @@ public abstract class SoundObjectLoader : IDatObjectLoader
 {
 	public static class Constants
 	{
-		public const int NumUnkStructs = 16;
+		// OpenLoco: unknown structure size 0x10 per entry; vanilla objects have one zero-filled entry.
+		public const int UnknownStructCount = 1;
+		public const int UnknownStructSize = 16;
+		public const int SoundDataVersion = 1;
+		public const int LoopStartOffset = 8;
 	}
 
 	public static class StructSizes
 	{
 		public const int Dat = 0x0C;
-		public const int SoundObjectData = 0x1E;
+		public const int SoundDataHeader = 0x1E;
 	}
 
 	public static ObjectType ObjectType => ObjectType.Sound;
@@ -36,7 +40,7 @@ public abstract class SoundObjectLoader : IDatObjectLoader
 			// fixed
 			br.SkipStringId(); // Name offset, not part of object definition
 			br.SkipPointer(); // SoundObjectDataPtr, not part of object definition
-			model.ShouldLoop = br.ReadByte();
+			model.Loop = br.ReadByte() != 0;
 			br.SkipByte(); // 0x07 is a padding byte
 			model.Volume = br.ReadUInt32();
 
@@ -58,19 +62,14 @@ public abstract class SoundObjectLoader : IDatObjectLoader
 
 	private static void LoadVariable(LocoBinaryReader br, SoundObject model)
 	{
-		model.NumUnkStructs = br.ReadUInt32();
-		_ = br.ReadUInt32(); // unused
-		model.UnkData = br.ReadBytes((int)model.NumUnkStructs * Constants.NumUnkStructs);
+		var unknownStructCount = br.ReadUInt32();
+		_ = br.ReadUInt32(); // total sound data length, derived when saving
+		_ = br.ReadBytes((int)unknownStructCount * Constants.UnknownStructSize);
+		_ = br.ReadInt32(); // sound data version
+		_ = br.ReadInt32(); // loop start offset
+		_ = br.ReadUInt32(); // sample data length, derived from PcmData when saving
 
-		br.SkipBytes(4); // pad_00 is unused in loco
-
-		model.SoundObjectData = new SoundObjectData
-		{
-			Offset = br.ReadInt32(),
-			Length = br.ReadUInt32(),
-			PcmHeader = br.ReadSoundEffect(),
-		};
-
+		model.Format = br.ReadSoundEffect();
 		model.PcmData = br.ReadToEnd();
 	}
 
@@ -83,7 +82,7 @@ public abstract class SoundObjectLoader : IDatObjectLoader
 		{
 			bw.WriteEmptyStringId(); // Name offset, not part of object definition
 			bw.WriteEmptyPointer();
-			bw.Write(model.ShouldLoop);
+			bw.Write(model.Loop ? (uint8_t)1 : (uint8_t)0);
 			bw.WriteEmptyBytes(1); // 0x07 is a padding byte
 			bw.Write(model.Volume);
 
@@ -103,22 +102,13 @@ public abstract class SoundObjectLoader : IDatObjectLoader
 
 	private static void SaveVariable(SoundObject model, LocoBinaryWriter bw)
 	{
-		bw.Write(model.NumUnkStructs);
-		bw.Write((uint32_t)0); // unused pcm data length
-		bw.Write(model.UnkData);
-
-		var m = model.SoundObjectData;
-		bw.Write((uint32_t)0); // pad_00 is unused in loco
-		bw.Write(m.Offset);
-		bw.Write(m.Length);
-		bw.Write(m.PcmHeader.WaveFormatTag);
-		bw.Write(m.PcmHeader.Channels);
-		bw.Write(m.PcmHeader.SampleRate);
-		bw.Write(m.PcmHeader.AverageBytesPerSecond);
-		bw.Write(m.PcmHeader.BlockAlign);
-		bw.Write(m.PcmHeader.BitsPerSample);
-		bw.Write(m.PcmHeader.ExtraSize);
-
+		bw.Write((uint32_t)Constants.UnknownStructCount);
+		bw.Write((uint32_t)(StructSizes.SoundDataHeader + model.PcmData.Length));
+		bw.WriteEmptyBytes(Constants.UnknownStructCount * Constants.UnknownStructSize);
+		bw.Write(Constants.SoundDataVersion);
+		bw.Write(Constants.LoopStartOffset);
+		bw.Write((uint32_t)model.PcmData.Length);
+		bw.Write(model.Format);
 		bw.Write(model.PcmData);
 	}
 }

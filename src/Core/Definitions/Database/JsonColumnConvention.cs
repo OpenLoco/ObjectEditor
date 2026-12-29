@@ -48,7 +48,7 @@ public static class JsonColumnConvention
 		configurationBuilder.Properties<SteamImageAndHeight>().HaveConversion<JsonValueConverter<SteamImageAndHeight>>();
 		configurationBuilder.Properties<MorphemeCategory>().HaveConversion<JsonValueConverter<MorphemeCategory>>();
 		configurationBuilder.Properties<StringTableEntry>().HaveConversion<JsonValueConverter<StringTableEntry>>();
-		configurationBuilder.Properties<SoundObjectData>().HaveConversion<JsonValueConverter<SoundObjectData>>();
+		configurationBuilder.Properties<SoundEffectWaveFormat>().HaveConversion<JsonValueConverter<SoundEffectWaveFormat>>();
 		configurationBuilder.Properties<VehicleObjectCar>().HaveConversion<JsonValueConverter<VehicleObjectCar>>();
 		configurationBuilder.Properties<BodySprite>().HaveConversion<JsonValueConverter<BodySprite>>();
 		configurationBuilder.Properties<BogieSprite>().HaveConversion<JsonValueConverter<BogieSprite>>();

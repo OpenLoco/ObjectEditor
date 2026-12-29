@@ -6,10 +6,10 @@ namespace Gui.ViewModels;
 public class SoundViewModel(SoundObject model)
 	: BaseViewModel<SoundObject>(model)
 {
-	public uint8_t ShouldLoop
+	public bool Loop
 	{
-		get => Model.ShouldLoop;
-		set => Model.ShouldLoop = value;
+		get => Model.Loop;
+		set => Model.Loop = value;
 	}
 
 	public uint32_t Volume
@@ -19,10 +19,10 @@ public class SoundViewModel(SoundObject model)
 	}
 
 	[ReadOnly(true)]
-	public SoundObjectData SoundObjectData
+	public SoundEffectWaveFormat Format
 	{
-		get => Model.SoundObjectData;
-		set => Model.SoundObjectData = value;
+		get => Model.Format;
+		set => Model.Format = value;
 	}
 
 	[Browsable(false)]
@@ -30,18 +30,5 @@ public class SoundViewModel(SoundObject model)
 	{
 		get => Model.PcmData;
 		set => Model.PcmData = value;
-	}
-
-	public uint32_t NumUnkStructs
-	{
-		get => Model.NumUnkStructs;
-		set => Model.NumUnkStructs = value;
-	}
-
-	[Browsable(false)]
-	public byte[] UnkData
-	{
-		get => Model.UnkData;
-		set => Model.UnkData = value;
 	}
 }

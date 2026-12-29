@@ -19,6 +19,17 @@ public static class ExternalAuthConstants
 	public const string TestProviderClientId = "objectservice-test-provider";
 	public const string TestProviderClientSecret = "objectservice-test-provider-secret";
 	public const string DiscordGlobalNameClaimType = "urn:discord:user:global_name";
+
+	// Native/desktop public PKCE sign-in flow. The flow parameters are carried through the OAuth
+	// round-trip in the provider-protected AuthenticationProperties.
+	public const string FlowModeItem = "objectservice.flowMode";
+	public const string NativeFlow = "native";
+	public const string RedirectUriItem = "objectservice.redirectUri";
+	public const string CodeChallengeItem = "objectservice.codeChallenge";
+	public const string CodeChallengeMethodItem = "objectservice.codeChallengeMethod";
+	public const string NativeStateItem = "objectservice.nativeState";
+	public const string NativeLoginPurpose = "native-login";
+	public const string NativeClientId = "desktop-native";
 }
 
 /// <summary>Provider-neutral description of a configured external sign-in provider.</summary>

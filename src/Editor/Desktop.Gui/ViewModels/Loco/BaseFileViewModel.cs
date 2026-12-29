@@ -38,6 +38,12 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	public ReactiveCommand<Unit, Unit> SaveCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> SaveAsCommand { get; init; }
 	public ReactiveCommand<Unit, Unit> DeleteLocalFileCommand { get; init; }
+	public ReactiveCommand<Unit, Unit>? SyncToCloudCommand { get; protected set; }
+
+	[Reactive]
+	public bool SyncToCloudIsVisible { get; set; }
+
+	public string SyncToCloudText => "Upload new version";
 
 	public abstract void Load();
 	public abstract void Save();
@@ -51,6 +57,9 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 	protected virtual bool UseSaveWizard => true;
 
 	public event EventHandler<IFileViewModel>? DocumentRetargeted;
+
+	protected void NotifyDocumentRetargeted()
+		=> DocumentRetargeted?.Invoke(this, this);
 
 	protected bool AdoptSavedFile(string fileName)
 	{
@@ -175,7 +184,7 @@ public abstract class BaseFileViewModel<T> : BaseViewModelWithEditorContext<T>, 
 		};
 
 	public string ReloadText => CurrentFile.FileLocation == FileLocation.Local ? "Reload" : "Redownload";
-	public string SaveText => CurrentFile.FileLocation == FileLocation.Local ? "Save" : "Download";
+	public virtual string SaveText => CurrentFile.FileLocation == FileLocation.Local ? "Save" : "Download";
 	public string SaveAsText => $"{SaveText} As";
 	public string DeleteLocalFileText => "Delete File";
 

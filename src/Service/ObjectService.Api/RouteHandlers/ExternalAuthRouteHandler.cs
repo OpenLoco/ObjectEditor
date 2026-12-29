@@ -3,6 +3,7 @@ using Definitions.DTO.Identity;
 using Definitions.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using ObjectService.Identity.ExternalAuth;
 using System.Globalization;
@@ -45,6 +46,10 @@ public static class ExternalAuthRouteHandler
 	static async Task<IResult> ChallengeAsync(
 		string provider,
 		string? ticket,
+		[FromQuery(Name = "redirect_uri")] string? redirectUri,
+		[FromQuery(Name = "code_challenge")] string? codeChallenge,
+		[FromQuery(Name = "code_challenge_method")] string? codeChallengeMethod,
+		[FromQuery] string? state,
 		HttpContext http,
 		IExternalAuthProviderRegistry registry,
 		IBffClientAuthenticator bff,
@@ -56,6 +61,40 @@ public static class ExternalAuthRouteHandler
 		if (descriptor is null)
 		{
 			return Results.NotFound();
+		}
+
+		if (NativeAuthFlow.IsNativeChallenge(redirectUri, codeChallenge, codeChallengeMethod, state))
+		{
+			if (!string.IsNullOrEmpty(ticket))
+			{
+				return Results.Problem("Invalid native sign-in request.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (!NativeAuthFlow.IsValidLoopbackRedirectUri(redirectUri, out _))
+			{
+				return Results.Problem("Invalid redirect_uri.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (!NativeAuthFlow.IsValidPkceChallenge(codeChallenge)
+				|| !string.Equals(codeChallengeMethod, NativeAuthFlow.PkceMethodS256, StringComparison.Ordinal))
+			{
+				return Results.Problem("PKCE S256 is required.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			if (!NativeAuthFlow.IsValidState(state))
+			{
+				return Results.Problem("Invalid state.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			var nativeProperties = new AuthenticationProperties();
+			nativeProperties.Items[ExternalAuthConstants.FlowModeItem] = ExternalAuthConstants.NativeFlow;
+			nativeProperties.Items[ExternalAuthConstants.RedirectUriItem] = redirectUri!;
+			nativeProperties.Items[ExternalAuthConstants.CodeChallengeItem] = codeChallenge!;
+			nativeProperties.Items[ExternalAuthConstants.CodeChallengeMethodItem] = NativeAuthFlow.PkceMethodS256;
+			nativeProperties.Items[ExternalAuthConstants.NativeStateItem] = state!;
+
+			await http.ChallengeAsync(descriptor.Scheme, nativeProperties);
+			return Results.Empty;
 		}
 
 		if (!bff.IsConfigured)
@@ -129,8 +168,23 @@ public static class ExternalAuthRouteHandler
 		CancellationToken ct)
 	{
 		SetNoStore(http);
-		if (!bff.TryAuthenticate(http.Request.Headers.Authorization.ToString(), out var clientId)
-			|| string.IsNullOrEmpty(clientId))
+
+		var authorization = http.Request.Headers.Authorization.ToString();
+		var bffAuthenticated = bff.TryAuthenticate(authorization, out var clientId) && !string.IsNullOrEmpty(clientId);
+		var hasBasicHeader = authorization.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase);
+		var hasBearerHeader = authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+
+		if (hasBasicHeader && !bffAuthenticated)
+		{
+			return Results.Problem("Invalid client credentials.", statusCode: StatusCodes.Status401Unauthorized);
+		}
+
+		if (!bffAuthenticated && !string.IsNullOrWhiteSpace(authorization) && !hasBearerHeader)
+		{
+			return Results.Problem("Invalid client credentials.", statusCode: StatusCodes.Status401Unauthorized);
+		}
+
+		if (!bffAuthenticated && string.IsNullOrWhiteSpace(request?.CodeVerifier))
 		{
 			return Results.Problem("Invalid client credentials.", statusCode: StatusCodes.Status401Unauthorized);
 		}
@@ -140,7 +194,37 @@ public static class ExternalAuthRouteHandler
 			return Results.Problem("Invalid or expired code.", statusCode: StatusCodes.Status400BadRequest);
 		}
 
-		var consumed = await handoff.ConsumeAsync(request.Code, ExternalAuthConstants.LoginFlow, clientId, ct);
+		ConsumedHandoffCode? consumed;
+		if (bffAuthenticated)
+		{
+			consumed = await handoff.ConsumeAsync(request.Code, ExternalAuthConstants.LoginFlow, clientId!, ct);
+		}
+		else
+		{
+			if (!NativeAuthFlow.IsValidPkceVerifier(request.CodeVerifier))
+			{
+				return Results.Problem("Invalid or expired code.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			consumed = await handoff.ConsumeAsync(
+				request.Code,
+				ExternalAuthConstants.NativeLoginPurpose,
+				ExternalAuthConstants.NativeClientId,
+				ct);
+			if (consumed is null
+				|| string.IsNullOrEmpty(consumed.CodeChallenge)
+				|| !string.Equals(consumed.CodeChallengeMethod, NativeAuthFlow.PkceMethodS256, StringComparison.Ordinal))
+			{
+				return Results.Problem("Invalid or expired code.", statusCode: StatusCodes.Status400BadRequest);
+			}
+
+			var computedChallenge = NativeAuthFlow.ComputeCodeChallenge(request.CodeVerifier!);
+			if (!NativeAuthFlow.FixedTimeEquals(computedChallenge, consumed.CodeChallenge))
+			{
+				return Results.Problem("Invalid or expired code.", statusCode: StatusCodes.Status400BadRequest);
+			}
+		}
+
 		if (consumed is null)
 		{
 			return Results.Problem("Invalid or expired code.", statusCode: StatusCodes.Status400BadRequest);

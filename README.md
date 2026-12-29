@@ -32,6 +32,12 @@ A modern implementation of 'LocoTool' for Locomotion `dat` file parsing and edit
 * Edit any of the properties and save the object to use in-game
 * Export images from objects with graphics
 
+## 4. Optional account sign-in
+* Guest mode is the default and keeps all local editing and public cloud browsing/downloading available.
+* Use the account button in the title bar (or `Settings` → `Account...`) to sign in with Discord (or the Development test provider) through your system browser.
+* Signed-in users can edit and manage their own cloud objects and packs; Admins and Curators keep the same elevated permissions as the web service. Saving an edited cloud object uploads the new DAT (with its metadata) as a new cloud object version owned by your account; guest edits stay local in the downloads folder. Session tokens are stored encrypted with Windows DPAPI (or user-only file permissions on other platforms) in the editor's app-data folder, never in `settings.json`.
+* Changing the Object Service server address in settings signs you out and clears the old session so tokens are never sent to a different server.
+
 # Features
 
 ## 5.0.0+

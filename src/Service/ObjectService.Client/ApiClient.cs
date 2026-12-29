@@ -6,32 +6,104 @@ using System.Net;
 
 namespace ObjectService;
 
-public class ApiClient
+public partial class ApiClient
 {
-	public HttpClient WebClient { get; }
+	readonly object clientLock = new();
+	readonly string userAgent;
+	readonly string applicationVersion;
+	readonly IApiSessionProvider? sessionProvider;
+	readonly Func<HttpMessageHandler>? handlerFactory;
+	HttpClient webClient;
+
+	public HttpClient WebClient
+	{
+		get
+		{
+			lock (clientLock)
+			{
+				return webClient;
+			}
+		}
+	}
 
 	public ILogger Logger { get; } = null!;
 
-	public CookieContainer CookieContainer { get; set; }
+	public CookieContainer CookieContainer { get; private set; }
 
-	public ApiClient(string serverAddress, ILogger logger, string userAgent)
+	public string ServerAddress { get; private set; } = string.Empty;
+
+	public ApiClient(
+		string serverAddress,
+		ILogger logger,
+		string userAgent,
+		IApiSessionProvider? sessionProvider = null,
+		Func<HttpMessageHandler>? handlerFactory = null)
 	{
 		ArgumentNullException.ThrowIfNullOrWhiteSpace(serverAddress);
 		ArgumentNullException.ThrowIfNull(logger);
 		ArgumentNullException.ThrowIfNullOrWhiteSpace(userAgent);
 
 		Logger = logger;
+		this.userAgent = userAgent;
+		this.sessionProvider = sessionProvider;
+		this.handlerFactory = handlerFactory;
+		applicationVersion = VersionHelpers.GetCurrentAppVersion().ToString();
 		CookieContainer = new CookieContainer();
-		var handler = new HttpClientHandler() { CookieContainer = CookieContainer };
-		WebClient = new HttpClient(handler);
+		ServerAddress = serverAddress;
+		webClient = CreateHttpClient(serverAddress);
+	}
 
-		if (Uri.TryCreate(serverAddress, new(), out var serverUri))
+	/// <summary>
+	/// Switches the target server and rebuilds the underlying client (HttpClient's BaseAddress is
+	/// immutable once a request has been sent). Callers are responsible for clearing any session that
+	/// belongs to the previous server.
+	/// </summary>
+	public void SetServerAddress(string serverAddress)
+	{
+		ArgumentNullException.ThrowIfNullOrWhiteSpace(serverAddress);
+		lock (clientLock)
 		{
-			WebClient.BaseAddress = serverUri;
+			var previous = webClient;
+			ServerAddress = serverAddress;
+			CookieContainer = new CookieContainer();
+			webClient = CreateHttpClient(serverAddress);
+			previous.Dispose();
+		}
+	}
 
-			var currentAppVersion = VersionHelpers.GetCurrentAppVersion();
-			WebClient.DefaultRequestHeaders.UserAgent.ParseAdd($"{userAgent}/{currentAppVersion}");
+	HttpClient CreateHttpClient(string serverAddress)
+	{
+		var inner = CreateInnerHandler();
+		HttpMessageHandler handler = inner;
+		if (sessionProvider is not null)
+		{
+			var bearer = new BearerTokenHandler(sessionProvider) { InnerHandler = inner };
+			handler = bearer;
+		}
 
+		var client = new HttpClient(handler);
+		ConfigureClient(client, serverAddress);
+		return client;
+	}
+
+	HttpClient CreateAnonymousHttpClient()
+	{
+		var client = new HttpClient(CreateInnerHandler());
+		ConfigureClient(client, ServerAddress);
+		return client;
+	}
+
+	HttpMessageHandler CreateInnerHandler()
+		=> handlerFactory is not null
+			? handlerFactory()
+			: new HttpClientHandler { CookieContainer = CookieContainer };
+
+	void ConfigureClient(HttpClient client, string serverAddress)
+	{
+		if (Uri.TryCreate(serverAddress, UriKind.Absolute, out var serverUri))
+		{
+			client.BaseAddress = serverUri;
+			client.DefaultRequestHeaders.UserAgent.ParseAdd($"{userAgent}/{applicationVersion}");
 			Logger.LogInformation("Successfully registered object service with address \"{ServerUri}\"", serverUri);
 		}
 		else

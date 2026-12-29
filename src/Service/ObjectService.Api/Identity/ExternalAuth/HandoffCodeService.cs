@@ -7,11 +7,17 @@ using System.Text;
 
 namespace ObjectService.Identity.ExternalAuth;
 
-public sealed record ConsumedHandoffCode(UniqueObjectId UserId, string Purpose, string ClientId, string CallbackUri);
+public sealed record ConsumedHandoffCode(
+	UniqueObjectId UserId,
+	string Purpose,
+	string ClientId,
+	string CallbackUri,
+	string? CodeChallenge = null,
+	string? CodeChallengeMethod = null);
 
 public interface IHandoffCodeService
 {
-	Task<string> IssueAsync(UniqueObjectId userId, string purpose, string clientId, string callbackUri, CancellationToken cancellationToken);
+	Task<string> IssueAsync(UniqueObjectId userId, string purpose, string clientId, string callbackUri, CancellationToken cancellationToken, string? codeChallenge = null, string? codeChallengeMethod = null);
 
 	Task<ConsumedHandoffCode?> ConsumeAsync(string code, string purpose, string clientId, CancellationToken cancellationToken);
 
@@ -26,7 +32,14 @@ public sealed class HandoffCodeService(LocoDbContext db, IOptions<ExternalAuthOp
 {
 	private readonly ExternalAuthOptions _options = options.Value;
 
-	public async Task<string> IssueAsync(UniqueObjectId userId, string purpose, string clientId, string callbackUri, CancellationToken cancellationToken)
+	public async Task<string> IssueAsync(
+		UniqueObjectId userId,
+		string purpose,
+		string clientId,
+		string callbackUri,
+		CancellationToken cancellationToken,
+		string? codeChallenge = null,
+		string? codeChallengeMethod = null)
 	{
 		var now = timeProvider.GetUtcNow().UtcDateTime;
 		var ttlSeconds = string.Equals(purpose, ExternalAuthConstants.LinkTicketPurpose, StringComparison.Ordinal)
@@ -41,6 +54,8 @@ public sealed class HandoffCodeService(LocoDbContext db, IOptions<ExternalAuthOp
 			Purpose = purpose,
 			ClientId = clientId,
 			CallbackUri = callbackUri,
+			CodeChallenge = codeChallenge,
+			CodeChallengeMethod = codeChallengeMethod,
 			CreatedAtUtc = now,
 			ExpiresAtUtc = now.AddSeconds(ttlSeconds),
 		});
@@ -76,7 +91,7 @@ public sealed class HandoffCodeService(LocoDbContext db, IOptions<ExternalAuthOp
 		return await db.IdentityHandoffCodes
 			.AsNoTracking()
 			.Where(c => c.CodeHash == hash)
-			.Select(c => new ConsumedHandoffCode(c.UserId, c.Purpose, c.ClientId, c.CallbackUri))
+			.Select(c => new ConsumedHandoffCode(c.UserId, c.Purpose, c.ClientId, c.CallbackUri, c.CodeChallenge, c.CodeChallengeMethod))
 			.SingleOrDefaultAsync(cancellationToken);
 	}
 

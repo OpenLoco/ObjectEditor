@@ -7,7 +7,7 @@ namespace Definitions.ObjectModels;
 
 public class ObjectMetadata(string internalName)
 {
-	public UniqueObjectId UniqueObjectId { get; init; }
+	public UniqueObjectId UniqueObjectId { get; set; }
 
 	public string InternalName { get; init; } = internalName;
 

@@ -1,0 +1,264 @@
+<Window
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="using:Gui.ViewModels"
+	xmlns:models="using:Gui.Models"
+	xmlns:identity="using:Definitions.DTO.Identity"
+	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+	mc:Ignorable="d" d:DesignWidth="960" d:DesignHeight="760"
+	x:Class="Gui.Views.AccountWindow"
+	x:DataType="vm:AccountViewModel"
+	Title="Account - OpenLoco Object Editor"
+	WindowStartupLocation="CenterOwner"
+	WindowDecorations="Full"
+	Width="960"
+	Height="760"
+	ShowInTaskbar="False">
+
+	<DockPanel Margin="16">
+		<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+			<Button Command="{Binding CloseCommand}" Content="Close" MinWidth="90"/>
+		</StackPanel>
+
+		<Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,12">
+			<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+				<Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource PrimarySubtleBrush}" VerticalAlignment="Center">
+					<materialIcons:MaterialIcon Kind="AccountCircle" Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+				</Border>
+				<StackPanel Grid.Column="1" Spacing="2">
+					<TextBlock x:Name="AccountStatusText" FontSize="18" FontWeight="SemiBold" Text="{Binding Session.StatusText}"/>
+					<TextBlock Classes="muted" Text="{Binding Session.ServerAddress, StringFormat='Server: {0}'}"/>
+					<TextBlock Classes="muted" Text="{Binding Session.SessionExpiryText}"/>
+				</StackPanel>
+				<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+					<Button Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh account and cloud content">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Kind="Refresh" Width="16" Height="16"/>
+							<TextBlock VerticalAlignment="Center" Text="Refresh"/>
+						</StackPanel>
+					</Button>
+					<Button Classes="secondary" Command="{Binding LogoutCommand}" IsVisible="{Binding Session.IsSignedIn}">
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<materialIcons:MaterialIcon Kind="Logout" Width="16" Height="16"/>
+							<TextBlock VerticalAlignment="Center" Text="Sign out"/>
+						</StackPanel>
+					</Button>
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+			<Border x:Name="AccountErrorBanner" Classes="card" Background="{DynamicResource DangerBrush}" IsVisible="{Binding Session.HasError}">
+				<TextBlock Foreground="{DynamicResource DangerForegroundBrush}" TextWrapping="Wrap" Text="{Binding Session.ErrorMessage}"/>
+			</Border>
+			<Border Classes="card" Background="{DynamicResource DangerBrush}" IsVisible="{Binding HasOperationError}">
+				<TextBlock Foreground="{DynamicResource DangerForegroundBrush}" TextWrapping="Wrap" Text="{Binding OperationError}"/>
+			</Border>
+			<Border Classes="card" Background="{DynamicResource SuccessBrush}" IsVisible="{Binding HasStatusMessage}">
+				<TextBlock Foreground="{DynamicResource SuccessForegroundBrush}" TextWrapping="Wrap" Text="{Binding StatusMessage}"/>
+			</Border>
+		</StackPanel>
+
+		<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+			<StackPanel Spacing="12">
+				<!-- Guest sign-in panel -->
+				<Border x:Name="GuestSignInPanel" Classes="card" IsVisible="{Binding Session.IsGuest}">
+					<StackPanel Spacing="10">
+						<TextBlock Classes="section" Text="Sign in (optional)"/>
+						<TextBlock Classes="muted" TextWrapping="Wrap"
+							Text="You are browsing as a guest. Everything you can do locally and with public cloud content remains available. Sign in with Discord to upload, edit and manage your own cloud objects and packs; permissions match the web service."/>
+						<TextBlock Classes="muted" IsVisible="{Binding IsLoading}" Text="Loading sign-in providers..."/>
+						<ItemsControl x:Name="ProvidersList" ItemsSource="{Binding Providers}">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate x:DataType="identity:DtoExternalProviderDescriptor">
+									<Button Classes="primary" HorizontalAlignment="Left" Margin="0,0,0,6"
+											Command="{Binding $parent[Window].((vm:AccountViewModel)DataContext).LoginCommand}"
+											CommandParameter="{Binding Provider}">
+										<StackPanel Orientation="Horizontal" Spacing="8">
+											<materialIcons:MaterialIcon Kind="Login" Width="16" Height="16"/>
+											<TextBlock VerticalAlignment="Center" Text="{Binding DisplayName, StringFormat='Continue with {0}'}"/>
+										</StackPanel>
+									</Button>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+						<TextBlock Classes="muted" IsVisible="{Binding !HasProviders}" Text="No sign-in providers are configured on this server."/>
+					</StackPanel>
+				</Border>
+
+				<!-- Signed-in account summary -->
+				<Border x:Name="SignedInOverviewPanel" Classes="card" IsVisible="{Binding Session.IsSignedIn}">
+					<StackPanel Spacing="8">
+						<TextBlock Classes="section" Text="Account overview"/>
+						<Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+							<TextBlock Classes="muted" Grid.Row="0" Grid.Column="0" Text="Display name"/>
+							<TextBlock Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" Text="{Binding Session.DisplayName}"/>
+							<TextBlock Classes="muted" Grid.Row="1" Grid.Column="0" Text="Roles"/>
+							<TextBlock Grid.Row="1" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Session.RolesText}"/>
+							<TextBlock Classes="muted" Grid.Row="2" Grid.Column="0" Text="Permissions"/>
+							<TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Session.PermissionsText}"/>
+							<TextBlock Classes="muted" Grid.Row="3" Grid.Column="0" Text="Linked authors"/>
+							<TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" Text="{Binding Session.LinkedAuthorsText}"/>
+						</Grid>
+					</StackPanel>
+				</Border>
+
+				<!-- Signed-in cloud management -->
+				<TabControl x:Name="CloudManagementTabs" IsVisible="{Binding Session.IsSignedIn}">
+					<TabItem Header="My Objects">
+						<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+							<StackPanel Spacing="8" Margin="4">
+								<TextBlock Classes="muted" TextWrapping="Wrap"
+									Text="Objects you uploaded to this server. Open one to edit it; saving publishes the edited DAT and metadata as a new cloud version, or delete it. Admins and curators can edit any non-vanilla cloud object from the online browser."/>
+								<TextBlock Classes="muted" IsVisible="{Binding !HasMyObjects}" Text="You have not uploaded any cloud objects yet."/>
+								<ItemsControl ItemsSource="{Binding MyObjects}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate x:DataType="models:CloudObjectRow">
+											<Border Classes="card" Margin="0,0,0,6">
+												<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+													<StackPanel Grid.Column="0" Spacing="2">
+														<TextBlock FontWeight="SemiBold" Text="{Binding Title}"/>
+														<TextBlock Classes="muted" Text="{Binding DetailsText}"/>
+													</StackPanel>
+													<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+														<Button Command="{Binding $parent[Window].((vm:AccountViewModel)DataContext).OpenObjectCommand}" CommandParameter="{Binding}">
+															<StackPanel Orientation="Horizontal" Spacing="4">
+																<materialIcons:MaterialIcon Kind="Pencil" Width="16" Height="16"/>
+																<TextBlock VerticalAlignment="Center" Text="Open"/>
+															</StackPanel>
+														</Button>
+														<Button Classes="danger" Command="{Binding $parent[Window].((vm:AccountViewModel)DataContext).DeleteObjectCommand}" CommandParameter="{Binding}">
+															<StackPanel Orientation="Horizontal" Spacing="4">
+																<materialIcons:MaterialIcon Kind="DeleteForever" Width="16" Height="16"/>
+																<TextBlock VerticalAlignment="Center" Text="Delete"/>
+															</StackPanel>
+														</Button>
+													</StackPanel>
+												</Grid>
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</ScrollViewer>
+					</TabItem>
+
+					<TabItem Header="Object Packs">
+						<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+							<StackPanel Spacing="8" Margin="4">
+								<Border Classes="card">
+									<StackPanel Spacing="6">
+										<TextBlock Classes="section" Text="Create an object pack"/>
+										<TextBox PlaceholderText="Pack name" Text="{Binding NewPackName}"/>
+										<TextBox PlaceholderText="Description (optional)" Text="{Binding NewPackDescription}"/>
+										<Button x:Name="CreateObjectPackButton" Classes="primary" HorizontalAlignment="Left" Command="{Binding CreateObjectPackCommand}" IsEnabled="{Binding Session.CanCreateObjectPacks}">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"/>
+												<TextBlock VerticalAlignment="Center" Text="Create object pack"/>
+											</StackPanel>
+										</Button>
+									</StackPanel>
+								</Border>
+
+								<CheckBox x:Name="ShowAllPacksCheckBox" IsChecked="{Binding ShowAllObjectPacks, Mode=TwoWay}" IsVisible="{Binding Session.CanModifyObjectPacks}" Content="Show all object packs (curator/admin)"/>
+
+								<Border Classes="card" IsVisible="{Binding IsEditingPack}">
+									<StackPanel Spacing="6">
+										<TextBlock Classes="section" Text="Edit object pack"/>
+										<TextBox PlaceholderText="Pack name" Text="{Binding EditPackName}"/>
+										<TextBox PlaceholderText="Description (optional)" Text="{Binding EditPackDescription}"/>
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<Button Classes="primary" Command="{Binding SavePackCommand}" Content="Save changes"/>
+											<Button Command="{Binding CancelEditPackCommand}" Content="Cancel"/>
+										</StackPanel>
+									</StackPanel>
+								</Border>
+
+								<TextBlock Classes="muted" IsVisible="{Binding !HasObjectPacks}" Text="You have not created any object packs yet."/>
+								<ItemsControl ItemsSource="{Binding ObjectPacks}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate x:DataType="models:ObjectPackRow">
+											<Border Classes="card" Margin="0,0,0,6">
+												<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+													<StackPanel Grid.Column="0" Spacing="2">
+														<StackPanel Orientation="Horizontal" Spacing="6">
+															<TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+															<TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding OwnershipText}"/>
+														</StackPanel>
+														<TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding DescriptionText}"/>
+														<TextBlock Classes="muted" Text="{Binding CountsText}"/>
+													</StackPanel>
+													<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding CanModify}">
+														<Button Command="{Binding $parent[Window].((vm:AccountViewModel)DataContext).BeginEditPackCommand}" CommandParameter="{Binding}">
+															<StackPanel Orientation="Horizontal" Spacing="4">
+																<materialIcons:MaterialIcon Kind="Pencil" Width="16" Height="16"/>
+																<TextBlock VerticalAlignment="Center" Text="Edit"/>
+															</StackPanel>
+														</Button>
+														<Button Classes="danger" Command="{Binding $parent[Window].((vm:AccountViewModel)DataContext).DeleteObjectPackCommand}" CommandParameter="{Binding}">
+															<StackPanel Orientation="Horizontal" Spacing="4">
+																<materialIcons:MaterialIcon Kind="DeleteForever" Width="16" Height="16"/>
+																<TextBlock VerticalAlignment="Center" Text="Delete"/>
+															</StackPanel>
+														</Button>
+													</StackPanel>
+												</Grid>
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</ScrollViewer>
+					</TabItem>
+
+					<TabItem Header="Scenario Packs">
+						<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+							<StackPanel Spacing="8" Margin="4">
+								<Border Classes="card">
+									<StackPanel Spacing="6">
+										<TextBlock Classes="section" Text="Create a scenario pack"/>
+										<TextBox PlaceholderText="Pack name" Text="{Binding NewScenarioPackName}"/>
+										<TextBox PlaceholderText="Description (optional)" Text="{Binding NewScenarioPackDescription}"/>
+										<Button Classes="primary" HorizontalAlignment="Left" Command="{Binding CreateScenarioPackCommand}" IsEnabled="{Binding Session.CanCreateObjectPacks}">
+											<StackPanel Orientation="Horizontal" Spacing="6">
+												<materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"/>
+												<TextBlock VerticalAlignment="Center" Text="Create scenario pack"/>
+											</StackPanel>
+										</Button>
+									</StackPanel>
+								</Border>
+
+								<TextBlock Classes="muted" IsVisible="{Binding !HasScenarioPacks}" Text="You have not created any scenario packs yet."/>
+								<ItemsControl ItemsSource="{Binding ScenarioPacks}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate x:DataType="models:ScenarioPackRow">
+											<Border Classes="card" Margin="0,0,0,6">
+												<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+													<StackPanel Grid.Column="0" Spacing="2">
+														<TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+														<TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding DescriptionText}"/>
+														<TextBlock Classes="muted" Text="{Binding CountsText}"/>
+													</StackPanel>
+													<Button Grid.Column="1" Classes="danger" VerticalAlignment="Center" IsVisible="{Binding CanModify}"
+															Command="{Binding $parent[Window].((vm:AccountViewModel)DataContext).DeleteScenarioPackCommand}"
+															CommandParameter="{Binding}">
+														<StackPanel Orientation="Horizontal" Spacing="4">
+															<materialIcons:MaterialIcon Kind="DeleteForever" Width="16" Height="16"/>
+															<TextBlock VerticalAlignment="Center" Text="Delete"/>
+														</StackPanel>
+													</Button>
+												</Grid>
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</ScrollViewer>
+					</TabItem>
+				</TabControl>
+			</StackPanel>
+		</ScrollViewer>
+	</DockPanel>
+</Window>

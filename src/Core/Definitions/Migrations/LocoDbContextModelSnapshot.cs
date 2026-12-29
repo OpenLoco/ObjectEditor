@@ -15,7 +15,7 @@ namespace Definitions.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("Definitions.Database.TblAuthor", b =>
                 {
@@ -149,6 +149,14 @@ namespace Definitions.Migrations
                     b.Property<string>("ClientId")
                         .IsRequired()
                         .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeChallenge")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeChallengeMethod")
+                        .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("ConsumedAtUtc")
@@ -1334,15 +1342,19 @@ namespace Definitions.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasColumnType("json");
+
+                    b.Property<bool>("Loop")
+                        .HasColumnType("INTEGER");
+
                     b.Property<ulong>("ParentId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<byte>("ShouldLoop")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("SoundObjectData")
+                    b.Property<byte[]>("PcmData")
                         .IsRequired()
-                        .HasColumnType("json");
+                        .HasColumnType("BLOB");
 
                     b.Property<uint>("Volume")
                         .HasColumnType("INTEGER");

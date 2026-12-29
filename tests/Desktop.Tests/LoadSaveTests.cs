@@ -951,21 +951,18 @@ public class LoadSaveTests
 		{
 			using (Assert.EnterMultipleScope())
 			{
-				Assert.That(struc.ShouldLoop, Is.EqualTo(1), nameof(struc.ShouldLoop));
+				Assert.That(struc.Loop, Is.True, nameof(struc.Loop));
 				Assert.That(struc.Volume, Is.Zero, nameof(struc.Volume));
 
 				Assert.That(struc.PcmData, Has.Length.EqualTo(119666), nameof(struc.PcmData.Length));
 
-				Assert.That(struc.SoundObjectData.Length, Is.EqualTo(119662), nameof(struc.SoundObjectData.Length));
-				Assert.That(struc.SoundObjectData.Offset, Is.EqualTo(8), nameof(struc.SoundObjectData.Offset));
-
-				Assert.That(struc.SoundObjectData.PcmHeader.AverageBytesPerSecond, Is.EqualTo(44100), nameof(struc.SoundObjectData.PcmHeader.AverageBytesPerSecond));
-				Assert.That(struc.SoundObjectData.PcmHeader.BitsPerSample, Is.EqualTo(16), nameof(struc.SoundObjectData.PcmHeader.BitsPerSample));
-				Assert.That(struc.SoundObjectData.PcmHeader.BlockAlign, Is.EqualTo(2), nameof(struc.SoundObjectData.PcmHeader.BlockAlign));
-				Assert.That(struc.SoundObjectData.PcmHeader.ExtraSize, Is.Zero, nameof(struc.SoundObjectData.PcmHeader.ExtraSize));
-				Assert.That(struc.SoundObjectData.PcmHeader.Channels, Is.EqualTo(1), nameof(struc.SoundObjectData.PcmHeader.Channels));
-				Assert.That(struc.SoundObjectData.PcmHeader.SampleRate, Is.EqualTo(22050), nameof(struc.SoundObjectData.PcmHeader.SampleRate));
-				Assert.That(struc.SoundObjectData.PcmHeader.WaveFormatTag, Is.EqualTo(1), nameof(struc.SoundObjectData.PcmHeader.WaveFormatTag));
+				Assert.That(struc.Format.AverageBytesPerSecond, Is.EqualTo(44100), nameof(struc.Format.AverageBytesPerSecond));
+				Assert.That(struc.Format.BitsPerSample, Is.EqualTo(16), nameof(struc.Format.BitsPerSample));
+				Assert.That(struc.Format.BlockAlign, Is.EqualTo(2), nameof(struc.Format.BlockAlign));
+				Assert.That(struc.Format.ExtraSize, Is.Zero, nameof(struc.Format.ExtraSize));
+				Assert.That(struc.Format.Channels, Is.EqualTo(1), nameof(struc.Format.Channels));
+				Assert.That(struc.Format.SampleRate, Is.EqualTo(22050), nameof(struc.Format.SampleRate));
+				Assert.That(struc.Format.WaveFormatTag, Is.EqualTo(1), nameof(struc.Format.WaveFormatTag));
 
 				Assert.That(obj.ImageTable, Is.Null);
 			}

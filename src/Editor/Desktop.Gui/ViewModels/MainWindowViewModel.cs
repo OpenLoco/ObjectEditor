@@ -3,7 +3,9 @@ using Avalonia.Platform.Storage;
 using Common;
 using Dat.Data;
 using Dat.Templates;
+using Definitions.DTO;
 using Definitions.ObjectModels.Graphics;
+using Definitions.ObjectModels.Types;
 using DynamicData;
 using Gui.Models;
 using Gui.ViewModels.Loco.Tutorial;
@@ -54,6 +56,8 @@ public class MainWindowViewModel : ViewModelBase
 	public ReactiveCommand<Unit, Task> UseCustomPalette { get; }
 	public ReactiveCommand<Unit, Unit> EditSettingsCommand { get; }
 	public ReactiveCommand<Unit, Unit> ShowLogsCommand { get; }
+	public ReactiveCommand<Unit, Unit> OpenAccountCommand { get; }
+	public ReactiveCommand<Unit, Unit> SignOutCommand { get; }
 	public ReactiveCommand<Unit, Process?> OpenDownloadLink { get; }
 	public ReactiveCommand<Unit, Unit> DownloadLatestUpdate { get; }
 
@@ -75,6 +79,8 @@ public class MainWindowViewModel : ViewModelBase
 	public Interaction<EditorSettingsWindowViewModel, EditorSettingsWindowViewModel?> OpenEditorSettingsWindow { get; }
 
 	public Interaction<LogWindowViewModel, LogWindowViewModel?> OpenLogWindow { get; }
+
+	public Interaction<AccountViewModel, AccountViewModel?> OpenAccountWindow { get; }
 
 	public Interaction<NewObjectWizardViewModel, NewObjectWizardViewModel?> OpenNewObjectWizard { get; }
 
@@ -156,16 +162,27 @@ public class MainWindowViewModel : ViewModelBase
 		EditSettingsCommand = ReactiveCommand.CreateFromTask(async () =>
 		{
 			var vm = new EditorSettingsWindowViewModel(EditorContext.Settings, EditorContext.Logger);
-			var result = await OpenEditorSettingsWindow.Handle(vm);
+			_ = await OpenEditorSettingsWindow.Handle(vm);
 			EditorContext.Settings.Save(ObjectEditorContext.SettingsFilePathName, EditorContext.Logger);
+			await EditorContext.OnSettingsChangedAsync();
+			FolderTreeViewModel.RefreshDirectoryItems?.Execute();
 		});
 
 		OpenLogWindow = new();
 		ShowLogsCommand = ReactiveCommand.CreateFromTask(async () =>
 		{
 			var vm = new LogWindowViewModel(EditorContext.LoggerObservableLogs);
-			var result = await OpenLogWindow.Handle(vm);
+			_ = await OpenLogWindow.Handle(vm);
 		});
+
+		OpenAccountWindow = new();
+		OpenAccountCommand = ReactiveCommand.CreateFromTask(async () =>
+		{
+			var vm = new AccountViewModel(EditorContext.AccountSession, EditorContext.ObjectServiceClient, EditorContext.Logger);
+			vm.OpenObjectRequested += (_, entry) => OpenCloudObject(entry);
+			_ = await OpenAccountWindow.Handle(vm);
+		});
+		SignOutCommand = ReactiveCommand.CreateFromTask(async () => await EditorContext.AccountSession.LogoutAsync());
 
 		#region Version
 
@@ -337,6 +354,28 @@ public class MainWindowViewModel : ViewModelBase
 		{
 			CurrentTabModel.AddDocument(new ObjectEditorViewModel(fsi, EditorContext));
 		}
+	}
+
+	void OpenCloudObject(DtoObjectEntry entry)
+	{
+		var displayName = string.IsNullOrWhiteSpace(entry.DisplayName) ? entry.InternalName : entry.DisplayName;
+		var computedFileName = Path.Combine(EditorContext.Settings.DownloadFolder, $"{displayName}-{entry.Id}.dat");
+		var item = new FileSystemItem(
+			displayName,
+			computedFileName,
+			entry.Id,
+			entry.CreatedDate,
+			entry.ModifiedDate,
+			FileLocation.Online,
+			entry.ObjectSource,
+			entry.ObjectType,
+			entry.VehicleType)
+		{
+			DatChecksum = entry.DatChecksum,
+			OnlineApiEndpointGroup = OnlineApiEndpointGroup.Objects,
+		};
+
+		SetObjectViewModel(item);
 	}
 
 	/// <summary>Builds a template object from the completed wizard and opens it in a new tab.</summary>

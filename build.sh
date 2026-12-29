@@ -1,88 +1,119 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # example usage:
 # ./build.sh 1.2.3
+#
+# Produces all release archives in ./artifacts:
+#   object-editor-<version>-win-x64.zip
+#   object-editor-<version>-linux-x64.tar
+#   object-editor-<version>-osx-x64.zip     (ObjectEditor.app)
+#   object-editor-<version>-osx-arm64.zip   (ObjectEditor.app)
 
 # immediately abort script on error
-set -e
+set -euo pipefail
 
-# Define color variables for readability
-FG_BLUE=$(tput setaf 39)
-BG_BLUE=$(tput setab 39)
-FG_GREEN=$(tput setaf 46)
-BG_GREEN=$(tput setab 46)
-RESET=$(tput sgr0)
+# Define color variables for readability; tput fails when there is no terminal (eg CI), so fall back to no color.
+if command -v tput > /dev/null 2>&1 && [ -n "${TERM:-}" ]; then
+    FG_BLUE=$(tput setaf 39 2> /dev/null || true)
+    FG_GREEN=$(tput setaf 46 2> /dev/null || true)
+    RESET=$(tput sgr0 2> /dev/null || true)
+else
+    FG_BLUE=""
+    FG_GREEN=""
+    RESET=""
+fi
 
+# Always operate from the repository root, regardless of where the script is invoked from
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # 1. Get the version from the first command-line argument
-if [ -z "$1" ]; then
-    echo "Error: Please provide the version as the first argument."
+if [ -z "${1:-}" ]; then
+    echo "Error: Please provide the version as the first argument, eg ./build.sh 1.2.3"
     exit 1
 fi
 
 version="$1"
 
-echo "=== Building Object Editor v${FG_BLUE}$version${RESET} for ${FG_BLUE}$framework${RESET} ==="
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+    echo "Error: \"$version\" is not a valid semantic version (expected eg 1.2.3)."
+    exit 1
+fi
 
 # read .net version from csproj file
-framework=$(grep '<TargetFramework>' src/Editor/Desktop.Gui/Desktop.Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
+framework=$(grep -m1 '<TargetFramework>' src/Editor/Desktop.Gui/Desktop.Gui.csproj | sed 's/.*<TargetFramework>\(.*\)<\/TargetFramework>.*/\1/')
+
+if [ -z "$framework" ]; then
+    echo "Error: Unable to determine the target framework from src/Editor/Desktop.Gui/Desktop.Gui.csproj."
+    exit 1
+fi
+
+echo "=== Building Object Editor v${FG_BLUE}$version${RESET} for ${FG_BLUE}$framework${RESET} ==="
 
 # 2. Write the version to version.txt. This is read by the UI to know the current version.
 echo "$version" > src/Core/Definitions/version.txt
 
-# 3. Build the editor for different platforms
-echo "Building the ${FG_BLUE}Editor${RESET}"
-dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime win-x64
-dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime linux-x64
-dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime osx-x64
+artifacts_dir="artifacts"
+artifacts_root="$(pwd)/$artifacts_dir"
+mkdir -p "$artifacts_root"
 
-echo "Building the ${FG_BLUE}Updater${RESET}"
-dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime win-x64
-dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime linux-x64
-dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version=$version --self-contained --runtime osx-x64
+publish_rid() {
+    local rid="$1"
+    local editor_out="src/Editor/Desktop.Gui/bin/Release/$framework/$rid/publish"
+    local updater_out="src/Editor/Desktop.GuiUpdater/bin/Release/$framework/$rid/publish"
 
-# 4. Copy updater into release folders
-echo "Copying ${FG_BLUE}Updater${RESET} files into ${FG_BLUE}Gui${RESET} folders"
-cp src/Editor/Desktop.GuiUpdater/bin/Release/$framework/win-x64/publish/* src/Editor/Desktop.Gui/bin/Release/$framework/win-x64/publish
-cp src/Editor/Desktop.GuiUpdater/bin/Release/$framework/linux-x64/publish/* src/Editor/Desktop.Gui/bin/Release/$framework/linux-x64/publish
-cp src/Editor/Desktop.GuiUpdater/bin/Release/$framework/osx-x64/publish/* src/Editor/Desktop.Gui/bin/Release/$framework/osx-x64/publish
+    echo "Building the ${FG_BLUE}Editor${RESET} ($rid)"
+    dotnet publish src/Editor/Desktop.Gui/Desktop.Gui.csproj -c Release -p:WarningLevel=0 -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
 
-# 4.5 Remove debug symbol (.pdb) files from the publish folders before archiving.
-# These are not needed by end users but otherwise inflate the release archives by
-# ~100MB on Windows (native libSkiaSharp.pdb / libHarfBuzzSharp.pdb are the big ones).
-echo "Deleting debug symbol (.pdb) files from the publish folders"
-find src/Editor/Desktop.Gui/bin/Release/$framework/win-x64/publish -name '*.pdb' -delete
-find src/Editor/Desktop.Gui/bin/Release/$framework/linux-x64/publish -name '*.pdb' -delete
-find src/Editor/Desktop.Gui/bin/Release/$framework/osx-x64/publish -name '*.pdb' -delete
+    echo "Building the ${FG_BLUE}Updater${RESET} ($rid)"
+    dotnet publish src/Editor/Desktop.GuiUpdater/Desktop.GuiUpdater.csproj -c Release -p:PublishSingleFile=true -p:Version="$version" --self-contained --runtime "$rid"
 
-# 5. Create the zip and tar archives
-pushd "src/Editor/Desktop.Gui/bin/Release/$framework/"
+    # Copy updater into the editor publish folder
+    cp -R "$updater_out"/. "$editor_out"/
 
-echo "Zipping ${FG_BLUE}win-x64${RESET}"
-pushd "win-x64/publish"
-zip -r "object-editor-$version-win-x64.zip" .
-mv "object-editor-$version-win-x64.zip" ../../..
-popd
+    # Debug symbols are not needed by end users but inflate the archives by ~100MB.
+    find "$editor_out" -name '*.pdb' -delete
+}
 
-echo "Zipping ${FG_BLUE}linux-x64${RESET}"
-pushd "linux-x64/publish"
-chmod +x "./ObjectEditor"
-chmod +x "./ObjectEditorUpdater"
-# error happens if you make tar file inside the dir its zipping. hack is to touch it first then exclude it
-touch "object-editor-$version-linux-x64.tar"
-tar --exclude="object-editor-$version-linux-x64.tar" -jcf "object-editor-$version-linux-x64.tar" .
-mv "object-editor-$version-linux-x64.tar" ../../..
-popd
+build_windows() {
+    local rid="win-x64"
+    local publish="src/Editor/Desktop.Gui/bin/Release/$framework/$rid/publish"
+    local archive="$artifacts_root/object-editor-$version-$rid.zip"
 
-echo "Zipping ${FG_BLUE}osx-x64${RESET}"
-pushd "osx-x64/publish"
-chmod +x "./ObjectEditor"
-chmod +x "./ObjectEditorUpdater"
-# error happens if you make tar file inside the dir its zipping. hack is to touch it first then exclude it
-touch "object-editor-$version-osx-x64.tar"
-tar --exclude="object-editor-$version-osx-x64.tar" -jcf "object-editor-$version-osx-x64.tar" .
-mv "object-editor-$version-osx-x64.tar" ../../..
-popd
+    publish_rid "$rid"
 
-popd
-echo "=== Build and packaging ${FG_GREEN}complete${RESET}! ==="
+    echo "Zipping ${FG_BLUE}$rid${RESET}"
+    rm -f "$archive"
+    (cd "$publish" && zip -r -q "$archive" .)
+}
+
+build_linux() {
+    local rid="linux-x64"
+    local publish="src/Editor/Desktop.Gui/bin/Release/$framework/$rid/publish"
+    local archive="$artifacts_root/object-editor-$version-$rid.tar"
+
+    publish_rid "$rid"
+
+    echo "Packaging ${FG_BLUE}$rid${RESET}"
+    chmod +x "$publish/ObjectEditor" "$publish/ObjectEditorUpdater"
+    rm -f "$archive"
+    tar -jcf "$archive" -C "$publish" .
+}
+
+build_macos() {
+    local rid="$1"
+    local publish="src/Editor/Desktop.Gui/bin/Release/$framework/$rid/publish"
+    local archive="$artifacts_root/object-editor-$version-$rid.zip"
+
+    publish_rid "$rid"
+
+    echo "Creating ${FG_BLUE}macOS .app bundle ($rid)${RESET}"
+    ./scripts/package-macos.sh --version "$version" --rid "$rid" --publish-dir "$publish" --output "$archive"
+}
+
+build_windows
+build_linux
+build_macos "osx-x64"
+build_macos "osx-arm64"
+
+echo "=== Build and packaging ${FG_GREEN}complete${RESET}! Artifacts are in ${FG_BLUE}$artifacts_dir${RESET} ==="
+ls -1 "$artifacts_root"/object-editor-* 2> /dev/null || true

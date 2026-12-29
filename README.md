@@ -209,14 +209,46 @@ Releases are built and published by the [`Release` workflow](.github/workflows/r
 1. Create and push the tag, e.g. `./tag.sh 5.14.0` (or `git tag -a 5.14.0 -m "tag 5.14.0" && git push origin refs/tags/5.14.0`).
    - Tags must be bare `MAJOR.MINOR.PATCH` versions (no `v` prefix, no prerelease suffix) because the in-app updater parses the tag name as a semantic version.
    - `tag.sh` refuses to run if the tag already exists locally or on the remote, because pushing an existing tag is a no-op and the release would silently never run.
-2. The workflow runs the tests, builds the editor and updater for `win-x64`, `linux-x64` and `osx-x64`, and creates a **draft** GitHub release with the archives attached.
+2. The workflow runs the tests, builds the editor and updater for `win-x64`, `linux-x64`, `osx-arm64` and `osx-x64`, and creates a **draft** GitHub release with the archives attached:
+   - Windows: `object-editor-<version>-win-x64.zip`
+   - Linux: `object-editor-<version>-linux-x64.tar`
+   - macOS (Apple Silicon): `object-editor-<version>-osx-arm64.zip` containing `ObjectEditor.app`
+   - macOS (Intel): `object-editor-<version>-osx-x64.zip` containing `ObjectEditor.app`
 3. Fill in the release notes on GitHub and publish the draft.
 
 If a release fails part-way through, re-run the workflow from the Actions tab (`Run workflow`, selecting the version tag as the ref) rather than deleting and re-pushing the tag. The workflow refuses to overwrite a release that has already been published, but will happily replace a leftover draft.
 
 The workflow requires the `SIXLABORS_LICENSE_KEY` and `AVALONIA_LICENSE_KEY` repository secrets (Settings > Secrets and variables > Actions); the build fails with a clear error if either is missing.
 
-`build.sh` is still available for producing the same archives locally.
+`build.sh` is still available for producing the same archives locally, e.g. `./build.sh 5.14.0` (outputs go to `artifacts/`). On macOS it uses the same [`scripts/package-macos.sh`](scripts/package-macos.sh) script as CI, so local bundles match the release bundles.
+
+## macOS app bundle
+The macOS release artifacts are proper `ObjectEditor.app` bundles assembled by [`scripts/package-macos.sh`](scripts/package-macos.sh):
+
+```
+ObjectEditor.app/
+  Contents/
+    Info.plist              bundle id com.openloco.objecteditor, version from the release tag,
+                            LSMinimumSystemVersion 15.0 (.NET 10 minimum), category, hi-DPI
+    PkgInfo                 APPL????
+    MacOS/
+      ObjectEditor          self-contained .NET editor executable + native libraries
+      ObjectEditorUpdater   self-contained in-app updater
+      ...                   remaining self-contained runtime files
+    Resources/
+      loco_icon.icns        multi-resolution Apple icon
+```
+
+The packaging script validates the Info.plist (`plutil -lint`), the `.icns` header, the executable architecture (`lipo`/`file` and Mach-O magic), signs the bundle with `codesign`, verifies it with `codesign --verify --deep --strict`, and checks the resulting archive contains the expected bundle layout.
+
+By default the bundle is **ad-hoc signed** (`codesign --sign -`), which is sufficient for locally built bundles but is not notarized; users who download the release zip may need to right-click `ObjectEditor.app` and choose **Open** (or clear the quarantine attribute with `xattr -dr com.apple.quarantine ObjectEditor.app`). To produce a Developer ID signed and notarized release, configure these optional repository secrets:
+
+- `MACOS_CERTIFICATE_P12` – base64-encoded Developer ID Application `.p12` certificate
+- `MACOS_CERTIFICATE_PASSWORD` – password for the `.p12`
+- `MACOS_SIGN_IDENTITY` – signing identity name shown by `security find-identity -v -p codesigning`
+- `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_TEAM_ID`, `MACOS_NOTARY_PASSWORD` – Apple notarization credentials
+
+If import/signing/notarization secrets are not configured, the build still succeeds with an ad-hoc signed bundle. The in-app updater downloads the arch-matching `osx-<arch>.zip`, extracts the new `ObjectEditor.app` bundle beside the installed one, swaps it in safely, restores executable permissions and relaunches the bundle through `open`.
 
 # Database Schema Migration
 - `dotnet ef migrations add <MigrationName>`

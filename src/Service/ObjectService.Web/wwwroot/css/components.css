@@ -1061,6 +1061,124 @@ a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
   gap: var(--space-xs);
 }
 
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+
+.auth-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 var(--space-md);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--transition), color var(--transition);
+}
+
+.auth-tab:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.auth-tab--active,
+.auth-tab--active:hover {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.auth-manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.auth-providers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.auth-provider {
+  height: 44px;
+  font-size: var(--text-base);
+}
+
+.auth-provider--discord {
+  height: 48px;
+  font-weight: 700;
+}
+
+.auth-provider--discord:not(:disabled) {
+  background: #5865f2;
+  color: #ffffff;
+}
+
+.auth-provider--discord:hover:not(:disabled) {
+  background: #5865f2;
+  color: #ffffff;
+  filter: brightness(1.08);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth-field-label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.auth-field-link {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.auth-dev {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+}
+
 .auth-links {
   display: flex;
   flex-wrap: wrap;
@@ -1172,6 +1290,7 @@ a.health-pill--link.health-pill--unhealthy:hover { color: var(--danger); }
 @media (max-width: 720px) {
   .panel { padding: var(--space-lg); }
   .auth-card { padding: var(--space-xl); }
+  .auth-tabs { grid-template-columns: minmax(0, 1fr); }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .relation-grid { grid-template-columns: minmax(0, 1fr); }
   .string-row { grid-template-columns: minmax(0, 1fr); }

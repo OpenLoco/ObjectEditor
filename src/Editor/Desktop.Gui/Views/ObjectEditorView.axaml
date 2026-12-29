@@ -15,7 +15,7 @@
 	x:DataType="vm:ObjectEditorViewModel">
 
 	<DockPanel Background="{DynamicResource SurfaceElevatedBrush}">
-		<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="4" Margin="4">
+		<WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" Margin="4">
 			<Button Classes="icon" Command="{Binding ExportUncompressedCommand}" ToolTip.Tip="Export as uncompressed DAT">
 				<materialIcons:MaterialIcon Kind="FileExport" Width="16" Height="16"/>
 			</Button>
@@ -47,7 +47,7 @@
 					<materialIcons:MaterialIcon Kind="Plus" Width="16" Height="16"/>
 				</Button>
 			</StackPanel>
-		</StackPanel>
+		</WrapPanel>
 
 		<ItemsControl ItemsSource="{Binding ViewModelGroups}">
 			<ItemsControl.ItemsPanel>

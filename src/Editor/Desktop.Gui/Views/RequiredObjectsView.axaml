@@ -10,7 +10,7 @@
 
 	<DockPanel>
 		<Border Classes="toolbar" DockPanel.Dock="Top">
-			<StackPanel Orientation="Horizontal" Spacing="4">
+			<WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
 				<Button Classes="toolbar" Command="{Binding AddItemCommand}"
 						ToolTip.Tip="Select and add an object from the current folder to the list">
 					Add object
@@ -38,7 +38,7 @@
 				</Button>
 				<TextBlock Classes="muted" VerticalAlignment="Center" Margin="4,0"
 						   Text="{Binding Items.Count, StringFormat='({0} items)'}" />
-			</StackPanel>
+			</WrapPanel>
 		</Border>
 		<DataGrid
 			ItemsSource="{Binding Items}"

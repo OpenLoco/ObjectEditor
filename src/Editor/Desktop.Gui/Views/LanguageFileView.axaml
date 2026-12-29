@@ -24,15 +24,15 @@
 			</StackPanel>
 		</Border>
 
-		<Grid>
-			<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasError}">
+		<Grid RowDefinitions="Auto,*">
+			<Border Grid.Row="0" Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasError}">
 				<StackPanel Spacing="6">
 					<TextBlock Text="Unable to load language file" Classes="section"/>
 					<TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap"/>
 				</StackPanel>
 			</Border>
 
-			<DockPanel IsVisible="{Binding HasContent}">
+			<DockPanel Grid.Row="1" IsVisible="{Binding HasContent}">
 				<Border Classes="toolbar" DockPanel.Dock="Top" BorderThickness="0,0,0,1">
 					<WrapPanel Orientation="Horizontal">
 						<TextBox Width="260" Margin="0,0,8,0" PlaceholderText="Search character, code or index" Text="{Binding SearchText, Mode=TwoWay}"/>

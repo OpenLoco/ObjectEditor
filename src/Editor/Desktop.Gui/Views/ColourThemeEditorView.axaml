@@ -9,9 +9,9 @@
 	x:DataType="vm:ColourThemeEditorViewModel">
 
 	<DockPanel Margin="8">
-		<Border Classes="card" DockPanel.Dock="Top" Margin="0,0,0,8">
+		<Border x:Name="HeaderCard" Classes="card" DockPanel.Dock="Top" Margin="0,0,0,8">
 			<StackPanel Spacing="8">
-				<StackPanel Orientation="Horizontal" Spacing="8">
+				<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
 					<TextBlock Text="Light mode theme:" VerticalAlignment="Center"/>
 					<ComboBox ItemsSource="{Binding Themes}" SelectedItem="{Binding LightModeTheme}" MinWidth="180">
 						<ComboBox.ItemTemplate>
@@ -28,8 +28,8 @@
 							</DataTemplate>
 						</ComboBox.ItemTemplate>
 					</ComboBox>
-				</StackPanel>
-				<StackPanel Orientation="Horizontal" Spacing="8">
+				</WrapPanel>
+				<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
 					<TextBlock Text="Edit theme:" VerticalAlignment="Center"/>
 					<ComboBox x:Name="EditThemeComboBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding SelectedTheme}" MinWidth="220">
 						<ComboBox.ItemTemplate>
@@ -45,15 +45,15 @@
 					<Button Content="Reset" Command="{Binding ResetThemeCommand}" ToolTip.Tip="Reset the selected theme to its default colours"/>
 					<TextBlock Classes="muted" Text="Built-in" IsVisible="{Binding SelectedTheme.IsBuiltIn}" VerticalAlignment="Center"/>
 					<TextBlock Classes="muted" Text="Custom" IsVisible="{Binding SelectedTheme.IsCustom}" VerticalAlignment="Center"/>
-				</StackPanel>
-				<StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding SelectedTheme.IsCustom}">
+				</WrapPanel>
+				<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding SelectedTheme.IsCustom}">
 					<TextBlock Text="Name:" VerticalAlignment="Center"/>
 					<TextBox Text="{Binding SelectedTheme.Name, Mode=TwoWay}" Width="220"/>
-				</StackPanel>
+				</WrapPanel>
 				<TextBlock Classes="muted" Text="{Binding StatusMessage}" IsVisible="{Binding HasStatusMessage}" TextWrapping="Wrap"/>
 			</StackPanel>
 		</Border>
-		<ScrollViewer>
+		<ScrollViewer x:Name="EntriesScrollViewer">
 			<ItemsControl ItemsSource="{Binding SelectedTheme.Categories}">
 				<ItemsControl.ItemTemplate>
 					<DataTemplate x:DataType="vm:ColourCategoryViewModel">

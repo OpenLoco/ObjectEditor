@@ -10,7 +10,7 @@
 	<Style Selector="vi|InflatableCurrencyView">
 		<Setter Property="Template">
 			<ControlTemplate>
-				<StackPanel x:DataType="vm:InflatableCurrencyViewModel" Orientation="Horizontal" Spacing="4">
+				<WrapPanel x:DataType="vm:InflatableCurrencyViewModel" Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
 					<!-- Cost Factor Input -->
 					<!--<TextBlock Text="Factor:" VerticalAlignment="Center" />-->
 					<NumericUpDown Value="{Binding CostFactor}"
@@ -23,7 +23,7 @@
 								   ParsingNumberStyle="Integer">
 					</NumericUpDown>
 					<Border Classes="card" Padding="6">
-						<StackPanel Orientation="Horizontal" Spacing="6" >
+						<WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="4">
 							<!-- Year Input -->
 							<TextBlock Text="Year:" VerticalAlignment="Center" ToolTip.Tip="The year for the inflation calculation."/>
 							<NumericUpDown Value="{Binding Year}"
@@ -63,9 +63,9 @@
 									 FontWeight="Bold"
 									 Width="64"
 									 IsReadOnly="True"/>
-						</StackPanel>
+						</WrapPanel>
 					</Border>
-				</StackPanel>
+				</WrapPanel>
 			</ControlTemplate>
 		</Setter>
 	</Style>

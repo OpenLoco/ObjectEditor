@@ -97,6 +97,9 @@ RequestedThemeVariant="Default">
 		<DataTemplate DataType="vm:G1ViewModel">
 			<ContentControl Content="{Binding ImageTableViewModel}" />
 		</DataTemplate>
+		<DataTemplate DataType="vm:AudioViewModel">
+			<vi:AudioView />
+		</DataTemplate>
 		<DataTemplate DataType="vm:IViewModel">
 			<ScrollViewer>
 				<vi:ExtendedPropertyGrid Background="{DynamicResource SurfaceBrush}" IsHeaderVisible="True" IsCategoryVisible="False" IsAutoNameWidth="True" IsQuickFilterVisible="True" DataContext="{Binding}" />

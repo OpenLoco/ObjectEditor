@@ -16,7 +16,7 @@
 			</StackPanel>
 		</Border>
 
-		<Border Classes="card" Margin="8" VerticalAlignment="Top" IsVisible="{Binding HasLoadError}">
+		<Border Classes="card" Margin="8" DockPanel.Dock="Top" VerticalAlignment="Top" IsVisible="{Binding HasLoadError}">
 			<StackPanel Spacing="4">
 				<TextBlock Classes="section" Text="Unable to read plugin.dat" Margin="0" />
 				<TextBlock Classes="muted" Text="{Binding LoadError}" TextWrapping="Wrap" />

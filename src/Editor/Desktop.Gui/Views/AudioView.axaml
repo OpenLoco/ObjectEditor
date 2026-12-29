@@ -1,0 +1,68 @@
+<UserControl
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+	xmlns:vm="using:Gui.ViewModels"
+	mc:Ignorable="d" d:DesignWidth="480" d:DesignHeight="120"
+	x:Class="Gui.Views.AudioView"
+	x:DataType="vm:AudioViewModel">
+
+	<Border Classes="card">
+		<StackPanel Orientation="Vertical" Spacing="6">
+			<Grid x:Name="HeaderPanel" ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="4">
+				<TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding SoundName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SoundName}"/>
+				<TextBlock Grid.Column="1" Classes="muted" VerticalAlignment="Center" Text="{Binding Duration}"/>
+			</Grid>
+			<OnPlatform>
+				<OnPlatform.Windows>
+					<WrapPanel x:Name="ActionsPanel" Orientation="Horizontal" Margin="4,0,4,0" LineSpacing="4">
+						<Button Classes="toolbar" Command="{Binding PlaySoundCommand}" ToolTip.Tip="Play audio">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="Play"/>
+								<TextBlock VerticalAlignment="Center" Text="Play"/>
+							</StackPanel>
+						</Button>
+						<Button Classes="toolbar" Command="{Binding PauseSoundCommand}" ToolTip.Tip="Pause audio">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="Pause"/>
+								<TextBlock VerticalAlignment="Center" Text="Pause"/>
+							</StackPanel>
+						</Button>
+						<Button Classes="toolbar" Command="{Binding StopSoundCommand}" ToolTip.Tip="Stop audio">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="Stop"/>
+								<TextBlock VerticalAlignment="Center" Text="Stop"/>
+							</StackPanel>
+						</Button>
+						<Button Classes="toolbar" Command="{Binding ImportSoundCommand}" ToolTip.Tip="Import audio">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="Import"/>
+								<TextBlock VerticalAlignment="Center" Text="Import"/>
+							</StackPanel>
+						</Button>
+						<Button Classes="toolbar" Command="{Binding ExportSoundCommand}" ToolTip.Tip="Export audio">
+							<StackPanel Orientation="Horizontal" Spacing="6">
+								<materialIcons:MaterialIcon Width="16" Height="16" Kind="Export"/>
+								<TextBlock VerticalAlignment="Center" Text="Export"/>
+							</StackPanel>
+						</Button>
+					</WrapPanel>
+				</OnPlatform.Windows>
+				<OnPlatform.Linux>
+					<TextBlock Classes="muted" Margin="4">Linux audio not currently supported :(</TextBlock>
+				</OnPlatform.Linux>
+				<OnPlatform.macOS>
+					<TextBlock Classes="muted" Margin="4">macOS audio not currently supported :(</TextBlock>
+				</OnPlatform.macOS>
+				<OnPlatform.Android>
+					<TextBlock Classes="muted" Margin="4">Android audio not currently supported :(</TextBlock>
+				</OnPlatform.Android>
+				<OnPlatform.iOS>
+					<TextBlock Classes="muted" Margin="4">iOS audio not currently supported :(</TextBlock>
+				</OnPlatform.iOS>
+			</OnPlatform>
+		</StackPanel>
+	</Border>
+</UserControl>

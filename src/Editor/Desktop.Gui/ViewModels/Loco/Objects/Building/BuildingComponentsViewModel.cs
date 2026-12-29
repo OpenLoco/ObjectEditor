@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
@@ -19,9 +20,23 @@ namespace Gui.ViewModels.Loco.Objects.Building;
 [TypeConverter(typeof(ExpandableObjectConverter))]
 public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposable
 {
+	public const double MinZoom = 0.25;
+	public const double MaxZoom = 32.0;
+	public const double ZoomStep = 1.25;
+	const double ContentPadding = 16;
+
+	static readonly int[] DisplayDirectionOrder =
+	[
+		(int)CardinalDirection.North,
+		(int)CardinalDirection.East,
+		(int)CardinalDirection.South,
+		(int)CardinalDirection.West,
+	];
+
 	readonly CompositeDisposable _subscriptions = [];
 	IDisposable? _modelSubscription;
 	bool _disposed;
+
 	public string DisplayName
 		=> "Building Components";
 
@@ -31,6 +46,16 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 
 	[Reactive] public int MaxWidth { get; set; }
 	[Reactive] public int MaxHeight { get; set; }
+
+	[Reactive] public double Zoom { get; set; } = 1.0;
+	[Reactive] public double PanX { get; set; }
+	[Reactive] public double PanY { get; set; }
+
+	public string ZoomDisplay => $"{Zoom * 100:0}%";
+
+	public ReactiveUI.ReactiveCommand<Unit, Unit> ZoomInCommand { get; }
+	public ReactiveUI.ReactiveCommand<Unit, Unit> ZoomOutCommand { get; }
+	public ReactiveUI.ReactiveCommand<Unit, Unit> ResetViewCommand { get; }
 
 	[Reactive]
 	public BuildingComponents BuildingComponentsModel { get; set; } = new();
@@ -53,12 +78,24 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 
 	public BuildingComponentsViewModel()
 	{
+		ZoomInCommand = ReactiveUI.ReactiveCommand.Create(
+			() => ZoomBy(ZoomStep),
+			this.WhenAnyValue(x => x.Zoom).Select(z => z < MaxZoom));
+		ZoomOutCommand = ReactiveUI.ReactiveCommand.Create(
+			() => ZoomBy(1.0 / ZoomStep),
+			this.WhenAnyValue(x => x.Zoom).Select(z => z > MinZoom));
+		ResetViewCommand = ReactiveUI.ReactiveCommand.Create(ResetView);
+
 		_ = this.WhenAnyValue(x => x.BuildingVariations)
 			.Subscribe(_ => this.RaisePropertyChanged(nameof(BuildingVariationViewModels)))
 			.DisposeWith(_subscriptions);
 
 		_ = this.WhenAnyValue(x => x.VerticalLayerSpacing)
-			.Subscribe(ApplyOffsetToAllLayers)
+			.Subscribe(_ => ApplyLayout())
+			.DisposeWith(_subscriptions);
+
+		_ = this.WhenAnyValue(x => x.Zoom)
+			.Subscribe(_ => this.RaisePropertyChanged(nameof(ZoomDisplay)))
 			.DisposeWith(_subscriptions);
 
 		_ = MessageBus.Current.Listen<BuildingComponents>()
@@ -105,13 +142,6 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 
 		BuildingVariationViewModels.Clear();
 
-		var maxElementWidth = layers.SelectMany(x => x).Select(y => (int)y.Width).DefaultIfEmpty(0).Max();
-		var maxElementHeight = layers.SelectMany(x => x).Select(y => (int)y.Height).DefaultIfEmpty(0).Max();
-		var maxVariationCount = buildingVariations.Select(v => v.Count).DefaultIfEmpty(0).Max();
-
-		MaxWidth = maxElementWidth + 16;
-		MaxHeight = (maxElementHeight * buildingHeights.Count) + buildingHeights.Sum(x => (int)x) + (maxVariationCount * VerticalLayerSpacing * 2);
-
 		var hasShadows = BuildingObject?.Flags.HasFlag(BuildingObjectFlags.HasShadows) ?? false;
 
 		// OpenLoco stores one shadow image group (4 rotations) per variation, after all base part
@@ -132,6 +162,7 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 				: null;
 
 			const int numDirections = 4;
+			var directionStacks = new BuildingStackViewModel[numDirections];
 			for (var i = 0; i < numDirections; ++i)
 			{
 				var bs = new BuildingStackViewModel()
@@ -140,11 +171,12 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 				};
 
 				var cumulativeOffset = 0;
+				var stackIndex = 0;
 
 				// Shadows render first (below) the base layers, at the same base position.
 				if (shadowLayer != null && i < shadowLayer.Count)
 				{
-					bs.Layers.Add(CreateLayerViewModel(shadowLayer[i], cumulativeOffset));
+					bs.Layers.Add(CreateLayerViewModel(shadowLayer[i], cumulativeOffset, stackIndex++));
 				}
 
 				foreach (var variationItem in variation)
@@ -155,7 +187,7 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 						continue;
 					}
 
-					bs.Layers.Add(CreateLayerViewModel(layer[i], cumulativeOffset));
+					bs.Layers.Add(CreateLayerViewModel(layer[i], cumulativeOffset, stackIndex++));
 
 					// this shouldn't be necessary to check, but some objects are fully invalid, eg USFIFACT, so without this
 					// check the editor will crash but we'd instead prefer to show the invalid object to allow fixing it
@@ -165,50 +197,113 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 					}
 				}
 
-				bv.Directions.Add(bs); // [i] = bs;
+				directionStacks[i] = bs;
+			}
+
+			// Display directions clockwise from north so the 2x2 grid reads N E / S W.
+			foreach (var direction in DisplayDirectionOrder)
+			{
+				bv.Directions.Add(directionStacks[direction]);
 			}
 
 			BuildingVariationViewModels.Add(bv);
 		}
 
+		ApplyLayout();
+		ResetView();
+
 		static List<GraphicsElement>? GetGroupAt(List<List<GraphicsElement>> groups, int index)
 			=> index >= 0 && index < groups.Count ? groups[index] : null;
 
-		BuildingLayerViewModel CreateLayerViewModel(GraphicsElement element, int cumulativeOffset)
+		BuildingLayerViewModel CreateLayerViewModel(GraphicsElement element, int cumulativeOffset, int stackIndex)
 			=> new()
 			{
-				XBase = element.XOffset + (MaxWidth / 2),
-				YBase = element.YOffset - cumulativeOffset + (MaxHeight * 0.80),
+				SourceX = element.XOffset,
+				SourceY = element.YOffset - cumulativeOffset,
+				StackIndex = stackIndex,
 				DisplayedImage = element.ToAvaloniaBitmap(PaletteMapLoader.Current),
 				XOffset = 0,
 				YOffset = 0,
 			};
 	}
 
-	private void ApplyOffsetToAllLayers(int offset)
+	/// <summary>
+	/// Recomputes the shared content canvas bounds and places every sprite relative to its origin.
+	/// The canvas is symmetric around the building origin so the stack stays centred as layers are
+	/// spaced out and the shared viewport transform has a stable centre.
+	/// </summary>
+	void ApplyLayout()
 	{
-		foreach (var variation in BuildingVariationViewModels)
+		var allLayers = BuildingVariationViewModels
+			.SelectMany(v => v.Directions)
+			.SelectMany(d => d.Layers)
+			.ToList();
+
+		if (allLayers.Count == 0)
 		{
-			if (variation?.Directions == null)
-			{
-				continue;
-			}
-
-			foreach (var dir in variation.Directions)
-			{
-				if (dir?.Layers == null)
-				{
-					continue;
-				}
-
-				var cumulativeOffset = 0;
-				foreach (var layer in dir.Layers)
-				{
-					layer.YOffset = cumulativeOffset;
-					cumulativeOffset -= VerticalLayerSpacing;
-				}
-			}
+			return;
 		}
+
+		var spacing = VerticalLayerSpacing;
+		var maxAbsX = 0.0;
+		var maxAbsY = 0.0;
+
+		foreach (var layer in allLayers)
+		{
+			layer.YOffset = -layer.StackIndex * spacing;
+
+			var left = layer.SourceX;
+			var right = left + layer.Width;
+			maxAbsX = Math.Max(maxAbsX, Math.Max(Math.Abs(left), Math.Abs(right)));
+
+			var top = layer.SourceY + layer.YOffset;
+			var bottom = top + layer.Height;
+			maxAbsY = Math.Max(maxAbsY, Math.Max(Math.Abs(top), Math.Abs(bottom)));
+		}
+
+		MaxWidth = Math.Max(1, (int)Math.Ceiling((maxAbsX * 2) + (ContentPadding * 2)));
+		MaxHeight = Math.Max(1, (int)Math.Ceiling((maxAbsY * 2) + (ContentPadding * 2)));
+
+		var originX = MaxWidth / 2.0;
+		var originY = MaxHeight / 2.0;
+
+		foreach (var layer in allLayers)
+		{
+			layer.XBase = layer.SourceX + originX;
+			layer.YBase = layer.SourceY + originY;
+		}
+	}
+
+	public void ZoomBy(double factor, double anchorFromCenterX = 0, double anchorFromCenterY = 0)
+	{
+		if (factor <= 0 || double.IsNaN(factor) || double.IsInfinity(factor))
+		{
+			return;
+		}
+
+		var newZoom = Math.Clamp(Zoom * factor, MinZoom, MaxZoom);
+		if (Math.Abs(newZoom - Zoom) < 1e-9)
+		{
+			return;
+		}
+
+		var ratio = newZoom / Zoom;
+		PanX = anchorFromCenterX - ((anchorFromCenterX - PanX) * ratio);
+		PanY = anchorFromCenterY - ((anchorFromCenterY - PanY) * ratio);
+		Zoom = newZoom;
+	}
+
+	public void PanBy(double deltaX, double deltaY)
+	{
+		PanX += deltaX;
+		PanY += deltaY;
+	}
+
+	public void ResetView()
+	{
+		Zoom = 1.0;
+		PanX = 0;
+		PanY = 0;
 	}
 
 	public void Dispose()

@@ -40,12 +40,10 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 	}
 
 	uint8_t GetMaxCargo(int index)
-		=> index < model.MaxCargo.Count ? model.MaxCargo[index] : (uint8_t)0;
+		=> index < model.CargoSlots.Count ? model.CargoSlots[index].MaxCargo : (uint8_t)0;
 
 	IEnumerable<CargoCategory> GetCategories(int index)
-		=> index < model.CompatibleCargoCategories.Length && model.CompatibleCargoCategories[index] != null
-			? model.CompatibleCargoCategories[index]
-			: [];
+		=> index < model.CargoSlots.Count ? model.CargoSlots[index].Categories : [];
 
 	public string DisplayName
 		=> "Cargo";
@@ -53,13 +51,6 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 	public CargoSlotViewModel CargoSlot1 { get; }
 
 	public CargoSlotViewModel CargoSlot2 { get; }
-
-	/// <summary>
-	/// How many of the two cargo slots are in use. Derived from the slots, and written to the object
-	/// model on save, so it is shown read-only.
-	/// </summary>
-	public uint8_t NumSimultaneousCargoTypes
-		=> (uint8_t)((CargoSlot1.HasCargo ? 1 : 0) + (CargoSlot2.HasCargo ? 1 : 0));
 
 	/// <summary>The maximum number of cargo slots, from the object file format.</summary>
 	public static int MaxCargoSlots
@@ -84,7 +75,6 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 		}
 
 		SynchronizeToModel();
-		this.RaisePropertyChanged(nameof(NumSimultaneousCargoTypes));
 	}
 
 	/// <summary>Writes both cargo slots back to the object model.</summary>
@@ -98,12 +88,20 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 		synchronizing = true;
 		try
 		{
-			EnsureModelCargoSlots();
+			List<VehicleCargoSlot> cargoSlots = [];
+			foreach (var cargo in new[] { CargoSlot1, CargoSlot2 })
+			{
+				if (cargo.MaxCargo > 0 && cargo.Categories.Count > 0)
+				{
+					cargoSlots.Add(new VehicleCargoSlot
+					{
+						MaxCargo = cargo.MaxCargo,
+						Categories = [.. cargo.Categories.Select(x => x.Category)],
+					});
+				}
+			}
 
-			model.MaxCargo[0] = CargoSlot1.MaxCargo;
-			model.MaxCargo[1] = CargoSlot2.MaxCargo;
-			model.CompatibleCargoCategories[0] = [.. CargoSlot1.Categories.Select(x => x.Category)];
-			model.CompatibleCargoCategories[1] = [.. CargoSlot2.Categories.Select(x => x.Category)];
+			model.CargoSlots = cargoSlots;
 
 			// The sprite offsets are a dictionary keyed by category, and the loader requires an entry for
 			// every category in use. Rebuild it in place so the slots keep a valid reference to it.
@@ -112,42 +110,10 @@ public class VehicleCargoViewModel : ReactiveObject, IViewModel, IDisposable
 			{
 				model.CargoTypeSpriteOffsets[category] = offset;
 			}
-
-			model.NumSimultaneousCargoTypes = NumSimultaneousCargoTypes;
 		}
 		finally
 		{
 			synchronizing = false;
-		}
-	}
-
-	/// <summary>
-	/// Makes sure the model has both cargo slots, so writing to them cannot fail on a partially
-	/// populated object.
-	/// </summary>
-	void EnsureModelCargoSlots()
-	{
-		while (model.MaxCargo.Count < 2)
-		{
-			model.MaxCargo.Add(0);
-		}
-
-		if (model.CompatibleCargoCategories.Length < 2)
-		{
-			var categories = new List<CargoCategory>[2];
-			for (var i = 0; i < categories.Length; ++i)
-			{
-				categories[i] = i < model.CompatibleCargoCategories.Length && model.CompatibleCargoCategories[i] != null
-					? model.CompatibleCargoCategories[i]
-					: [];
-			}
-
-			model.CompatibleCargoCategories = categories;
-		}
-
-		for (var i = 0; i < model.CompatibleCargoCategories.Length; ++i)
-		{
-			model.CompatibleCargoCategories[i] ??= [];
 		}
 	}
 

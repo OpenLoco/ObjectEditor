@@ -10,7 +10,7 @@ public class IndustryObject : ILocoStruct, IHasBuildingComponents
 	public uint32_t FarmImagesPerGrowthStage { get; set; }
 	public BuildingComponents BuildingComponents { get; set; } = new();
 	[Length(4, 4)]
-	public List<List<uint8_t>> AnimationSequences { get; set; } = []; // Access with getAnimationSequence helper method
+	public List<IndustryAnimationSequence> AnimationSequences { get; set; } = [];
 	public List<IndustryObjectRandomAnimation> RandomAnimations { get; set; } = []; // Access with getRandomAnimations helper method
 	public uint8_t MinNumBuildings { get; set; }
 	public uint8_t MaxNumBuildings { get; set; }

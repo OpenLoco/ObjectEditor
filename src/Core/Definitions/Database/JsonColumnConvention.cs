@@ -1,4 +1,5 @@
 using Definitions.ObjectModels.Objects.Airport;
+using Definitions.ObjectModels.Objects.Building;
 using Definitions.ObjectModels.Objects.Cargo;
 using Definitions.ObjectModels.Objects.Common;
 using Definitions.ObjectModels.Objects.Industry;
@@ -39,7 +40,13 @@ public static class JsonColumnConvention
 		configurationBuilder.Properties<Pos2>().HaveConversion<JsonValueConverter<Pos2>>();
 		configurationBuilder.Properties<Pos3>().HaveConversion<JsonValueConverter<Pos3>>();
 		configurationBuilder.Properties<BuildingComponents>().HaveConversion<JsonValueConverter<BuildingComponents>>();
+		configurationBuilder.Properties<BuildingVariation>().HaveConversion<JsonValueConverter<BuildingVariation>>();
+		configurationBuilder.Properties<ElevatorHeightSequence>().HaveConversion<JsonValueConverter<ElevatorHeightSequence>>();
+		configurationBuilder.Properties<BuildingProducedCargo>().HaveConversion<JsonValueConverter<BuildingProducedCargo>>();
+		configurationBuilder.Properties<BuildingConsumedCargo>().HaveConversion<JsonValueConverter<BuildingConsumedCargo>>();
+		configurationBuilder.Properties<IndustryAnimationSequence>().HaveConversion<JsonValueConverter<IndustryAnimationSequence>>();
 		configurationBuilder.Properties<CargoOffset>().HaveConversion<JsonValueConverter<CargoOffset>>();
+		configurationBuilder.Properties<CargoOffsetGroup>().HaveConversion<JsonValueConverter<CargoOffsetGroup>>();
 		configurationBuilder.Properties<AirportBuilding>().HaveConversion<JsonValueConverter<AirportBuilding>>();
 		configurationBuilder.Properties<MovementNode>().HaveConversion<JsonValueConverter<MovementNode>>();
 		configurationBuilder.Properties<MovementEdge>().HaveConversion<JsonValueConverter<MovementEdge>>();
@@ -50,6 +57,7 @@ public static class JsonColumnConvention
 		configurationBuilder.Properties<StringTableEntry>().HaveConversion<JsonValueConverter<StringTableEntry>>();
 		configurationBuilder.Properties<SoundEffectWaveFormat>().HaveConversion<JsonValueConverter<SoundEffectWaveFormat>>();
 		configurationBuilder.Properties<VehicleObjectCar>().HaveConversion<JsonValueConverter<VehicleObjectCar>>();
+		configurationBuilder.Properties<VehicleCargoSlot>().HaveConversion<JsonValueConverter<VehicleCargoSlot>>();
 		configurationBuilder.Properties<BodySprite>().HaveConversion<JsonValueConverter<BodySprite>>();
 		configurationBuilder.Properties<BogieSprite>().HaveConversion<JsonValueConverter<BogieSprite>>();
 		configurationBuilder.Properties<EmitterAnimation>().HaveConversion<JsonValueConverter<EmitterAnimation>>();
@@ -67,15 +75,18 @@ public static class JsonColumnConvention
 		configurationBuilder.Properties<List<IndustryObjectProductionRateRange>>().HaveConversion<JsonValueConverter<List<IndustryObjectProductionRateRange>>>();
 		configurationBuilder.Properties<List<MorphemeCategory>>().HaveConversion<JsonValueConverter<List<MorphemeCategory>>>();
 		configurationBuilder.Properties<List<VehicleObjectCar>>().HaveConversion<JsonValueConverter<List<VehicleObjectCar>>>();
+		configurationBuilder.Properties<List<VehicleCargoSlot>>().HaveConversion<JsonValueConverter<List<VehicleCargoSlot>>>();
 		configurationBuilder.Properties<List<BodySprite>>().HaveConversion<JsonValueConverter<List<BodySprite>>>();
 		configurationBuilder.Properties<List<BogieSprite>>().HaveConversion<JsonValueConverter<List<BogieSprite>>>();
 		configurationBuilder.Properties<List<EmitterAnimation>>().HaveConversion<JsonValueConverter<List<EmitterAnimation>>>();
-		configurationBuilder.Properties<List<List<uint8_t>>>().HaveConversion<JsonValueConverter<List<List<uint8_t>>>>();
-		configurationBuilder.Properties<List<uint8_t[]>>().HaveConversion<JsonValueConverter<List<uint8_t[]>>>();
-		configurationBuilder.Properties<List<CargoCategory>[]>().HaveConversion<JsonValueConverter<List<CargoCategory>[]>>();
+		configurationBuilder.Properties<List<BuildingVariation>>().HaveConversion<JsonValueConverter<List<BuildingVariation>>>();
+		configurationBuilder.Properties<List<ElevatorHeightSequence>>().HaveConversion<JsonValueConverter<List<ElevatorHeightSequence>>>();
+		configurationBuilder.Properties<List<BuildingProducedCargo>>().HaveConversion<JsonValueConverter<List<BuildingProducedCargo>>>();
+		configurationBuilder.Properties<List<BuildingConsumedCargo>>().HaveConversion<JsonValueConverter<List<BuildingConsumedCargo>>>();
+		configurationBuilder.Properties<List<IndustryAnimationSequence>>().HaveConversion<JsonValueConverter<List<IndustryAnimationSequence>>>();
 		configurationBuilder.Properties<Dictionary<CargoCategory, uint8_t>>().HaveConversion<JsonValueConverter<Dictionary<CargoCategory, uint8_t>>>();
 		configurationBuilder.Properties<CargoOffset[][][]>().HaveConversion<JsonValueConverter<CargoOffset[][][]>>();
-		configurationBuilder.Properties<uint8_t[][]>().HaveConversion<JsonValueConverter<uint8_t[][]>>();
+		configurationBuilder.Properties<CargoOffsetGroup[]>().HaveConversion<JsonValueConverter<CargoOffsetGroup[]>>();
 	}
 
 	public static void Apply(ModelBuilder modelBuilder)

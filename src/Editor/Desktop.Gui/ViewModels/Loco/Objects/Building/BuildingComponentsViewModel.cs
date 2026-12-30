@@ -124,13 +124,13 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 
 		BuildingHeights = [with(buildingComponents.BuildingHeights)];
 		BuildingAnimations = [with(buildingComponents.BuildingAnimations)];
-		BuildingVariations = buildingComponents.BuildingVariations;
+		BuildingVariations = [.. buildingComponents.BuildingVariations.Select(x => x.PartIndices)];
 		BuildingComponentsModel = buildingComponents;
 
 		RecomputeBuildingVariationViewModels(buildingComponents.BuildingVariations, buildingComponents.BuildingHeights);
 	}
 
-	protected void RecomputeBuildingVariationViewModels(List<List<uint8_t>> buildingVariations, List<byte> buildingHeights)
+	protected void RecomputeBuildingVariationViewModels(IReadOnlyList<BuildingVariation> buildingVariations, IReadOnlyList<byte> buildingHeights)
 	{
 		if (!buildingVariations.Any() || !buildingHeights.Any())
 		{
@@ -179,7 +179,7 @@ public class BuildingComponentsViewModel : ReactiveObject, IViewModel, IDisposab
 					bs.Layers.Add(CreateLayerViewModel(shadowLayer[i], cumulativeOffset, stackIndex++));
 				}
 
-				foreach (var variationItem in variation)
+				foreach (var variationItem in variation.PartIndices)
 				{
 					var layer = GetGroupAt(layers, variationItem);
 					if (layer == null || i >= layer.Count)

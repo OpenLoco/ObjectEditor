@@ -5,6 +5,7 @@ using Dat.Data;
 using Dat.FileParsing;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Graphics;
+using Definitions.ObjectModels.Objects.Shared;
 using Definitions.ObjectModels.Objects.Track;
 using Definitions.ObjectModels.Objects.TrackStation;
 using Definitions.ObjectModels.Types;
@@ -17,7 +18,7 @@ public abstract class TrackStationObjectLoader : IDatObjectLoader
 	{
 		public const int MaxImageOffsets = 4;
 		public const int MaxNumCompatible = 7;
-		public const int DiagonalCargoOffsetBytesLength = 16;
+		public const int DiagonalCargoOffsetGroupsCount = 16;
 		public const int CargoOffsetBytesSize = 16;
 		public const int MaxStationCargoDensity = 15;
 	}
@@ -57,7 +58,7 @@ public abstract class TrackStationObjectLoader : IDatObjectLoader
 			model.DesignedYear = br.ReadUInt16();
 			model.ObsoleteYear = br.ReadUInt16();
 			br.SkipPointer(Constants.CargoOffsetBytesSize); // CargoOffsetBytes, not part of object definition
-			br.SkipPointer(Constants.DiagonalCargoOffsetBytesLength); // DiagonalCargoOffsetBytes, not part of object definition
+			br.SkipPointer(Constants.DiagonalCargoOffsetGroupsCount); // DiagonalCargoOffsets, not part of object definition
 
 			// sanity check
 			ArgumentOutOfRangeException.ThrowIfNotEqual(stream.Position, initialStreamPosition + ObjectAttributes.StructSize(DatObjectType), nameof(stream.Position));
@@ -86,18 +87,11 @@ public abstract class TrackStationObjectLoader : IDatObjectLoader
 		// cargo offsets
 		model.CargoOffsets = br.ReadCargoOffsets();
 
-		// very similar to cargo offset bytes
-		model.DiagonalCargoOffsetBytes = new byte[Constants.DiagonalCargoOffsetBytesLength][];
-		for (var i = 0; i < Constants.DiagonalCargoOffsetBytesLength; ++i)
+		// 16 diagonal offset groups (var_6E)
+		model.DiagonalCargoOffsets = new CargoOffsetGroup[Constants.DiagonalCargoOffsetGroupsCount];
+		for (var i = 0; i < Constants.DiagonalCargoOffsetGroupsCount; ++i)
 		{
-			var length = 1;
-			while (br.PeekByte(length) != LocoConstants.Terminator)
-			{
-				length += 4; // x, y, x, y
-			}
-
-			length += 4;
-			model.DiagonalCargoOffsetBytes[i] = br.ReadBytes(length);
+			model.DiagonalCargoOffsets[i] = br.ReadCargoOffsetGroup();
 		}
 	}
 
@@ -125,7 +119,7 @@ public abstract class TrackStationObjectLoader : IDatObjectLoader
 			bw.Write(model.DesignedYear);
 			bw.Write(model.ObsoleteYear);
 			bw.WriteEmptyPointer(Constants.CargoOffsetBytesSize); // CargoOffsetBytes, not part of object definition
-			bw.WriteEmptyPointer(Constants.DiagonalCargoOffsetBytesLength); // DiagonalCargoOffsetBytes, not part of object definition
+			bw.WriteEmptyPointer(Constants.DiagonalCargoOffsetGroupsCount); // DiagonalCargoOffsets, not part of object definition
 
 			// sanity check
 			ArgumentOutOfRangeException.ThrowIfNotEqual(stream.Position, initialStreamPosition + ObjectAttributes.StructSize(DatObjectType), nameof(stream.Position));
@@ -149,11 +143,8 @@ public abstract class TrackStationObjectLoader : IDatObjectLoader
 		// cargo offsets
 		bw.WriteCargoOffsets(model.CargoOffsets);
 
-		// DiagonalCargoOffsetBytes offsets
-		for (var i = 0; i < Constants.DiagonalCargoOffsetBytesLength; ++i)
-		{
-			bw.Write(model.DiagonalCargoOffsetBytes[i]);
-		}
+		// 16 diagonal offset groups (var_6E)
+		bw.WriteCargoOffsetGroups(model.DiagonalCargoOffsets, Constants.DiagonalCargoOffsetGroupsCount);
 	}
 
 	[Flags]

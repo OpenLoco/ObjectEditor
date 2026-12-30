@@ -152,7 +152,7 @@ public static class ObjectValidation
 		=> obj switch
 		{
 			IndustryObject industry => [.. industry.ProducedCargo, .. industry.RequiredCargo, .. industry.WallTypes, .. Maybe(industry.BuildingWall), .. Maybe(industry.BuildingWallEntrance)],
-			BuildingObject building => [.. building.ProducedCargoType, .. building.ConsumedCargoType],
+			BuildingObject building => [.. building.ProducedCargo.Select(x => x.Cargo), .. building.ConsumedCargo.Select(x => x.Cargo)],
 			BridgeObject bridge => [.. bridge.CompatibleTrackObjects, .. bridge.CompatibleRoadObjects],
 			LandObject land => [land.CliffEdgeHeader, .. Maybe(land.ReplacementLandHeader)],
 			RegionObject region => [.. region.CargoInfluenceObjects, .. region.DependentObjects],

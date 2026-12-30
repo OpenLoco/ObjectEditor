@@ -18,7 +18,7 @@ public static class DtoObjectTrackStationMapper
 		PlatformType = tblobjecttrackstation.PlatformType,
 		CompatibleTrackObjects = tblobjecttrackstation.CompatibleTrackObjects,
 		CargoOffsets = tblobjecttrackstation.CargoOffsets,
-		DiagonalCargoOffsetBytes = tblobjecttrackstation.DiagonalCargoOffsetBytes,
+		DiagonalCargoOffsets = tblobjecttrackstation.DiagonalCargoOffsets,
 		Id = tblobjecttrackstation.Id,
 	};
 
@@ -37,9 +37,8 @@ public static class DtoObjectTrackStationMapper
 		PlatformType = model.PlatformType,
 		CompatibleTrackObjects = model.CompatibleTrackObjects,
 		CargoOffsets = model.CargoOffsets,
-		DiagonalCargoOffsetBytes = model.DiagonalCargoOffsetBytes,
+		DiagonalCargoOffsets = model.DiagonalCargoOffsets,
 		Id = model.Id,
 	};
 
 }
-

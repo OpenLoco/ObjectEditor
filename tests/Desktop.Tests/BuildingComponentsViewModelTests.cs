@@ -36,13 +36,13 @@ public class BuildingComponentsViewModelTests
 			{
 				BuildingHeights = [.. heights],
 				BuildingAnimations = [.. heights.Select(_ => new BuildingPartAnimation())],
-				BuildingVariations = [.. variations.Select(v => v.ToList())],
+				BuildingVariations = [.. variations.Select(v => new BuildingVariation { PartIndices = [.. v] })],
 			},
 		};
 
 		for (var i = 0; i < elevatorSequenceCount; ++i)
 		{
-			buildingObject.ElevatorHeightSequences.Add([]);
+			buildingObject.ElevatorHeightSequences.Add(new ElevatorHeightSequence());
 		}
 
 		return buildingObject;

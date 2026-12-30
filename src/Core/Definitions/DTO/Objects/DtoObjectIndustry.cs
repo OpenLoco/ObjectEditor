@@ -29,7 +29,7 @@ public class DtoObjectIndustry : IDtoSubObject
 	public uint8_t FarmNumStagesOfGrowth { get; set; }
 	public uint8_t MonthlyClosureChance { get; set; }
 	public BuildingComponents BuildingComponents { get; set; } = new();
-	public List<List<uint8_t>> AnimationSequences { get; set; } = [];
+	public List<IndustryAnimationSequence> AnimationSequences { get; set; } = [];
 	public List<IndustryObjectRandomAnimation> RandomAnimations { get; set; } = [];
 	public List<IndustryObjectProductionRateRange> InitialProductionRate { get; set; } = [];
 	public List<ObjectModelHeader> ProducedCargo { get; set; } = [];

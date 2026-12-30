@@ -20,13 +20,10 @@ public class TblObjectBuilding : DbSubObject, IConvertibleToTable<TblObjectBuild
 	public uint8_t AverageNumberOnMap { get; set; }
 
 	public BuildingComponents BuildingComponents { get; set; } = new();
-	public List<uint8_t> ProducedQuantity { get; set; } = [];
-	public List<ObjectModelHeader> ProducedCargoType { get; set; } = [];
-	public List<ObjectModelHeader> ConsumedCargoType { get; set; } = [];
-	public List<uint8_t> ProducedCargoQuantity { get; set; } = [];
-	public List<uint8_t> ConsumedCargoQuantity { get; set; } = [];
+	public List<BuildingProducedCargo> ProducedCargo { get; set; } = [];
+	public List<BuildingConsumedCargo> ConsumedCargo { get; set; } = [];
 	public TownAmenityCategory TownAmenityCategory { get; set; }
-	public List<uint8_t[]> ElevatorHeightSequences { get; set; } = [];
+	public List<ElevatorHeightSequence> ElevatorHeightSequences { get; set; } = [];
 
 	public static TblObjectBuilding FromObject(TblObject tbl, BuildingObject obj)
 		=> new()
@@ -44,11 +41,8 @@ public class TblObjectBuilding : DbSubObject, IConvertibleToTable<TblObjectBuild
 			GeneratorFunction = obj.GeneratorFunction,
 			AverageNumberOnMap = obj.AverageNumberOnMap,
 			BuildingComponents = obj.BuildingComponents,
-			ProducedQuantity = obj.ProducedQuantity,
-			ProducedCargoType = obj.ProducedCargoType,
-			ConsumedCargoType = obj.ConsumedCargoType,
-			ProducedCargoQuantity = obj.ProducedCargoQuantity,
-			ConsumedCargoQuantity = obj.ConsumedCargoQuantity,
+			ProducedCargo = obj.ProducedCargo,
+			ConsumedCargo = obj.ConsumedCargo,
 			TownAmenityCategory = obj.TownAmenityCategory,
 			ElevatorHeightSequences = obj.ElevatorHeightSequences,
 		};

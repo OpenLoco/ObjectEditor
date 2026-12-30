@@ -91,72 +91,98 @@ public class ObjectReferenceViewModelTests
 	}
 
 	[Test]
-	public void ObjectReferenceList_AddPropagatesToTheObjectModel()
+	public void BuildingCargo_AddPropagatesOnSynchronize()
 	{
 		var model = new BuildingObject();
 		var viewModel = new BuildingViewModel(model);
 
-		viewModel.ProducedCargoType.Add(new CargoReferenceViewModel(MakeHeader("COAL", ObjectType.Cargo)));
+		viewModel.ProducedCargo.Add(new BuildingProducedCargoViewModel
+		{
+			Cargo = new CargoReferenceViewModel(MakeHeader("COAL", ObjectType.Cargo)),
+			ProductionThreshold = 3,
+			Quantity = 5,
+		});
+		viewModel.SynchronizeToModel();
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(model.ProducedCargoType, Has.Count.EqualTo(1));
-			Assert.That(model.ProducedCargoType[0].Name, Is.EqualTo("COAL"));
+			Assert.That(model.ProducedCargo, Has.Count.EqualTo(1));
+			Assert.That(model.ProducedCargo[0].Cargo.Name, Is.EqualTo("COAL"));
+			Assert.That(model.ProducedCargo[0].ProductionThreshold, Is.EqualTo((byte)3));
+			Assert.That(model.ProducedCargo[0].Quantity, Is.EqualTo((byte)5));
 		}
 	}
 
 	[Test]
-	public void ObjectReferenceList_RemovePropagatesToTheObjectModel()
+	public void BuildingCargo_RemovePropagatesOnSynchronize()
 	{
-		var model = new BuildingObject { ProducedCargoType = [MakeHeader("COAL", ObjectType.Cargo)] };
+		var model = new BuildingObject
+		{
+			ProducedCargo = [new() { Cargo = MakeHeader("COAL", ObjectType.Cargo) }],
+		};
 		var viewModel = new BuildingViewModel(model);
 
-		viewModel.ProducedCargoType.RemoveAt(0);
+		viewModel.ProducedCargo.RemoveAt(0);
+		viewModel.SynchronizeToModel();
 
-		Assert.That(model.ProducedCargoType, Is.Empty);
+		Assert.That(model.ProducedCargo, Is.Empty);
 	}
 
 	[Test]
-	public void ObjectReferenceList_ClearingAnEntryThroughThePropertyGridDropsItFromTheObjectModel()
+	public void BuildingCargo_ClearingAnEntryThroughThePropertyGridDropsItFromTheObjectModel()
 	{
-		var model = new BuildingObject { ProducedCargoType = [MakeHeader("COAL", ObjectType.Cargo)] };
+		var model = new BuildingObject
+		{
+			ProducedCargo = [new() { Cargo = MakeHeader("COAL", ObjectType.Cargo), Quantity = 2 }],
+		};
 		var viewModel = new BuildingViewModel(model);
 
-		Assert.DoesNotThrow(() => viewModel.ProducedCargoType[0] = null!);
-		Assert.That(model.ProducedCargoType, Is.Empty);
+		Assert.DoesNotThrow(() => viewModel.ProducedCargo[0].Cargo = null);
+		viewModel.SynchronizeToModel();
+
+		Assert.That(model.ProducedCargo, Is.Empty);
 	}
 
 	[Test]
-	public void ObjectReferenceList_WrapsExistingHeadersWithoutCopying()
+	public void BuildingCargo_WrapsExistingHeadersWithoutCopying()
 	{
 		var header = MakeHeader("COAL", ObjectType.Cargo);
-		var model = new BuildingObject { ProducedCargoType = [header] };
+		var model = new BuildingObject
+		{
+			ProducedCargo = [new() { Cargo = header }],
+		};
 
 		var viewModel = new BuildingViewModel(model);
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(viewModel.ProducedCargoType, Has.Count.EqualTo(1));
-			Assert.That(viewModel.ProducedCargoType[0].Model, Is.SameAs(header));
+			Assert.That(viewModel.ProducedCargo, Has.Count.EqualTo(1));
+			Assert.That(viewModel.ProducedCargo[0].Cargo?.Model, Is.SameAs(header));
 		}
 	}
 
 	[Test]
-	public void SynchronizeToModel_WritesReferenceCollectionsBackToTheModel()
+	public void SynchronizeToModel_WritesBuildingCargoCollectionsBackToTheModel()
 	{
 		var model = new BuildingObject();
 		var viewModel = new BuildingViewModel(model);
-		viewModel.ProducedCargoType.Add(new CargoReferenceViewModel(MakeHeader("COAL", ObjectType.Cargo)));
-		viewModel.ConsumedCargoType.Add(new CargoReferenceViewModel(MakeHeader("WOOD", ObjectType.Cargo)));
+		viewModel.ProducedCargo.Add(new BuildingProducedCargoViewModel
+		{
+			Cargo = new CargoReferenceViewModel(MakeHeader("COAL", ObjectType.Cargo)),
+		});
+		viewModel.ConsumedCargo.Add(new BuildingConsumedCargoViewModel
+		{
+			Cargo = new CargoReferenceViewModel(MakeHeader("WOOD", ObjectType.Cargo)),
+		});
 
 		viewModel.SynchronizeToModel();
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(model.ProducedCargoType, Has.Count.EqualTo(1));
-			Assert.That(model.ProducedCargoType[0].Name, Is.EqualTo("COAL"));
-			Assert.That(model.ConsumedCargoType, Has.Count.EqualTo(1));
-			Assert.That(model.ConsumedCargoType[0].Name, Is.EqualTo("WOOD"));
+			Assert.That(model.ProducedCargo, Has.Count.EqualTo(1));
+			Assert.That(model.ProducedCargo[0].Cargo.Name, Is.EqualTo("COAL"));
+			Assert.That(model.ConsumedCargo, Has.Count.EqualTo(1));
+			Assert.That(model.ConsumedCargo[0].Cargo.Name, Is.EqualTo("WOOD"));
 		}
 	}
 

@@ -20,7 +20,7 @@ public class TblObjectTrackStation : DbSubObject, IConvertibleToTable<TblObjectT
 
 	public List<ObjectModelHeader> CompatibleTrackObjects { get; set; } = [];
 	public CargoOffset[][][] CargoOffsets { get; set; } = [];
-	public uint8_t[][] DiagonalCargoOffsetBytes { get; set; } = []; // parsed in the same way as CargoOffsets but never read
+	public CargoOffsetGroup[] DiagonalCargoOffsets { get; set; } = []; // parsed in the same way as CargoOffsets but never read
 
 	public static TblObjectTrackStation FromObject(TblObject tbl, TrackStationObject obj)
 		=> new()
@@ -38,6 +38,6 @@ public class TblObjectTrackStation : DbSubObject, IConvertibleToTable<TblObjectT
 			PlatformType = obj.PlatformType,
 			CompatibleTrackObjects = obj.CompatibleTrackObjects,
 			CargoOffsets = obj.CargoOffsets,
-			DiagonalCargoOffsetBytes = obj.DiagonalCargoOffsetBytes,
+			DiagonalCargoOffsets = obj.DiagonalCargoOffsets,
 		};
 }

@@ -91,21 +91,19 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 		// compatible cargo
 		for (var i = 0; i < Constants.MaxCompatibleCargoCategories; ++i)
 		{
-			model.CompatibleCargoCategories[i] = [];
-			var index = model.NumSimultaneousCargoTypes;
-			model.MaxCargo[index] = br.ReadByte();
-
-			if (model.MaxCargo[index] == 0)
+			var maxCargo = br.ReadByte();
+			if (maxCargo == 0)
 			{
 				continue;
 			}
 
+			var categories = new List<CargoCategory>();
 			while ((CargoCategory)br.PeekUInt16() != CargoCategory.NULL)
 			{
 				var cargoCategory = (CargoCategory)br.ReadUInt16();
 				var cargoTypeSpriteOffset = br.ReadByte();
 
-				model.CompatibleCargoCategories[index].Add(cargoCategory);
+				categories.Add(cargoCategory);
 
 				if (!model.CargoTypeSpriteOffsets.TryAdd(cargoCategory, cargoTypeSpriteOffset))
 				{
@@ -115,13 +113,9 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 
 			br.SkipBytes(2); // skips the 0xFFFF bytes
 
-			if (model.CompatibleCargoCategories[index].Count == 0)
+			if (categories.Count > 0)
 			{
-				model.MaxCargo[index] = 0;
-			}
-			else
-			{
-				model.NumSimultaneousCargoTypes++;
+				model.CargoSlots.Add(new VehicleCargoSlot { MaxCargo = maxCargo, Categories = categories });
 			}
 		}
 
@@ -176,7 +170,7 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 		br.SkipStringId(); // Name offset, not part of object definition
 		model.Mode = ((DatTransportMode)br.ReadByte()).Convert();
 		model.Type = ((DatVehicleType)br.ReadByte()).Convert();
-		model.NumCarComponents = br.ReadByte();
+		var numCarComponents = br.ReadByte();
 		br.SkipObjectId(); // TrackTypeId, not part of object definition
 		numRequiredTrackExtras = br.ReadByte();
 		model.CostIndex = br.ReadByte();
@@ -188,7 +182,8 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 		numCompatibleVehicles = br.ReadByte();
 		br.SkipUInt16(Constants.CompatibleVehicleCount);
 		br.SkipBytes(Constants.RequiredTrackExtrasCount);
-		model.CarComponents = [.. br.ReadCarComponents(Constants.MaxCarComponents)];
+		var carComponents = br.ReadCarComponents(Constants.MaxCarComponents).ToArray();
+		model.CarComponents = [.. carComponents.Take(numCarComponents)];
 		model.BodySprites = [.. br.ReadBodySprites(Constants.MaxBodySprites)];
 		model.BogieSprites = [.. br.ReadBogieSprites(Constants.MaxBogieSprites)];
 		model.Power = br.ReadUInt16();
@@ -246,7 +241,7 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 			bw.WriteEmptyStringId(); // Name offset, not part of object definition
 			bw.Write((uint8_t)model.Mode.Convert());
 			bw.Write((uint8_t)model.Type.Convert());
-			bw.Write(model.NumCarComponents);
+			bw.Write((uint8_t)model.CarComponents.Count);
 			bw.WriteEmptyObjectId(); // TrackTypeId, not part of object definition
 			bw.Write((uint8_t)model.RequiredTrackExtras.Count);
 			bw.Write(model.CostIndex);
@@ -343,18 +338,17 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 		}
 
 		// cargo types
-		for (var i = 0; i < Constants.MaxCompatibleCargoCategories; ++i) // CompatibleCargoTypesLength should == CompatibleCargoCategories.Length
+		for (var i = 0; i < Constants.MaxCompatibleCargoCategories; ++i)
 		{
-			if (model.MaxCargo.Count < i || model.MaxCargo[i] == 0)
+			if (i >= model.CargoSlots.Count || model.CargoSlots[i].MaxCargo == 0 || model.CargoSlots[i].Categories.Count == 0)
 			{
 				bw.WriteEmptyBytes(1); // write a 0 for MaxCargo - this indicates no more cargo and we skip the rest
 				continue;
 			}
 
-			bw.Write(model.MaxCargo[i]);
-
-			var compatibleCargoCategories = model.CompatibleCargoCategories.Fill(Constants.MaxCompatibleCargoCategories, []).ToArray();
-			foreach (var cc in compatibleCargoCategories[i])
+			var slot = model.CargoSlots[i];
+			bw.Write(slot.MaxCargo);
+			foreach (var cc in slot.Categories)
 			{
 				bw.Write((uint16_t)cc);
 				bw.Write(model.CargoTypeSpriteOffsets[cc]);

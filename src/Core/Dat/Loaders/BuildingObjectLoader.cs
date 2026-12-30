@@ -52,14 +52,11 @@ public abstract class BuildingObjectLoader : IDatObjectLoader
 			model.ScaffoldingColour = (Colour)br.ReadByte();
 			model.GeneratorFunction = br.ReadByte();
 			model.AverageNumberOnMap = br.ReadByte();
-			model.ProducedQuantity.Add(br.ReadByte());
-			model.ProducedQuantity.Add(br.ReadByte());
+			var producedThresholds = new uint8_t[] { br.ReadByte(), br.ReadByte() };
 			br.SkipObjectId(BuildingObject.Constants.MaxProducedCargoType);
 			br.SkipObjectId(BuildingObject.Constants.MaxRequiredCargoType);
-			model.ProducedCargoQuantity.Add(br.ReadByte());
-			model.ProducedCargoQuantity.Add(br.ReadByte());
-			model.ConsumedCargoQuantity.Add(br.ReadByte());
-			model.ConsumedCargoQuantity.Add(br.ReadByte());
+			var producedQuantities = new uint8_t[] { br.ReadByte(), br.ReadByte() };
+			var consumedQuantities = new uint8_t[] { br.ReadByte(), br.ReadByte() };
 			model.DemolishRatingReduction = br.ReadInt16();
 			model.TownAmenityCategory = ((DatTownAmenityCategory)br.ReadByte()).Convert();
 			var numElevatorSequences = br.ReadByte();
@@ -72,7 +69,7 @@ public abstract class BuildingObjectLoader : IDatObjectLoader
 			var stringTable = SawyerStreamReader.ReadStringTableStream(stream, ObjectAttributes.StringTable(DatObjectType), null);
 
 			// variable
-			LoadVariable(br, model, numBuildingParts, numBuildingVariations, numElevatorSequences);
+			LoadVariable(br, model, producedThresholds, producedQuantities, consumedQuantities, numBuildingParts, numBuildingVariations, numElevatorSequences);
 
 			// image table
 			var imageList = SawyerStreamReader.ReadImageTable(br).Table;
@@ -84,20 +81,39 @@ public abstract class BuildingObjectLoader : IDatObjectLoader
 		}
 	}
 
-	private static void LoadVariable(LocoBinaryReader br, BuildingObject model, byte numBuildingParts, byte numBuildingVariations, byte numElevatorSequences)
+	private static void LoadVariable(LocoBinaryReader br, BuildingObject model, uint8_t[] producedThresholds, uint8_t[] producedQuantities, uint8_t[] consumedQuantities, byte numBuildingParts, byte numBuildingVariations, byte numElevatorSequences)
 	{
 		model.BuildingComponents.BuildingHeights = br.ReadBuildingHeights(numBuildingParts);
 		model.BuildingComponents.BuildingAnimations = br.ReadBuildingAnimations(numBuildingParts);
 		model.BuildingComponents.BuildingVariations = br.ReadBuildingVariations(numBuildingVariations);
-		model.ProducedCargoType = [.. br.ReadS5HeaderList(BuildingObject.Constants.MaxProducedCargoType)];
-		model.ConsumedCargoType = [.. br.ReadS5HeaderList(BuildingObject.Constants.MaxRequiredCargoType)];
 
-		// elevator sequences
+		var producedHeaders = br.ReadS5HeaderList(BuildingObject.Constants.MaxProducedCargoType).ToArray();
+		for (var i = 0; i < producedHeaders.Length; ++i)
+		{
+			model.ProducedCargo.Add(new()
+			{
+				Cargo = producedHeaders[i],
+				ProductionThreshold = producedThresholds[i],
+				Quantity = producedQuantities[i],
+			});
+		}
+
+		var consumedHeaders = br.ReadS5HeaderList(BuildingObject.Constants.MaxRequiredCargoType).ToArray();
+		for (var i = 0; i < consumedHeaders.Length; ++i)
+		{
+			model.ConsumedCargo.Add(new()
+			{
+				Cargo = consumedHeaders[i],
+				Quantity = consumedQuantities[i],
+			});
+		}
+
+		// elevator height sequences
 		for (var i = 0; i < numElevatorSequences; ++i)
 		{
 			var size = br.ReadUInt16();
-			var sequence = br.ReadBytes(size);
-			model.ElevatorHeightSequences.Add(sequence);
+			var heights = br.ReadBytes(size);
+			model.ElevatorHeightSequences.Add(new ElevatorHeightSequence { Heights = [.. heights] });
 		}
 	}
 
@@ -125,14 +141,23 @@ public abstract class BuildingObjectLoader : IDatObjectLoader
 			bw.Write((uint8_t)model.ScaffoldingColour);
 			bw.Write(model.GeneratorFunction);
 			bw.Write(model.AverageNumberOnMap);
-			bw.Write(model.ProducedQuantity[0]);
-			bw.Write(model.ProducedQuantity[1]);
+			for (var i = 0; i < BuildingObject.Constants.MaxProducedCargoType; ++i)
+			{
+				bw.Write(i < model.ProducedCargo.Count ? model.ProducedCargo[i].ProductionThreshold : (uint8_t)0);
+			}
+
 			bw.WriteEmptyObjectId(BuildingObject.Constants.MaxProducedCargoType);
 			bw.WriteEmptyObjectId(BuildingObject.Constants.MaxRequiredCargoType);
-			bw.Write(model.ProducedCargoQuantity[0]);
-			bw.Write(model.ProducedCargoQuantity[1]);
-			bw.Write(model.ConsumedCargoQuantity[0]);
-			bw.Write(model.ConsumedCargoQuantity[1]);
+			for (var i = 0; i < BuildingObject.Constants.MaxProducedCargoType; ++i)
+			{
+				bw.Write(i < model.ProducedCargo.Count ? model.ProducedCargo[i].Quantity : (uint8_t)0);
+			}
+
+			for (var i = 0; i < BuildingObject.Constants.MaxRequiredCargoType; ++i)
+			{
+				bw.Write(i < model.ConsumedCargo.Count ? model.ConsumedCargo[i].Quantity : (uint8_t)0);
+			}
+
 			bw.Write(model.DemolishRatingReduction);
 			bw.Write((uint8_t)model.TownAmenityCategory);
 			bw.Write((uint8_t)model.ElevatorHeightSequences.Count);
@@ -157,14 +182,14 @@ public abstract class BuildingObjectLoader : IDatObjectLoader
 		bw.Write(model.BuildingComponents.BuildingHeights);
 		bw.Write(model.BuildingComponents.BuildingAnimations);
 		bw.Write(model.BuildingComponents.BuildingVariations);
-		bw.WriteS5HeaderList(model.ProducedCargoType, BuildingObject.Constants.MaxProducedCargoType);
-		bw.WriteS5HeaderList(model.ConsumedCargoType, BuildingObject.Constants.MaxRequiredCargoType);
+		bw.WriteS5HeaderList(model.ProducedCargo.Select(x => x.Cargo), BuildingObject.Constants.MaxProducedCargoType);
+		bw.WriteS5HeaderList(model.ConsumedCargo.Select(x => x.Cargo), BuildingObject.Constants.MaxRequiredCargoType);
 
-		// elevator sequences
-		foreach (var unk in model.ElevatorHeightSequences)
+		// elevator height sequences
+		foreach (var sequence in model.ElevatorHeightSequences)
 		{
-			bw.Write((uint16_t)unk.Length);
-			bw.Write(unk);
+			bw.Write((uint16_t)sequence.Heights.Count);
+			bw.Write(sequence.Heights);
 		}
 	}
 

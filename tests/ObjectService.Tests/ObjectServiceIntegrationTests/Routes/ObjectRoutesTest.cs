@@ -1021,7 +1021,7 @@ public class ObjectRoutesTest : BaseReferenceDataTableTestFixture<
 		}
 
 		var request = PutRequest(objectId, "type-change-object", ObjectType.Vehicle,
-			subObject: new DtoObjectVehicle { Id = 6, Type = VehicleType.Bus, NumCarComponents = 4 });
+			subObject: new DtoObjectVehicle { Id = 6, Type = VehicleType.Bus, TrackTypeId = 4 });
 
 		// act
 		var result = await ClientHelpers.PutAsync<DtoObjectPostResponse, DtoObjectPostResponse>(
@@ -1035,7 +1035,7 @@ public class ObjectRoutesTest : BaseReferenceDataTableTestFixture<
 		{
 			Assert.That(result, Is.Not.Null, "the type change must be accepted");
 			Assert.That(await verifyDb.ObjAirport.AsNoTracking().AnyAsync(x => x.Parent.Id == objectId), Is.False, "the previous type's row must not be left behind");
-			Assert.That(vehicle.NumCarComponents, Is.EqualTo((byte)4));
+			Assert.That(vehicle.TrackTypeId, Is.EqualTo((byte)4));
 			Assert.That(result!.SubObject, Is.TypeOf<DtoObjectVehicle>());
 		}
 	}

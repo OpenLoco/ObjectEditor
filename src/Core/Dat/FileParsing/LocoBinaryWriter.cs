@@ -86,11 +86,11 @@ public class LocoBinaryWriter : BinaryWriter
 		}
 	}
 
-	public void Write(List<List<uint8_t>> variations)
+	public void Write(List<BuildingVariation> variations)
 	{
-		foreach (var x in variations)
+		foreach (var variation in variations)
 		{
-			base.Write([.. x]);
+			base.Write([.. variation.PartIndices]);
 			WriteTerminator();
 		}
 	}
@@ -218,33 +218,68 @@ public class LocoBinaryWriter : BinaryWriter
 		{
 			for (var j = 0; j < nibbleSize; ++j)
 			{
-				var cargoOffsets = offsets[i][j];
-				WriteCargoOffsets(cargoOffsets, (byte)i, (byte)j);
+				var cargoOffsets = offsets is not null
+					&& i < offsets.Length
+					&& offsets[i] is not null
+					&& j < offsets[i].Length
+					&& offsets[i][j] is not null
+					? offsets[i][j]
+					: [];
+
+				WriteCargoOffsetArray(cargoOffsets);
 			}
 		}
+	}
 
-		void WriteCargoOffsets(CargoOffset[] offsets, byte rotation, byte nibble)
+	public void WriteCargoOffsetGroups(CargoOffsetGroup[] groups, int expectedCount)
+	{
+		for (var i = 0; i < expectedCount; ++i)
 		{
-			Write((int8_t)offsets[0].A.Z); // Assuming the Z value is consistent across all offsets.
+			var group = groups is not null && i < groups.Length && groups[i] is not null
+				? groups[i]
+				: new CargoOffsetGroup();
+			WriteCargoOffsetGroup(group);
+		}
+	}
 
-			foreach (var offset in offsets)
-			{
-				WriteCargoOffset(offset);
-			}
+	public void WriteCargoOffsetGroup(CargoOffsetGroup group)
+	{
+		Write((int8_t)group.Z);
 
-			// Add the terminator bytes at the end.
-			Write(LocoConstants.Terminator);
-			Write(LocoConstants.Terminator);
-			Write(LocoConstants.Terminator);
-			Write(LocoConstants.Terminator);
+		foreach (var offset in group.Offsets ?? [])
+		{
+			WriteCargoOffset(offset);
 		}
 
-		void WriteCargoOffset(CargoOffset cargoOffset)
+		WriteTerminators();
+	}
+
+	private void WriteCargoOffsetArray(CargoOffset[] offsets)
+	{
+		Write((int8_t)(offsets.Length > 0 ? offsets[0].A.Z : 0)); // Assuming the Z value is consistent across all offsets.
+
+		foreach (var offset in offsets)
 		{
-			Write((int8_t)cargoOffset.A.X);
-			Write((int8_t)cargoOffset.A.Y);
-			Write((int8_t)cargoOffset.B.X);
-			Write((int8_t)cargoOffset.B.Y);
+			WriteCargoOffset(offset);
 		}
+
+		WriteTerminators();
+	}
+
+	private void WriteCargoOffset(CargoOffset cargoOffset)
+	{
+		Write((int8_t)cargoOffset.A.X);
+		Write((int8_t)cargoOffset.A.Y);
+		Write((int8_t)cargoOffset.B.X);
+		Write((int8_t)cargoOffset.B.Y);
+	}
+
+	private void WriteTerminators()
+	{
+		// Add the terminator bytes at the end.
+		Write(LocoConstants.Terminator);
+		Write(LocoConstants.Terminator);
+		Write(LocoConstants.Terminator);
+		Write(LocoConstants.Terminator);
 	}
 }

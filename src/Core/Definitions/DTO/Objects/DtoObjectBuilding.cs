@@ -20,12 +20,9 @@ public class DtoObjectBuilding : IDtoSubObject
 	public uint8_t GeneratorFunction { get; set; }
 	public uint8_t AverageNumberOnMap { get; set; }
 	public BuildingComponents BuildingComponents { get; set; } = new();
-	public List<uint8_t> ProducedQuantity { get; set; } = [];
-	public List<ObjectModelHeader> ProducedCargoType { get; set; } = [];
-	public List<ObjectModelHeader> ConsumedCargoType { get; set; } = [];
-	public List<uint8_t> ProducedCargoQuantity { get; set; } = [];
-	public List<uint8_t> ConsumedCargoQuantity { get; set; } = [];
+	public List<BuildingProducedCargo> ProducedCargo { get; set; } = [];
+	public List<BuildingConsumedCargo> ConsumedCargo { get; set; } = [];
 	public TownAmenityCategory TownAmenityCategory { get; set; }
-	public List<uint8_t[]> ElevatorHeightSequences { get; set; } = [];
+	public List<ElevatorHeightSequence> ElevatorHeightSequences { get; set; } = [];
 	public UniqueObjectId Id { get; set; }
 }

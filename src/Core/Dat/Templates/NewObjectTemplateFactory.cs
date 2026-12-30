@@ -195,8 +195,6 @@ public static class NewObjectTemplateFactory
 				Reliability = 100,
 				RunCostIndex = 0,
 				RunCostFactor = 0,
-				MaxCargo = [0, 0],
-				CompatibleCargoCategories = [[], []],
 			},
 			ObjectType.Tree => new TreeObject
 			{
@@ -222,9 +220,6 @@ public static class NewObjectTemplateFactory
 			{
 				BuildingComponents = CreateBuildingComponents(),
 				CostIndex = 0,
-				ProducedQuantity = [0, 0],
-				ProducedCargoQuantity = [0, 0],
-				ConsumedCargoQuantity = [0, 0],
 			},
 			ObjectType.Scaffolding => new ScaffoldingObject
 			{
@@ -234,7 +229,7 @@ public static class NewObjectTemplateFactory
 			ObjectType.Industry => new IndustryObject
 			{
 				BuildingComponents = CreateBuildingComponents(),
-				AnimationSequences = [[], [], [], []],
+				AnimationSequences = [new IndustryAnimationSequence(), new IndustryAnimationSequence(), new IndustryAnimationSequence(), new IndustryAnimationSequence()],
 				InitialProductionRate = [new() { Min = 1, Max = 2 }, new() { Min = 1, Max = 2 }],
 				ProducedCargo = CreatePlaceholderHeaders(2),
 				RequiredCargo = CreatePlaceholderHeaders(3),
@@ -266,7 +261,7 @@ public static class NewObjectTemplateFactory
 		{
 			BuildingHeights = [0],
 			BuildingAnimations = [new BuildingPartAnimation { NumFrames = 1, AnimationSpeed = 0 }],
-			BuildingVariations = [[0]],
+			BuildingVariations = [new BuildingVariation { PartIndices = [0] }],
 		};
 
 	static List<ObjectModelHeader> CreatePlaceholderHeaders(int count)

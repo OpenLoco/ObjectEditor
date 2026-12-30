@@ -1,9 +1,11 @@
 using Definitions.Database;
 using Definitions.ObjectModels.Objects.Cargo;
 using Definitions.ObjectModels.Objects.Common;
+using Definitions.ObjectModels.Objects.Industry;
 using Definitions.ObjectModels.Objects.Region;
 using Definitions.ObjectModels.Objects.Shared;
 using Definitions.ObjectModels.Objects.TownNames;
+using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Types;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
@@ -50,7 +52,11 @@ public class ObjectSubTableJsonStorageTests
 				new BuildingPartAnimation { NumFrames = 4, AnimationSpeed = 3 },
 				new BuildingPartAnimation { NumFrames = 8, AnimationSpeed = 7 },
 			],
-			BuildingVariations = [[0, 1], [2]],
+			BuildingVariations =
+			[
+				new() { PartIndices = [0, 1] },
+				new() { PartIndices = [2] },
+			],
 		};
 
 		var result = RoundTrip(value);
@@ -59,21 +65,28 @@ public class ObjectSubTableJsonStorageTests
 		Assert.That(result.BuildingAnimations, Has.Count.EqualTo(3));
 		Assert.That(result.BuildingAnimations[1].NumFrames, Is.EqualTo((byte)4));
 		Assert.That(result.BuildingVariations, Has.Count.EqualTo(2));
-		Assert.That(result.BuildingVariations[0], Is.EqualTo(new byte[] { 0, 1 }));
+		Assert.That(result.BuildingVariations[0].PartIndices, Is.EqualTo(new byte[] { 0, 1 }));
+	}
+
+	[Test]
+	public void RoundTrip_IndustryAnimationSequence()
+	{
+		var sequence = RoundTrip(new IndustryAnimationSequence { Frames = [1, 2, 3] });
+
+		Assert.That(sequence.Frames, Is.EqualTo(new byte[] { 1, 2, 3 }));
 	}
 
 	[Test]
 	public void RoundTrip_NestedListsAndArrays()
 	{
-		// List<List<uint8_t>> (e.g. Industry.AnimationSequences)
-		var animationSequences = new List<List<byte>>
+		var nestedLists = new List<List<byte>>
 		{
 			new() { 1, 2 },
 			new() { 3, 4, 5 },
 		};
-		var animationResult = RoundTrip(animationSequences);
-		Assert.That(animationResult, Has.Count.EqualTo(2));
-		Assert.That(animationResult[1], Is.EqualTo(new byte[] { 3, 4, 5 }));
+		var nestedListResult = RoundTrip(nestedLists);
+		Assert.That(nestedListResult, Has.Count.EqualTo(2));
+		Assert.That(nestedListResult[1], Is.EqualTo(new byte[] { 3, 4, 5 }));
 
 		// CargoOffset[][][] (e.g. RoadStation.CargoOffsets)
 		var cargoOffsets = new CargoOffset[][][]
@@ -92,31 +105,32 @@ public class ObjectSubTableJsonStorageTests
 		Assert.That(cargoResult[0][0][0].A.Z, Is.EqualTo((short)3));
 		Assert.That(cargoResult[0][0][0].B.X, Is.EqualTo((short)4));
 
-		// uint8_t[][] (e.g. TrackStation.DiagonalCargoOffsetBytes)
-		var jaggedBytes = new byte[][]
+		// CargoOffsetGroup[] (e.g. TrackStation.DiagonalCargoOffsets)
+		var diagonalGroups = new CargoOffsetGroup[]
 		{
-			new byte[] { 1, 2 },
-			[],
-			new byte[] { 3 },
+			new() { Z = 4, Offsets = [new() { A = new Pos3 { X = 1, Y = 2, Z = 4 }, B = new Pos3 { X = 3, Y = 4, Z = 4 } }] },
+			new() { Z = 7, Offsets = [] },
 		};
-		var byteResult = RoundTrip(jaggedBytes);
-		Assert.That(byteResult, Has.Length.EqualTo(3));
-		Assert.That(byteResult[2], Is.EqualTo(new byte[] { 3 }));
+		var groupResult = RoundTrip(diagonalGroups);
+		Assert.That(groupResult, Has.Length.EqualTo(2));
+		Assert.That(groupResult[0].Z, Is.EqualTo((sbyte)4));
+		Assert.That(groupResult[0].Offsets[0].B.Y, Is.EqualTo((short)4));
+		Assert.That(groupResult[1].Z, Is.EqualTo((sbyte)7));
+		Assert.That(groupResult[1].Offsets, Is.Empty);
 	}
 
 	[Test]
 	public void RoundTrip_VehicleCargoStructures()
 	{
-		// List<CargoCategory>[] (e.g. Vehicle.CompatibleCargoCategories)
-		var compatibleCargo = new List<CargoCategory>[2]
+		// List<VehicleCargoSlot> (e.g. Vehicle.CargoSlots)
+		var cargoSlots = new List<VehicleCargoSlot>
 		{
-			new() { CargoCategory.Passengers },
-			new(),
+			new() { MaxCargo = 160, Categories = [CargoCategory.Passengers] },
 		};
-		var cargoResult = RoundTrip(compatibleCargo);
-		Assert.That(cargoResult, Has.Length.EqualTo(2));
-		Assert.That(cargoResult[0], Is.EqualTo(new[] { CargoCategory.Passengers }));
-		Assert.That(cargoResult[1], Is.Empty);
+		var cargoResult = RoundTrip(cargoSlots);
+		Assert.That(cargoResult, Has.Count.EqualTo(1));
+		Assert.That(cargoResult[0].MaxCargo, Is.EqualTo((byte)160));
+		Assert.That(cargoResult[0].Categories, Is.EqualTo(new[] { CargoCategory.Passengers }));
 
 		// Dictionary<CargoCategory, uint8_t> (e.g. Vehicle.CargoTypeSpriteOffsets)
 		var spriteOffsets = new Dictionary<CargoCategory, byte> { [CargoCategory.Passengers] = 3, [CargoCategory.Coal] = 9 };
@@ -162,8 +176,8 @@ public class ObjectSubTableJsonStorageTests
 	{
 		// Columns added to an existing table get a '' default from the SQLite provider.
 		Assert.That(JsonValueConverter<List<ObjectModelHeader>>.Deserialize(string.Empty), Is.Empty);
-		Assert.That(JsonValueConverter<byte[][]>.Deserialize(string.Empty), Is.Empty);
-		Assert.That(JsonValueConverter<List<CargoCategory>[]>.Deserialize(string.Empty), Is.Empty);
+		Assert.That(JsonValueConverter<CargoOffsetGroup[]>.Deserialize(string.Empty), Is.Empty);
+		Assert.That(JsonValueConverter<List<VehicleCargoSlot>>.Deserialize(string.Empty), Is.Empty);
 		Assert.That(JsonValueConverter<BuildingComponents>.Deserialize(string.Empty), Is.Not.Null);
 	}
 
@@ -174,15 +188,14 @@ public class ObjectSubTableJsonStorageTests
 		var model = db.Model;
 
 		AssertJsonColumn<TblObjectVehicle>(model, nameof(TblObjectVehicle.BodySprites));
-		AssertJsonColumn<TblObjectVehicle>(model, nameof(TblObjectVehicle.CompatibleCargoCategories));
+		AssertJsonColumn<TblObjectVehicle>(model, nameof(TblObjectVehicle.CargoSlots));
 		AssertJsonColumn<TblObjectVehicle>(model, nameof(TblObjectVehicle.CargoTypeSpriteOffsets));
-		AssertJsonColumn<TblObjectVehicle>(model, nameof(TblObjectVehicle.MaxCargo));
 		AssertJsonColumn<TblObjectAirport>(model, nameof(TblObjectAirport.BuildingComponents));
 		AssertJsonColumn<TblObjectAirport>(model, nameof(TblObjectAirport.MovementNodes));
 		AssertJsonColumn<TblObjectIndustry>(model, nameof(TblObjectIndustry.InitialProductionRate));
 		AssertJsonColumn<TblObjectRoadStation>(model, nameof(TblObjectRoadStation.CargoOffsets));
 		AssertJsonColumn<TblObjectTownNames>(model, nameof(TblObjectTownNames.MorphemeCategories));
-		AssertJsonColumn<TblObjectTrackStation>(model, nameof(TblObjectTrackStation.DiagonalCargoOffsetBytes));
+		AssertJsonColumn<TblObjectTrackStation>(model, nameof(TblObjectTrackStation.DiagonalCargoOffsets));
 	}
 
 	private static void AssertJsonColumn<TEntity>(Microsoft.EntityFrameworkCore.Metadata.IModel model, string propertyName)

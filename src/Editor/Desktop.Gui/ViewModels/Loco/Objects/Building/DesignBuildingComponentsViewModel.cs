@@ -78,10 +78,10 @@ public class DesignBuildingComponentsViewModel : BuildingComponentsViewModel
 			new BuildingPartAnimation() { AnimationSpeed = 40, NumFrames = 20 },
 			new BuildingPartAnimation() { AnimationSpeed = 30, NumFrames = 15 },
 		];
-		List<List<uint8_t>> buildingVariations =
+		List<BuildingVariation> buildingVariations =
 		[
-			[0, 1],
-			[0, 1, 1],
+			new() { PartIndices = [0, 1] },
+			new() { PartIndices = [0, 1, 1] },
 		];
 		List<uint8_t> buildingHeights = [16, 16];
 

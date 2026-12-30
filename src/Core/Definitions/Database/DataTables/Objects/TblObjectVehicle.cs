@@ -8,7 +8,6 @@ public class TblObjectVehicle : DbSubObject, IConvertibleToTable<TblObjectVehicl
 {
 	public TransportMode Mode { get; set; }
 	public VehicleType Type { get; set; }
-	public uint8_t NumCarComponents { get; set; }
 	public ObjectModelHeader? RoadOrTrackType { get; set; }
 	public object_id TrackTypeId { get; set; }
 	public uint8_t CostIndex { get; set; }
@@ -27,10 +26,8 @@ public class TblObjectVehicle : DbSubObject, IConvertibleToTable<TblObjectVehicl
 	public Speed16 RackSpeed { get; set; }
 	public uint16_t Weight { get; set; }
 	public VehicleObjectFlags Flags { get; set; }
-	public List<uint8_t> MaxCargo { get; set; } = [0, 0];
-	public List<CargoCategory>[] CompatibleCargoCategories { get; set; } = new List<CargoCategory>[2];
+	public List<VehicleCargoSlot> CargoSlots { get; set; } = [];
 	public Dictionary<CargoCategory, uint8_t> CargoTypeSpriteOffsets { get; set; } = [];
-	public uint8_t NumSimultaneousCargoTypes { get; set; }
 	public List<EmitterAnimation> ParticleEmitters { get; set; } = [];
 	public uint8_t ShipWakeSpacing { get; set; } // the distance between each wake of the boat. 0 will be a single wake. anything > 0 gives dual wakes
 	public uint16_t DesignedYear { get; set; }
@@ -50,7 +47,6 @@ public class TblObjectVehicle : DbSubObject, IConvertibleToTable<TblObjectVehicl
 			Parent = tbl,
 			Mode = obj.Mode,
 			Type = obj.Type,
-			NumCarComponents = obj.NumCarComponents,
 			RoadOrTrackType = obj.RoadOrTrackType,
 			TrackTypeId = obj.TrackTypeId,
 			CostIndex = obj.CostIndex,
@@ -69,10 +65,8 @@ public class TblObjectVehicle : DbSubObject, IConvertibleToTable<TblObjectVehicl
 			RackSpeed = obj.RackSpeed,
 			Weight = obj.Weight,
 			Flags = obj.Flags,
-			MaxCargo = obj.MaxCargo,
-			CompatibleCargoCategories = obj.CompatibleCargoCategories,
+			CargoSlots = obj.CargoSlots,
 			CargoTypeSpriteOffsets = obj.CargoTypeSpriteOffsets,
-			NumSimultaneousCargoTypes = obj.NumSimultaneousCargoTypes,
 			ParticleEmitters = obj.ParticleEmitters,
 			ShipWakeSpacing = obj.ShipWakeSpacing, // the distance between each wake of the boat. 0 will be a single wake. anything > 0 gives dual wakes
 			DesignedYear = obj.DesignedYear,

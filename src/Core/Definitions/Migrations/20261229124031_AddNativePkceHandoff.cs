@@ -10,23 +10,6 @@ namespace Definitions.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.RenameColumn(
-                name: "SoundObjectData",
-                table: "ObjSound",
-                newName: "Format");
-
-            migrationBuilder.RenameColumn(
-                name: "ShouldLoop",
-                table: "ObjSound",
-                newName: "Loop");
-
-            migrationBuilder.AddColumn<byte[]>(
-                name: "PcmData",
-                table: "ObjSound",
-                type: "BLOB",
-                nullable: false,
-                defaultValue: new byte[0]);
-
             migrationBuilder.AddColumn<string>(
                 name: "CodeChallenge",
                 table: "IdentityHandoffCodes",
@@ -46,26 +29,12 @@ namespace Definitions.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(
-                name: "PcmData",
-                table: "ObjSound");
-
-            migrationBuilder.DropColumn(
                 name: "CodeChallenge",
                 table: "IdentityHandoffCodes");
 
             migrationBuilder.DropColumn(
                 name: "CodeChallengeMethod",
                 table: "IdentityHandoffCodes");
-
-            migrationBuilder.RenameColumn(
-                name: "Loop",
-                table: "ObjSound",
-                newName: "ShouldLoop");
-
-            migrationBuilder.RenameColumn(
-                name: "Format",
-                table: "ObjSound",
-                newName: "SoundObjectData");
         }
     }
 }

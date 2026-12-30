@@ -88,7 +88,7 @@ public abstract class CurrencyObjectLoader : IDatObjectLoader
 		}
 	}
 
-	public bool TryGetImageName(int id, [MaybeNullWhen(false)] out string value) => throw new NotImplementedException();
+	public bool TryGetImageName(int id, [MaybeNullWhen(false)] out string value) => ImageTableNamer.TryGetCurrencyImageName(id, out value);
 }
 
 [TypeConverter(typeof(ExpandableObjectConverter))]

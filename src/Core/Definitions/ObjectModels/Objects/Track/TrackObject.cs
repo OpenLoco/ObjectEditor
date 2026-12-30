@@ -18,7 +18,7 @@ public class TrackObject : ILocoStruct
 	public Speed16 MaxCurveSpeed { get; set; }
 	public TrackObjectFlags Flags { get; set; }
 	public uint8_t VehicleDisplayListVerticalOffset { get; set; }
-	public uint8_t var_06 { get; set; }
+	public uint8_t var_06 { get; set; } // OpenLoco: var_06 (upstream unnamed)
 	public List<ObjectModelHeader> Bridges { get; set; } = [];
 	public List<ObjectModelHeader> Stations { get; set; } = [];
 

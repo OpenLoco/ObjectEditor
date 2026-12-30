@@ -1,6 +1,6 @@
 namespace Definitions.ObjectModels.Graphics;
 
-public enum Colour : uint8_t // copy DatColour for now
+public enum Colour : uint8_t
 {
 	Black = 0,
 	Grey = 1,
@@ -36,7 +36,7 @@ public enum Colour : uint8_t // copy DatColour for now
 	MAX,
 }
 
-public enum ExtColour : uint8_t // copy DatExtColour for now
+public enum ExtColour : uint8_t
 {
 	Black = 0,
 	Grey = 1,

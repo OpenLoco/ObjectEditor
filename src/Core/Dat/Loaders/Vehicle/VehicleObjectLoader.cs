@@ -265,7 +265,7 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 			bw.WriteEmptyBytes(Constants.MaxCompatibleCargoCategories * 4); // CompatibleCargoCategories, read in LoadVariable
 			bw.WriteEmptyBytes(Constants.CargoTypeSpriteOffsetsLength * 1); // CargoTypeSpriteOffsets, read in LoadVariable
 			bw.WriteEmptyBytes(1); // NumSimultaneousCargoTypes, manipulated in LoadVariable
-			bw.Write(model.ParticleEmitters.Fill(Constants.MaxEmitterAnimations, new EmitterAnimation()).ToArray());
+			bw.Write(model.ParticleEmitters.Take(Constants.MaxEmitterAnimations).Fill(Constants.MaxEmitterAnimations, new EmitterAnimation()).ToArray());
 			bw.Write(model.ShipWakeSpacing); // the distance between each wake of the boat. 0 will be a single wake. anything > 0 gives dual wakes
 			bw.Write(model.DesignedYear);
 			bw.Write(model.ObsoleteYear);
@@ -357,8 +357,10 @@ public abstract partial class VehicleObjectLoader : IDatObjectLoader
 			bw.Write((uint16_t)CargoCategory.NULL);
 		}
 
-		// particle emitter animations
-		bw.WriteS5HeaderList(model.ParticleEmitters.Where(x => x.AnimationObject != null).Select(x => x.AnimationObject));
+		// particle emitter animations (one header per non-None fixed slot, in slot order)
+		bw.WriteS5HeaderList(model.ParticleEmitters
+			.Where(x => x.Type != EmitterAnimationType.None)
+			.Select(x => x.AnimationObject!));
 
 		// compatible vehicles
 		bw.WriteS5HeaderList(model.CompatibleVehicles);

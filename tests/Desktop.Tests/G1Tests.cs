@@ -1,3 +1,4 @@
+using Dat.Converters;
 using Dat.FileParsing;
 using Dat.Types;
 using Definitions.ObjectModels.Graphics;
@@ -35,7 +36,7 @@ public class G1Tests
 
 			// Each element's serialised payload is canonicalised to exactly its pixel dimensions (padding the
 			// source file carried is dropped), so the total size need not be byte-identical to the source.
-			// Losslessness is asserted per element below (via ToG1Data equality) and, for a robust round-trip
+			// Losslessness is asserted per element below (via ToPixelData equality) and, for a robust round-trip
 			// guarantee, re-serialising the already-canonical output must be deterministic (stable total size).
 			var tempName2 = Path.GetTempFileName();
 			SawyerStreamWriter.SaveG1(tempName2, g1a);
@@ -73,9 +74,9 @@ public class G1Tests
 	{
 		var g1 = SawyerStreamReader.LoadG1(g1File, Logger);
 		var d1 = g1!.ImageTable.GraphicsElements[element];
-		var sourceBytes = d1.ToG1Data(PaletteMapLoader.Current);
-		var e1 = SawyerStreamWriter.EncodeRLEImageData((DatG1ElementFlags)d1.Flags, sourceBytes, d1.Width, d1.Height);
-		var dd1 = new DatG1Element32(0, (short)d1.Width, (short)d1.Height, d1.XOffset, d1.YOffset, (DatG1ElementFlags)d1.Flags, d1.ZoomOffset)
+		var sourceBytes = GraphicsElementConverter.GetPixelData(d1, PaletteMapLoader.Current);
+		var e1 = SawyerStreamWriter.EncodeRLEImageData(GraphicsElementConverter.ToDatFlags(d1.Flags), sourceBytes, d1.Width, d1.Height);
+		var dd1 = new DatG1Element32(0, (short)d1.Width, (short)d1.Height, d1.XOffset, d1.YOffset, GraphicsElementConverter.ToDatFlags(d1.Flags), d1.ZoomOffset)
 		{
 			ImageData = e1
 		};
@@ -92,6 +93,6 @@ public class G1Tests
 		Assert.That(actual.YOffset, Is.EqualTo(expected.YOffset), $"[{i}]");
 		Assert.That(actual.Flags, Is.EqualTo(expected.Flags), $"[{i}]");
 		Assert.That(actual.ZoomOffset, Is.EqualTo(expected.ZoomOffset), $"[{i}]");
-		Assert.That(actual.ToG1Data(PaletteMapLoader.Current), Is.EqualTo(expected.ToG1Data(PaletteMapLoader.Current)).AsCollection, $"[{i}]");
+		Assert.That(GraphicsElementConverter.GetPixelData(actual, PaletteMapLoader.Current), Is.EqualTo(GraphicsElementConverter.GetPixelData(expected, PaletteMapLoader.Current)).AsCollection, $"[{i}]");
 	}
 }

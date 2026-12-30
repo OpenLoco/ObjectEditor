@@ -1,6 +1,7 @@
 using Dat.Converters;
 using Dat.Data;
 using Dat.FileParsing;
+using Dat.Loaders;
 using Dat.Types;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Graphics;
@@ -18,6 +19,7 @@ using Definitions.ObjectModels.Objects.Land;
 using Definitions.ObjectModels.Objects.LevelCrossing;
 using Definitions.ObjectModels.Objects.Road;
 using Definitions.ObjectModels.Objects.RoadExtra;
+using Definitions.ObjectModels.Objects.Region;
 using Definitions.ObjectModels.Objects.RoadStation;
 using Definitions.ObjectModels.Objects.Scaffolding;
 using Definitions.ObjectModels.Objects.Sound;
@@ -229,10 +231,8 @@ public static class NewObjectTemplateFactory
 			ObjectType.Industry => new IndustryObject
 			{
 				BuildingComponents = CreateBuildingComponents(),
-				AnimationSequences = [new IndustryAnimationSequence(), new IndustryAnimationSequence(), new IndustryAnimationSequence(), new IndustryAnimationSequence()],
+				AnimationSequences = [.. Enumerable.Range(0, IndustryObjectLoader.Constants.AnimationSequencesCount).Select(_ => new IndustryAnimationSequence())],
 				InitialProductionRate = [new() { Min = 1, Max = 2 }, new() { Min = 1, Max = 2 }],
-				ProducedCargo = CreatePlaceholderHeaders(2),
-				RequiredCargo = CreatePlaceholderHeaders(3),
 				MinNumBuildings = 1,
 				MaxNumBuildings = 1,
 				TotalOfTypeInScenario = 1,
@@ -241,8 +241,18 @@ public static class NewObjectTemplateFactory
 				SellCostFactor = DefaultSellCost,
 				FarmTileNumImageAngles = 1,
 				FarmGrowthStageWithNoProduction = 0xFF,
+				BuildingTypes = [0],
 			},
-			ObjectType.Region => new Definitions.ObjectModels.Objects.Region.RegionObject(),
+			ObjectType.Region => new RegionObject
+			{
+				CargoInfluenceTownFilter =
+				[
+					CargoInfluenceTownFilterType.AllTowns,
+					CargoInfluenceTownFilterType.AllTowns,
+					CargoInfluenceTownFilterType.AllTowns,
+					CargoInfluenceTownFilterType.AllTowns,
+				],
+			},
 			ObjectType.Competitor => new CompetitorObject
 			{
 				Emotions = EmotionFlags.Neutral,

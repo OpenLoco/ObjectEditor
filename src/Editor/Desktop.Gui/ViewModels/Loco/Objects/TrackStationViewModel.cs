@@ -82,8 +82,7 @@ public class TrackStationViewModel(TrackStationObject model)
 		set => Model.PlatformType = value;
 	}
 
-	// pad_0D and DiagonalCargoOffsetBytes are part of the DAT layout but are unused by Locomotion,
-	// so they are intentionally not surfaced for editing.
+	// DiagonalCargoOffsets are unused by Locomotion, so they are intentionally not surfaced for editing.
 
 	[Category("Cargo")]
 	public CargoOffset[][][] CargoOffsets { get; init; } = model.CargoOffsets;

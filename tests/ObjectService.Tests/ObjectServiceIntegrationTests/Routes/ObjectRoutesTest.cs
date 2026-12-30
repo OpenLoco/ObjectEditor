@@ -50,7 +50,7 @@ public class ObjectRoutesTest : BaseReferenceDataTableTestFixture<
 		=> throw new NotImplementedException();
 
 	protected override DtoObjectPostResponse PutRequestDto
-		=> throw new NotImplementedException("PUT operation uses DtoObjectDescriptor, not DtoUploadDat. Override PutAsync test instead.");
+		=> throw new NotImplementedException("PUT operation uses DtoObjectPostResponse. Override PutAsync test instead.");
 
 	//protected override DtoUploadDat PostRequestDto
 	//	=> new(3, "test-name-3", "display-name-3", 123, "456", ObjectSource.Custom, ObjectType.Vehicle, Dat.Objects.VehicleType.Bus, Definitions.ObjectAvailability.Available, null, null, DateOnly.Today);

@@ -12,5 +12,15 @@ public class EmitterAnimation : ILocoStruct
 	public EmitterAnimationType Type { get; set; }
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-		=> [];
+	{
+		if (Type == EmitterAnimationType.None)
+		{
+			yield return new ValidationResult($"{nameof(Type)} must not be {nameof(EmitterAnimationType.None)}.", [nameof(Type)]);
+		}
+
+		if (AnimationObject is null)
+		{
+			yield return new ValidationResult($"{nameof(AnimationObject)} is required for a particle emitter.", [nameof(AnimationObject)]);
+		}
+	}
 }

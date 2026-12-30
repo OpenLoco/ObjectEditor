@@ -7,7 +7,7 @@ namespace ObjectService.Web.Services;
 
 public sealed record ObjectDatFileView(
 	string DatName,
-	uint DatChecksum,
+	uint32_t DatChecksum,
 	ulong XxHash3,
 	bool CanDownload,
 	string DownloadUrl,

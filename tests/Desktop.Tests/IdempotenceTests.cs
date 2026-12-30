@@ -87,9 +87,9 @@ public class IdempotenceTests
 
 					if (ac != ex)
 					{
-						// Dump debug BMPs using the palette-index bytes the images would serialize to.
-						_ = PaletteMap.TryConvertG1ToRgba32Bitmap(First.Width, First.Height, First.Flags, First.ToG1Data(PaletteMap), ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap, out var img1);
-						_ = PaletteMap.TryConvertG1ToRgba32Bitmap(Second.Width, Second.Height, Second.Flags, Second.ToG1Data(PaletteMap), ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap, out var img2);
+						// Dump debug BMPs using the current remap swatches.
+						using var img1 = First.Render(PaletteMap, ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap);
+						using var img2 = Second.Render(PaletteMap, ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap);
 						img1.SaveAsBmp($"{Path.GetFileName(filename)}-{i}-actual.bmp");
 						img2.SaveAsBmp($"{Path.GetFileName(filename)}-{i}-expected.bmp");
 					}

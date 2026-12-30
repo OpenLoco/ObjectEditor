@@ -14,13 +14,12 @@ public static class GraphicsElementOperations
 		ArgumentNullException.ThrowIfNull(image);
 		ArgumentNullException.ThrowIfNull(paletteMap);
 
-		// Palette image: crop the indexed frame natively so company/remap indices are preserved losslessly
-		// (never decode to RGBA and back). TrimImage crops to the non-zero bbox, or 1x1 if fully transparent.
+		// Palette image: crop the indexed frame natively so company/remap indices are preserved.
 		if (image.Indexed != null)
 		{
 			var cropRegion = FindCropRegion(image.Indexed);
 			var cropped = GraphicsElement.TrimImage(image.Indexed);
-			image.ReplaceDecoded(null, cropped);
+			image.ReplaceImage(null, cropped);
 
 			if (cropRegion.Width <= 0 || cropRegion.Height <= 0)
 			{
@@ -43,13 +42,13 @@ public static class GraphicsElementOperations
 		if (rgbaCropRegion.Width <= 0 || rgbaCropRegion.Height <= 0)
 		{
 			// fully transparent image - collapse to a 1x1 transparent pixel (same fallback the GUI uses)
-			image.ReplaceDecoded(rgba.Clone(i => i.Crop(new Rectangle(0, 0, 1, 1))), null);
+			image.ReplaceImage(rgba.Clone(i => i.Crop(new Rectangle(0, 0, 1, 1))), null);
 			image.XOffset = 0;
 			image.YOffset = 0;
 			return;
 		}
 
-		image.ReplaceDecoded(rgba.Clone(i => i.Crop(rgbaCropRegion)), null);
+		image.ReplaceImage(rgba.Clone(i => i.Crop(rgbaCropRegion)), null);
 		image.XOffset = (short)(image.XOffset + rgbaCropRegion.Left);
 		image.YOffset = (short)(image.YOffset + rgbaCropRegion.Top);
 	}
@@ -152,8 +151,8 @@ public static class GraphicsElementOperations
 		var zoomOffset = json.ZoomOffset ?? 0;
 		var name = json.Name ?? string.Empty;
 
-		// An imported Bgr24 image stays RGBA; every other imported image is palette-format and its source
-		// of truth is an indexed frame. Convert (optionally dithered) so company colours survive.
+		// A Bgr24 image stays RGBA; every other image is palette-based and its source of truth is
+		// an indexed frame. Convert (optionally dithered) so company colours survive.
 		if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
 		{
 			return GraphicsElement.FromRgba(flags, image, xOffset, yOffset, zoomOffset, name, index);

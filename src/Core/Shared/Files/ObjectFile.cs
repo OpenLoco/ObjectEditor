@@ -1,6 +1,8 @@
 using Dat.Converters;
 using Dat.Data;
 using Dat.FileParsing;
+using Dat.Types;
+using Definitions.ObjectModels;
 using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Types;
 using Microsoft.Extensions.Logging;
@@ -70,6 +72,49 @@ public static class ObjectFile
 		{
 			logger.LogError(ex, "An error occurred while saving {ObjName}", effectiveName);
 			return false;
+		}
+	}
+
+	public static LocoObjectFile? LoadJson(string fileName, ILogger logger)
+	{
+		ArgumentNullException.ThrowIfNull(logger);
+
+		if (string.IsNullOrEmpty(fileName) || !File.Exists(fileName))
+		{
+			logger.LogError("File does not exist: \"{FileName}\"", fileName);
+			return null;
+		}
+
+		try
+		{
+			using var stream = File.OpenRead(fileName);
+			var locoObject = JsonSerializer.Deserialize<LocoObject>(stream, jsonOptions);
+
+			if (locoObject == null)
+			{
+				logger.LogError("Unable to load a LocoObject from \"{FileName}\"", fileName);
+				return null;
+			}
+
+			var name = Path.GetFileNameWithoutExtension(fileName);
+			if (name.Length > 8)
+			{
+				name = name[..8];
+			}
+
+			var s5Header = new S5Header(name, 0)
+			{
+				ObjectType = locoObject.ObjectType.Convert(),
+				ObjectSource = DatObjectSource.Custom,
+			};
+			var datInfo = new DatHeaderInfo(s5Header, new ObjectHeader(SawyerEncoding.Uncompressed, 0));
+
+			return new LocoObjectFile(fileName, datInfo, locoObject);
+		}
+		catch (Exception ex) when (ex is IOException or JsonException)
+		{
+			logger.LogError(ex, "An error occurred while loading \"{FileName}\"", fileName);
+			return null;
 		}
 	}
 

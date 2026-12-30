@@ -19,7 +19,8 @@ public class TrackStationObject : ILocoStruct
 	public uint16_t DesignedYear { get; set; }
 	public uint16_t ObsoleteYear { get; set; }
 	public CargoOffset[][][] CargoOffsets { get; set; } = [];
-	public CargoOffsetGroup[] DiagonalCargoOffsets { get; set; } = []; // parsed in the same way as CargoOffsets but never read
+	// 16 diagonal offset groups in the same shape as CargoOffsets; never read by Locomotion.
+	public CargoOffsetGroup[] DiagonalCargoOffsets { get; set; } = [];
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{

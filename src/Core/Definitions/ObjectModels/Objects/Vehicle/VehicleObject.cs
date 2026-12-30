@@ -105,6 +105,19 @@ public class VehicleObject : ILocoStruct
 			yield return new ValidationResult($"{nameof(RackSpeed)} must be less than or equal to {nameof(Speed)}.", [nameof(RackSpeed), nameof(Speed)]);
 		}
 
+		if (ParticleEmitters.Count > 2)
+		{
+			yield return new ValidationResult($"{nameof(ParticleEmitters)} must have at most 2 entries.", [nameof(ParticleEmitters)]);
+		}
+
+		foreach (var emitter in ParticleEmitters)
+		{
+			foreach (var result in emitter.Validate(validationContext))
+			{
+				yield return result;
+			}
+		}
+
 		foreach (var bodySprite in BodySprites)
 		{
 			foreach (var result in bodySprite.Validate(validationContext))

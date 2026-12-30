@@ -104,7 +104,7 @@ public class ImageViewModel : ReactiveUI.ReactiveObject, IDisposable
 			{
 				// AdoptDecodedFrom transfers ownership of value's decoded frames into Model before we
 				// dispose value, so the two never double-dispose the same Image/IndexedImageFrame.
-				Model.AdoptDecodedFrom(value);
+				Model.AdoptImageFrom(value);
 				Model.Width = value.Width;
 				Model.Height = value.Height;
 				Model.XOffset = value.XOffset;
@@ -167,7 +167,7 @@ public class ImageViewModel : ReactiveUI.ReactiveObject, IDisposable
 		// The image table is not modified - this is a view-only preview of the remap effect.
 		// DecodeToRgba returns a fresh, caller-owned image (never cached on the element) so the preview
 		// always reflects the currently-selected swatches and can never feed back into the saved palette data.
-		using var recoloured = UnderlyingImage!.DecodeToRgba(paletteMap, primary, secondary);
+		using var recoloured = UnderlyingImage!.Render(paletteMap, primary, secondary);
 
 		// only update the UI image - don't update the underlying image as we want to keep the original
 		SetDisplayedImage(recoloured.ToAvaloniaBitmap());

@@ -101,15 +101,15 @@ public class InterfaceSkinViewModel(InterfaceSkinObject model) : BaseViewModel<I
 		set => Model.TopToolbarQuaternaryColour = value;
 	}
 
-	public Colour CompanyInfoToolbarColour
+	public Colour CompanyInfoPanelColour
 	{
-		get => Model.CompanyInfoToolbarColour;
-		set => Model.CompanyInfoToolbarColour = value;
+		get => Model.CompanyInfoPanelColour;
+		set => Model.CompanyInfoPanelColour = value;
 	}
 
-	public Colour TimeToolbarColour
+	public Colour TimePanelColour
 	{
-		get => Model.TimeToolbarColour;
-		set => Model.TimeToolbarColour = value;
+		get => Model.TimePanelColour;
+		set => Model.TimePanelColour = value;
 	}
 }

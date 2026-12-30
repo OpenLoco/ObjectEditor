@@ -122,6 +122,57 @@ public class DbSubObjectStructureTests
 	}
 
 	/// <summary>
+	/// Every property on the in-memory object model must have a matching column property on its
+	/// <c>TblObject&lt;ObjectType&gt;</c> entity (same name and type), and vice versa, so the SQLite schema
+	/// can never silently drift from the DAT model.
+	/// </summary>
+	[Test]
+	public void EveryModelPropertyMatchesItsSubObjectTableProperty()
+	{
+		var failures = new List<string>();
+
+		foreach (var objectType in Enum.GetValues<ObjectType>())
+		{
+			var modelType = Definitions.ObjectModels.ObjectTypeMapping.ObjectTypeToStructType(objectType);
+			var tblType = DbSubObjectHelper.GetSubObjectTableType(objectType);
+
+			var modelProps = modelType
+				.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+				.Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+				.ToDictionary(p => p.Name, p => p.PropertyType);
+
+			// Only compare the properties declared on the sub-object entity itself; Id/Parent come from
+			// the shared DbSubObject base and have no equivalent on the DAT model.
+			var tblProps = tblType
+				.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+				.Where(p => p.DeclaringType == tblType)
+				.ToDictionary(p => p.Name, p => p.PropertyType);
+
+			foreach (var (name, modelPropType) in modelProps)
+			{
+				if (!tblProps.TryGetValue(name, out var tblPropType))
+				{
+					failures.Add($"{objectType}.{name}: model property is missing from {tblType.Name}");
+				}
+				else if (tblPropType != modelPropType)
+				{
+					failures.Add($"{objectType}.{name}: model type {modelPropType.Name} != table type {tblPropType.Name}");
+				}
+			}
+
+			foreach (var name in tblProps.Keys)
+			{
+				if (!modelProps.ContainsKey(name))
+				{
+					failures.Add($"{objectType}.{name}: {tblType.Name} property is missing from {modelType.Name}");
+				}
+			}
+		}
+
+		Assert.That(failures, Is.Empty, () => $"Model/schema property mismatches:{Environment.NewLine}{string.Join(Environment.NewLine, failures)}");
+	}
+
+	/// <summary>
 	/// A sub-object DTO is accepted only by the object type whose table it maps to, which is what stops a
 	/// request from writing e.g. airport rows for a vehicle object.
 	/// </summary>

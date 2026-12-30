@@ -24,7 +24,7 @@ public class ObjectIndex
 	public const string DefaultIndexDbFileName = "objectIndex.db";
 
 	private readonly ConcurrentDictionary<ulong, ObjectIndexEntry> _byXxHash3 = new();
-	private readonly ConcurrentDictionary<(string DisplayName, uint Checksum), ObjectIndexEntry> _byNameChecksum = new();
+	private readonly ConcurrentDictionary<(string DisplayName, uint DatChecksum), ObjectIndexEntry> _byNameChecksum = new();
 
 	// Guards the mutable Objects collection and the lookups so concurrent add/remove/rebuild/diff
 	// (UI, the server's startup sync and the folder watchers) cannot corrupt them or observe a torn

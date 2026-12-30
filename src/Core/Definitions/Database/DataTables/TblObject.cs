@@ -14,4 +14,8 @@ public class TblObject : DbFileObject
 	public ICollection<TblDatObject> DatObjects { get; set; } = []; // the DAT objects that created or reference this OpenLoco object. May be 0, may be multiple
 
 	public ICollection<TblStringTableRow> StringTable { get; set; } = [];
+
+	/// <summary>A zip archive of the object's rendered image table: one PNG per image named
+	/// <c>{ImageTableIndex}.png</c>. Names and groups are derived presentation metadata and are not stored.</summary>
+	public byte[]? ImageTableData { get; set; }
 }

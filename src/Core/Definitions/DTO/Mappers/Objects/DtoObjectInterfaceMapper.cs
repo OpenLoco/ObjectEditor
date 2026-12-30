@@ -22,8 +22,8 @@ public static class DtoObjectInterfaceMapper
 		TopToolbarSecondaryColour = tblobjectinterface.TopToolbarSecondaryColour,
 		TopToolbarTertiaryColour = tblobjectinterface.TopToolbarTertiaryColour,
 		TopToolbarQuaternaryColour = tblobjectinterface.TopToolbarQuaternaryColour,
-		CompanyInfoToolbarColour = tblobjectinterface.CompanyInfoToolbarColour,
-		TimeToolbarColour = tblobjectinterface.TimeToolbarColour,
+		CompanyInfoPanelColour = tblobjectinterface.CompanyInfoPanelColour,
+		TimePanelColour = tblobjectinterface.TimePanelColour,
 		Id = tblobjectinterface.Id,
 	};
 
@@ -46,10 +46,9 @@ public static class DtoObjectInterfaceMapper
 		TopToolbarSecondaryColour = model.TopToolbarSecondaryColour,
 		TopToolbarTertiaryColour = model.TopToolbarTertiaryColour,
 		TopToolbarQuaternaryColour = model.TopToolbarQuaternaryColour,
-		CompanyInfoToolbarColour = model.CompanyInfoToolbarColour,
-		TimeToolbarColour = model.TimeToolbarColour,
+		CompanyInfoPanelColour = model.CompanyInfoPanelColour,
+		TimePanelColour = model.TimePanelColour,
 		Id = model.Id,
 	};
 
 }
-

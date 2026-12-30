@@ -1,10 +1,10 @@
+using UniqueObjectId = System.UInt64;
 using Definitions;
 using Definitions.Database;
 using Definitions.ObjectModels.Types;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
-using UniqueObjectId = System.UInt64;
 
 namespace Tests;
 

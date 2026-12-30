@@ -21,8 +21,8 @@ public class TblObjectInterface : DbSubObject, IConvertibleToTable<TblObjectInte
 	public Colour TopToolbarSecondaryColour { get; set; }
 	public Colour TopToolbarTertiaryColour { get; set; }
 	public Colour TopToolbarQuaternaryColour { get; set; }
-	public Colour CompanyInfoToolbarColour { get; set; }
-	public Colour TimeToolbarColour { get; set; }
+	public Colour CompanyInfoPanelColour { get; set; }
+	public Colour TimePanelColour { get; set; }
 
 	public static TblObjectInterface FromObject(TblObject tbl, InterfaceSkinObject obj)
 		=> new()
@@ -44,7 +44,7 @@ public class TblObjectInterface : DbSubObject, IConvertibleToTable<TblObjectInte
 			TopToolbarSecondaryColour = obj.TopToolbarSecondaryColour,
 			TopToolbarTertiaryColour = obj.TopToolbarTertiaryColour,
 			TopToolbarQuaternaryColour = obj.TopToolbarQuaternaryColour,
-			CompanyInfoToolbarColour = obj.CompanyInfoToolbarColour,
-			TimeToolbarColour = obj.TimeToolbarColour,
+			CompanyInfoPanelColour = obj.CompanyInfoPanelColour,
+			TimePanelColour = obj.TimePanelColour,
 		};
 }

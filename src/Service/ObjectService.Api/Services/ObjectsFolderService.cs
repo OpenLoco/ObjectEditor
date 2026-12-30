@@ -1,7 +1,9 @@
+using Core.Graphics;
 using Dat.FileParsing;
 using Definitions;
 using Definitions.Database;
 using Definitions.ObjectModels;
+using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Types;
 using Index;
 using Microsoft.EntityFrameworkCore;
@@ -176,6 +178,22 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			// again - unless it is non-Custom content (vanilla/OpenLoco are never available).
 			duplicateObj.Availability = ObjectAvailabilityRules.ForFile(duplicateObj.ObjectSource, fileExists: true);
 
+			if (duplicateObj.ImageTableData == null)
+			{
+				try
+				{
+					(_, var duplicateLocoObject) = SawyerStreamReader.LoadFullObject(bytes, _ssrLogger, relativePath);
+					if (duplicateLocoObject?.ImageTable is { GraphicsElements.Count: > 0 } duplicateImageTable)
+					{
+						duplicateObj.ImageTableData = await ImageTableIo.CreateZipAsync(duplicateImageTable, PaletteMapLoader.Current, ct).ConfigureAwait(false);
+					}
+				}
+				catch (Exception ex) when (ex is not OperationCanceledException)
+				{
+					Logger.LogWarning(ex, "Failed to backfill image table data for existing object {ObjectId}", duplicateObj.Id);
+				}
+			}
+
 			_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
 
 			Logger.LogInformation(
@@ -217,6 +235,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			ObjectPacks = [],
 			DatObjects = [],
 			StringTable = [],
+			ImageTableData = null,
 			Licence = null,
 			OwnerUserId = null,
 		};
@@ -264,6 +283,11 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			xxHash3 = xxHash3,
 			Object = tblObject,
 		});
+
+		if (locoObject.ImageTable is { GraphicsElements.Count: > 0 } imageTableForBlob)
+		{
+			tblObject.ImageTableData = await ImageTableIo.CreateZipAsync(imageTableForBlob, PaletteMapLoader.Current, ct).ConfigureAwait(false);
+		}
 
 		_ = await DbSubObjectHelper.AddOrUpdate(Db, tblObject, locoObject.Object).ConfigureAwait(false);
 		_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);

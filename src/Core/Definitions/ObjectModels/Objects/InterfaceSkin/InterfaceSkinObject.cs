@@ -16,13 +16,13 @@ public class InterfaceSkinObject : ILocoStruct
 	public Colour WindowTerraFormColour { get; set; }
 	public Colour WindowMapColour { get; set; }
 	public Colour WindowOptionsColour { get; set; }
-	public Colour Colour_11 { get; set; }
+	public Colour Colour_11 { get; set; } // OpenLoco: colour_11 (upstream unnamed)
 	public Colour TopToolbarPrimaryColour { get; set; }
 	public Colour TopToolbarSecondaryColour { get; set; }
 	public Colour TopToolbarTertiaryColour { get; set; }
 	public Colour TopToolbarQuaternaryColour { get; set; }
-	public Colour CompanyInfoToolbarColour { get; set; }
-	public Colour TimeToolbarColour { get; set; }
+	public Colour CompanyInfoPanelColour { get; set; }
+	public Colour TimePanelColour { get; set; }
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 		=> [];

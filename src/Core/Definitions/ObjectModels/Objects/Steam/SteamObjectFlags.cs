@@ -7,5 +7,5 @@ public enum SteamObjectFlags : uint16_t
 	ApplyWind = 1 << 0,
 	DisperseOnCollision = 1 << 1,
 	HasTunnelSounds = 1 << 2,
-	unk_03 = 1 << 3,
+	unk_03 = 1 << 3, // OpenLoco: unk3
 }

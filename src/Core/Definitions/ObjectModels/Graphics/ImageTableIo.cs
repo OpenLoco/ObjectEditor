@@ -6,6 +6,7 @@ using Definitions.ObjectModels.Types;
 using Microsoft.Extensions.Logging;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using System.IO.Compression;
 using System.Text.Json;
 
 namespace Core.Graphics;
@@ -78,6 +79,30 @@ public static class ImageTableIo
 		await JsonFile.SerializeToFileAsync(offsets, offsetsFile);
 
 		return offsets.Count;
+	}
+
+	/// <summary>Builds a zip containing one PNG per image in the table, named <c>{ImageTableIndex}.png</c>.
+	/// This is the database BLOB representation of an image table: only the rendered images are stored,
+	/// with no names or groups.</summary>
+	public static async Task<byte[]> CreateZipAsync(ImageTable imageTable, PaletteMap paletteMap, CancellationToken ct = default)
+	{
+		ArgumentNullException.ThrowIfNull(imageTable);
+		ArgumentNullException.ThrowIfNull(paletteMap);
+
+		using var ms = new MemoryStream();
+		using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+		{
+			foreach (var image in imageTable.GraphicsElements)
+			{
+				ct.ThrowIfCancellationRequested();
+				var entry = archive.CreateEntry($"{image.ImageTableIndex}.png", CompressionLevel.Optimal);
+				await using var entryStream = entry.Open();
+				var png = ImagePngCodec.EncodePng(image, paletteMap);
+				await entryStream.WriteAsync(png, ct);
+			}
+		}
+
+		return ms.ToArray();
 	}
 
 	public static async Task<ICollection<SpriteElementJson>?> LoadSpritesJsonAsync(string filename, ILogger logger)

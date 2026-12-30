@@ -1,4 +1,5 @@
 using Definitions.ObjectModels.Objects.Building;
+using Definitions.ObjectModels.Objects.Industry;
 using Definitions.ObjectModels.Types;
 using Gui.ViewModels;
 using Gui.ViewModels.Loco.Objects.Building;
@@ -87,6 +88,57 @@ public class ObjectReferenceViewModelTests
 		{
 			Assert.That(viewModel.Model, Is.SameAs(header));
 			Assert.That(header.Name, Is.EqualTo("STEEL"));
+		}
+	}
+
+	[Test]
+	public void ObjectReferenceList_AddPropagatesToTheObjectModel()
+	{
+		var model = new IndustryObject();
+		var viewModel = new IndustryViewModel(model);
+
+		viewModel.ProducedCargo.Add(new CargoReferenceViewModel(MakeHeader("COAL", ObjectType.Cargo)));
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(model.ProducedCargo, Has.Count.EqualTo(1));
+			Assert.That(model.ProducedCargo[0].Name, Is.EqualTo("COAL"));
+		}
+	}
+
+	[Test]
+	public void ObjectReferenceList_RemovePropagatesToTheObjectModel()
+	{
+		var model = new IndustryObject { ProducedCargo = [MakeHeader("COAL", ObjectType.Cargo)] };
+		var viewModel = new IndustryViewModel(model);
+
+		viewModel.ProducedCargo.RemoveAt(0);
+
+		Assert.That(model.ProducedCargo, Is.Empty);
+	}
+
+	[Test]
+	public void ObjectReferenceList_ClearingAnEntryThroughThePropertyGridDropsItFromTheObjectModel()
+	{
+		var model = new IndustryObject { ProducedCargo = [MakeHeader("COAL", ObjectType.Cargo)] };
+		var viewModel = new IndustryViewModel(model);
+
+		Assert.DoesNotThrow(() => viewModel.ProducedCargo[0] = null!);
+		Assert.That(model.ProducedCargo, Is.Empty);
+	}
+
+	[Test]
+	public void ObjectReferenceList_WrapsExistingHeadersWithoutCopying()
+	{
+		var header = MakeHeader("COAL", ObjectType.Cargo);
+		var model = new IndustryObject { ProducedCargo = [header] };
+
+		var viewModel = new IndustryViewModel(model);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(viewModel.ProducedCargo, Has.Count.EqualTo(1));
+			Assert.That(viewModel.ProducedCargo[0].Model, Is.SameAs(header));
 		}
 	}
 

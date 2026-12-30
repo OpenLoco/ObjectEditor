@@ -1,7 +1,11 @@
+using Definitions.ObjectModels.Serialization;
+using System.Text.Json.Serialization;
+
 namespace Definitions.ObjectModels.Graphics;
 
 public record ImageTableGroup(string Name, List<GraphicsElement> GraphicsElements);
 
+[JsonConverter(typeof(ImageTableJsonConverter))]
 public class ImageTable : IHasGraphicsElements
 {
 	public void InsertAt(int index, bool insertBefore)
@@ -71,6 +75,7 @@ public class ImageTable : IHasGraphicsElements
 	}
 
 	// public/old interface
+	[JsonIgnore]
 	public List<GraphicsElement> GraphicsElements
 		=> [.. Groups
 			.SelectMany(x => x.GraphicsElements)

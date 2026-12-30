@@ -4,7 +4,7 @@ namespace Definitions.Database;
 
 public class TblObjectWall : DbSubObject, IConvertibleToTable<TblObjectWall, WallObject>
 {
-	public uint8_t ToolId { get; set; } // unused in loco???
+	public uint8_t Var06 { get; set; } // unused in loco???
 	public WallObjectFlags1 Flags1 { get; set; } = WallObjectFlags1.None;
 	public uint8_t Height { get; set; }
 	public WallObjectFlags2 Flags2 { get; set; } = WallObjectFlags2.None; // unused in loco???
@@ -13,7 +13,7 @@ public class TblObjectWall : DbSubObject, IConvertibleToTable<TblObjectWall, Wal
 		=> new()
 		{
 			Parent = tbl,
-			ToolId = obj.ToolId,
+			Var06 = obj.Var06,
 			Flags1 = obj.Flags1,
 			Height = obj.Height,
 			Flags2 = obj.Flags2,

@@ -1,3 +1,4 @@
+using UniqueObjectId = System.UInt64;
 using System.Security.Claims;
 using Definitions;
 using Definitions.Database;
@@ -8,7 +9,6 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
 using ObjectService.Identity;
-using UniqueObjectId = System.UInt64;
 
 namespace Tests;
 

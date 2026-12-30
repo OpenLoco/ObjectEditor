@@ -27,6 +27,8 @@ public abstract class StreetLightObjectLoader : IDatObjectLoader
 
 	public static LocoObject Load(Stream stream)
 	{
+		var initialStreamPosition = stream.Position;
+
 		using (var br = new LocoBinaryReader(stream))
 		{
 			var model = new StreetLightObject();
@@ -37,6 +39,10 @@ public abstract class StreetLightObjectLoader : IDatObjectLoader
 			{
 				model.DesignedYears.Add(br.ReadUInt16());
 			}
+			br.SkipImageId(); // Image offset, not part of object definition
+
+			// sanity check
+			ArgumentOutOfRangeException.ThrowIfNotEqual(stream.Position, initialStreamPosition + ObjectAttributes.StructSize(DatObjectType), nameof(stream.Position));
 
 			// string table
 			var stringTable = SawyerStreamReader.ReadStringTableStream(stream, ObjectAttributes.StringTable(DatObjectType), null);
@@ -56,6 +62,7 @@ public abstract class StreetLightObjectLoader : IDatObjectLoader
 
 	public static void Save(Stream stream, LocoObject obj)
 	{
+		var initialStreamPosition = stream.Position;
 		var model = obj.Object as StreetLightObject;
 
 		using (var bw = new LocoBinaryWriter(stream))
@@ -65,6 +72,10 @@ public abstract class StreetLightObjectLoader : IDatObjectLoader
 			{
 				bw.Write(model.DesignedYears[i]);
 			}
+			bw.WriteEmptyImageId(); // Image offset, not part of object definition
+
+			// sanity check
+			ArgumentOutOfRangeException.ThrowIfNotEqual(stream.Position, initialStreamPosition + ObjectAttributes.StructSize(DatObjectType), nameof(stream.Position));
 
 			// string table
 			SawyerStreamWriter.WriteStringTable(stream, obj.StringTable);

@@ -1,6 +1,7 @@
 using Definitions.ObjectModels.Objects.Cargo;
 using Definitions.ObjectModels.Objects.CliffEdge;
 using Definitions.ObjectModels.Objects.Competitor;
+using Definitions.ObjectModels.Objects.Currency;
 using Definitions.ObjectModels.Objects.HillShape;
 using Definitions.ObjectModels.Objects.InterfaceSkin;
 using Definitions.ObjectModels.Objects.Land;
@@ -156,6 +157,23 @@ public static class ImageTableNamer
 			{ 73, "water animation frame 13" },
 			{ 74, "water animation frame 14" },
 			{ 75, "water animation frame 15" },
+		};
+	}
+
+	class CurrencyObjectNamer : ImageTableNamer<CurrencyObject>
+	{
+		public static CurrencyObjectNamer Instance { get; } = new();
+
+		public override bool TryGetImageName(CurrencyObject model, int id, [MaybeNullWhen(false)] out string value)
+			=> ImageIdNameMap.TryGetValue(id, out value);
+
+		static readonly Dictionary<int, string> ImageIdNameMap = new()
+		{
+			{ 0, "currencySymbolSmall" },
+			{ 1, "currencySymbolMediumNormal" },
+			{ 2, "currencySymbolMediumBold" },
+			{ 3, "currencySymbolLarge" },
+			{ 4, "currencySymbolMediumNormalAlternate" }, // extra symbol variant, not referenced by OpenLoco
 		};
 	}
 
@@ -1833,13 +1851,16 @@ public static class ImageTableNamer
 		};
 	}
 
+	public static bool TryGetCurrencyImageName(int id, [MaybeNullWhen(false)] out string value)
+		=> CurrencyObjectNamer.Instance.TryGetImageName(new CurrencyObject(), id, out value);
+
 	public static void NameImages(ILocoStruct obj, ObjectType objectType, List<GraphicsElement> imageList)
 	{
 		IImageTableNameProvider imageNamer = objectType switch
 		{
 			ObjectType.InterfaceSkin => InterfaceSkinObjectNamer.Instance,
 			ObjectType.Sound => DefaultImageTableNameProvider.Instance,
-			ObjectType.Currency => DefaultImageTableNameProvider.Instance,
+			ObjectType.Currency => CurrencyObjectNamer.Instance,
 			ObjectType.Steam => DefaultImageTableNameProvider.Instance,
 			ObjectType.CliffEdge => CliffEdgeObjectNamer.Instance,
 			ObjectType.Water => WaterObjectNamer.Instance,

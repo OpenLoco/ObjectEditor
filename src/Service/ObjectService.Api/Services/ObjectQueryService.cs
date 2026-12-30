@@ -1,3 +1,4 @@
+using Core.Graphics;
 using Dat.Converters;
 using Dat.Data;
 using Dat.FileParsing;
@@ -6,6 +7,7 @@ using Definitions.Database;
 using Definitions.DTO;
 using Definitions.DTO.Mappers;
 using Definitions.ObjectModels;
+using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Types;
 using Definitions.SourceData;
@@ -525,6 +527,7 @@ public class ObjectQueryService : IObjectQueryService
 		var xxHash3 = XxHash3.HashToUInt64(datFileBytes);
 		if (_db.DoesObjectWithHashExist(xxHash3, out var existingObj))
 		{
+			await BackfillImageTableAsync(existingObj!, datFileBytes, ssrLogger, ct);
 			return new UploadResult(false, null, $"Object with identical content already exists. UploadedDate={existingObj!.UploadedDate}", 202);
 		}
 
@@ -539,6 +542,12 @@ public class ObjectQueryService : IObjectQueryService
 		if (LocoObject == null)
 		{
 			return new UploadResult(false, null, "Could not parse DAT object", 400);
+		}
+
+		byte[]? imageTableData = null;
+		if (LocoObject.ImageTable is { GraphicsElements.Count: > 0 } imageTableForBlob)
+		{
+			imageTableData = await ImageTableIo.CreateZipAsync(imageTableForBlob, PaletteMapLoader.Current, ct);
 		}
 
 		var uuid = Guid.NewGuid();
@@ -571,6 +580,7 @@ public class ObjectQueryService : IObjectQueryService
 			ObjectPacks = [],
 			DatObjects = [],
 			StringTable = [],
+			ImageTableData = imageTableData,
 			Licence = null,
 			OwnerUserId = ownerUserId,
 		};
@@ -604,6 +614,28 @@ public class ObjectQueryService : IObjectQueryService
 		var subObject = DbSubObjectHelper.GetDbSubForType(_db, tblObject.ObjectType, tblObject.Id);
 		var response = new ExpandedTbl<TblObject, TblObjectPack>(tblObject, [], [], []).ToDtoDescriptor(subObject);
 		return new UploadResult(true, response, null, 201);
+	}
+
+	async Task BackfillImageTableAsync(TblObject existingObj, byte[] datFileBytes, ILogger ssrLogger, CancellationToken ct)
+	{
+		if (existingObj.ImageTableData != null)
+		{
+			return;
+		}
+
+		try
+		{
+			var (_, existingLocoObject) = SawyerStreamReader.LoadFullObject(datFileBytes, ssrLogger);
+			if (existingLocoObject?.ImageTable is { GraphicsElements.Count: > 0 } imageTable)
+			{
+				existingObj.ImageTableData = await ImageTableIo.CreateZipAsync(imageTable, PaletteMapLoader.Current, ct);
+				_ = await _db.SaveChangesAsync(ct);
+			}
+		}
+		catch (Exception ex) when (ex is not OperationCanceledException)
+		{
+			_logger.LogWarning(ex, "Failed to backfill image table data for existing object {ObjectId}", existingObj.Id);
+		}
 	}
 
 	async Task<bool?> GetCallerLikedAsync(UniqueObjectId objectId, CancellationToken ct)

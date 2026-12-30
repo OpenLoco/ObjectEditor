@@ -20,8 +20,8 @@ public static class ImageTableGrouper
 	{
 		var originalCount = imageList.Count;
 
-		// The DAT layer has already decoded the raw bytes into GraphicsElement models; here we only assign
-		// each image's table index and name, then group them.
+		// Images are already decoded into GraphicsElement models; here we only assign each image's table
+		// index and name, then group them.
 		for (var i = 0; i < imageList.Count; ++i)
 		{
 			imageList[i].ImageTableIndex = i;
@@ -246,23 +246,6 @@ public static class ImageTableGrouper
 		}
 	}
 
-	static uint8_t GetYawAccuracyFlat(uint8_t numFrames)
-		=> numFrames switch
-		{
-			8 => 1,
-			16 => 2,
-			32 => 3,
-			_ => 4,
-		};
-
-	static uint8_t GetYawAccuracySloped(uint8_t numFrames)
-		=> numFrames switch
-		{
-			4 => 0,
-			8 => 1,
-			16 => 2,
-			_ => 3,
-		};
 
 	private static IEnumerable<ImageTableGroup> CreateVehicleGroups(VehicleObject model, List<GraphicsElement> imageList)
 	{
@@ -277,14 +260,12 @@ public static class ImageTableGrouper
 			}
 
 			var symmetryMultiplier = bodySprite.Flags.HasFlag(BodySpriteFlags.RotationalSymmetry) ? 2 : 1;
+			var numPermutationsPerRotation = bodySprite.NumAnimationFrames * bodySprite.NumCargoFrames * bodySprite.NumRollFrames + (bodySprite.Flags.HasFlag(BodySpriteFlags.HasBrakingLights) ? 1 : 0);
 
 			// flat
 			{
 				var flatImageIdStart = offset;
-				bodySprite._FlatYawAccuracy = GetYawAccuracyFlat(bodySprite.NumFlatRotationFrames);
-				bodySprite._NumPermutationsPerRotation = (uint8_t)(bodySprite.NumAnimationFrames * bodySprite.NumCargoFrames * bodySprite.NumRollFrames + (bodySprite.Flags.HasFlag(BodySpriteFlags.HasBrakingLights) ? 1 : 0));
-
-				var numFlatFrames = bodySprite._NumPermutationsPerRotation * bodySprite.NumFlatRotationFrames;
+				var numFlatFrames = numPermutationsPerRotation * bodySprite.NumFlatRotationFrames;
 				offset += numFlatFrames / symmetryMultiplier;
 
 				yield return new($"[bodySprite {counter}] flat", imageList[flatImageIdStart..offset]);
@@ -293,7 +274,7 @@ public static class ImageTableGrouper
 			if (bodySprite.Flags.HasFlag(BodySpriteFlags.HasGentleSprites))
 			{
 				{
-					var numGentleTransitionFrames = bodySprite._NumPermutationsPerRotation * 4; // transition frames up/down deg6
+					var numGentleTransitionFrames = numPermutationsPerRotation * 4; // transition frames up/down deg6
 
 					// gentle transition up
 					{
@@ -311,8 +292,7 @@ public static class ImageTableGrouper
 				}
 
 				{
-					bodySprite._SlopedYawAccuracy = GetYawAccuracySloped(bodySprite.NumSlopedRotationFrames);
-					var numGentleFrames = bodySprite._NumPermutationsPerRotation * bodySprite.NumSlopedRotationFrames; // up/down deg12
+					var numGentleFrames = numPermutationsPerRotation * bodySprite.NumSlopedRotationFrames; // up/down deg12
 
 					// gentle up
 					{
@@ -332,7 +312,7 @@ public static class ImageTableGrouper
 				if (bodySprite.Flags.HasFlag(BodySpriteFlags.HasSteepSprites))
 				{
 					{
-						var numSteepTransitionFrames = bodySprite._NumPermutationsPerRotation * 4; // transition frames up/down deg18
+						var numSteepTransitionFrames = numPermutationsPerRotation * 4; // transition frames up/down deg18
 
 						// steep transition up
 						{
@@ -350,7 +330,7 @@ public static class ImageTableGrouper
 					}
 
 					{
-						var numSteepFrames = bodySprite.NumSlopedRotationFrames * bodySprite._NumPermutationsPerRotation; // up/down deg25
+						var numSteepFrames = bodySprite.NumSlopedRotationFrames * numPermutationsPerRotation; // up/down deg25
 
 						// steep up
 						{

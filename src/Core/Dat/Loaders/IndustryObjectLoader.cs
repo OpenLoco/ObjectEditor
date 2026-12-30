@@ -221,17 +221,17 @@ public abstract class IndustryObjectLoader : IDatObjectLoader
 		bw.Write(model.BuildingComponents.BuildingAnimations);
 
 		// animation sequences
-		foreach (var x in model.AnimationSequences)
+		foreach (var sequence in model.AnimationSequences)
 		{
-			bw.Write((uint8_t)x.Frames.Count);
-			bw.Write(x.Frames.ToArray());
+			bw.Write((uint8_t)sequence.Frames.Count);
+			bw.Write(sequence.Frames);
 		}
 
 		// random animations
-		foreach (var x in model.RandomAnimations)
+		foreach (var animation in model.RandomAnimations)
 		{
-			bw.Write(x.BuildingPart);
-			bw.Write(x.AnimationIndex);
+			bw.Write(animation.BuildingPart);
+			bw.Write(animation.AnimationIndex);
 		}
 
 		bw.WriteTerminator();

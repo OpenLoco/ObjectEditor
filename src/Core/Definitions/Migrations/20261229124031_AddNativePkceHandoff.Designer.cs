@@ -14,7 +14,6 @@ namespace Definitions.Migrations
     [Migration("20261229124031_AddNativePkceHandoff")]
     partial class AddNativePkceHandoff
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
@@ -56,38 +55,6 @@ namespace Definitions.Migrations
                     b.HasIndex("TblTutorialId");
 
                     b.ToTable("Authors");
-                });
-
-            modelBuilder.Entity("Definitions.Database.TblDatObject", b =>
-                {
-                    b.Property<ulong>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<uint>("DatChecksum")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("DatName")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<ulong>("ObjectId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<ulong>("xxHash3")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ObjectId");
-
-                    b.HasIndex("xxHash3")
-                        .IsUnique();
-
-                    b.HasIndex("DatName", "DatChecksum")
-                        .IsDescending(true, false);
-
-                    b.ToTable("DatObjects");
                 });
 
             modelBuilder.Entity("Definitions.Database.TblGraphics", b =>
@@ -272,6 +239,9 @@ namespace Definitions.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("ImageTableData")
+                        .HasColumnType("BLOB");
 
                     b.Property<ulong?>("LicenceId")
                         .HasColumnType("INTEGER");
@@ -459,11 +429,7 @@ namespace Definitions.Migrations
                     b.Property<uint>("Colours")
                         .HasColumnType("INTEGER");
 
-                    b.PrimitiveCollection<string>("ConsumedCargoQuantity")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.Property<string>("ConsumedCargoType")
+                    b.Property<string>("ConsumedCargo")
                         .IsRequired()
                         .HasColumnType("json");
 
@@ -492,15 +458,7 @@ namespace Definitions.Migrations
                     b.Property<ulong>("ParentId")
                         .HasColumnType("INTEGER");
 
-                    b.PrimitiveCollection<string>("ProducedCargoQuantity")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.Property<string>("ProducedCargoType")
-                        .IsRequired()
-                        .HasColumnType("json");
-
-                    b.PrimitiveCollection<string>("ProducedQuantity")
+                    b.Property<string>("ProducedCargo")
                         .IsRequired()
                         .HasColumnType("json");
 
@@ -729,16 +687,48 @@ namespace Definitions.Migrations
                     b.ToTable("ObjDock");
                 });
 
+            modelBuilder.Entity("Definitions.Database.TblDatObject", b =>
+                {
+                    b.Property<ulong>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<uint>("DatChecksum")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<ulong>("xxHash3")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("DatName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<ulong>("ObjectId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("xxHash3")
+                        .IsUnique();
+
+                    b.HasIndex("ObjectId");
+
+                    b.HasIndex("DatName", "DatChecksum")
+                        .IsDescending(true, false);
+
+                    b.ToTable("DatObjects");
+                });
+
             modelBuilder.Entity("Definitions.Database.TblObjectHillShapes", b =>
                 {
                     b.Property<ulong>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
-                    b.Property<byte>("HillHeightMapCount")
+                    b.Property<ushort>("Flags")
                         .HasColumnType("INTEGER");
 
-                    b.Property<bool>("IsHeightMap")
+                    b.Property<byte>("HillHeightMapCount")
                         .HasColumnType("INTEGER");
 
                     b.Property<byte>("MountainHeightMapCount")
@@ -774,14 +764,14 @@ namespace Definitions.Migrations
                     b.Property<uint>("BuildingSizeFlags")
                         .HasColumnType("INTEGER");
 
+                    b.PrimitiveCollection<string>("BuildingTypes")
+                        .IsRequired()
+                        .HasColumnType("json");
+
                     b.Property<string>("BuildingWall")
                         .HasColumnType("json");
 
                     b.Property<string>("BuildingWallEntrance")
-                        .HasColumnType("json");
-
-                    b.PrimitiveCollection<string>("Buildings")
-                        .IsRequired()
                         .HasColumnType("json");
 
                     b.Property<uint>("Colours")
@@ -880,7 +870,7 @@ namespace Definitions.Migrations
                     b.Property<byte>("Colour_11")
                         .HasColumnType("INTEGER");
 
-                    b.Property<byte>("CompanyInfoToolbarColour")
+                    b.Property<byte>("CompanyInfoPanelColour")
                         .HasColumnType("INTEGER");
 
                     b.Property<byte>("ErrorColour")
@@ -895,7 +885,7 @@ namespace Definitions.Migrations
                     b.Property<ulong>("ParentId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<byte>("TimeToolbarColour")
+                    b.Property<byte>("TimePanelColour")
                         .HasColumnType("INTEGER");
 
                     b.Property<byte>("TooltipColour")
@@ -1623,7 +1613,7 @@ namespace Definitions.Migrations
                     b.Property<ushort>("DesignedYear")
                         .HasColumnType("INTEGER");
 
-                    b.Property<string>("DiagonalCargoOffsetBytes")
+                    b.Property<string>("DiagonalCargoOffsets")
                         .IsRequired()
                         .HasColumnType("json");
 
@@ -1759,16 +1749,16 @@ namespace Definitions.Migrations
                         .IsRequired()
                         .HasColumnType("json");
 
+                    b.Property<string>("CargoSlots")
+                        .IsRequired()
+                        .HasColumnType("json");
+
                     b.Property<string>("CargoTypeSpriteOffsets")
                         .IsRequired()
                         .HasColumnType("json");
 
                     b.Property<byte>("CompanyColourSchemeIndex")
                         .HasColumnType("INTEGER");
-
-                    b.Property<string>("CompatibleCargoCategories")
-                        .IsRequired()
-                        .HasColumnType("json");
 
                     b.Property<string>("CompatibleVehicles")
                         .IsRequired()
@@ -1802,17 +1792,7 @@ namespace Definitions.Migrations
                     b.Property<string>("GearboxMotorSound")
                         .HasColumnType("json");
 
-                    b.PrimitiveCollection<string>("MaxCargo")
-                        .IsRequired()
-                        .HasColumnType("json");
-
                     b.Property<byte>("Mode")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<byte>("NumCarComponents")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<byte>("NumSimultaneousCargoTypes")
                         .HasColumnType("INTEGER");
 
                     b.Property<ushort>("ObsoleteYear")
@@ -1897,7 +1877,7 @@ namespace Definitions.Migrations
                     b.Property<ulong>("ParentId")
                         .HasColumnType("INTEGER");
 
-                    b.Property<byte>("ToolId")
+                    b.Property<byte>("Var06")
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
@@ -2578,17 +2558,6 @@ namespace Definitions.Migrations
                         .HasForeignKey("TblTutorialId");
                 });
 
-            modelBuilder.Entity("Definitions.Database.TblDatObject", b =>
-                {
-                    b.HasOne("Definitions.Database.TblObject", "Object")
-                        .WithMany("DatObjects")
-                        .HasForeignKey("ObjectId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Object");
-                });
-
             modelBuilder.Entity("Definitions.Database.TblGraphics", b =>
                 {
                     b.HasOne("Definitions.Database.TblLicence", "Licence")
@@ -2742,6 +2711,17 @@ namespace Definitions.Migrations
                         .IsRequired();
 
                     b.Navigation("Parent");
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblDatObject", b =>
+                {
+                    b.HasOne("Definitions.Database.TblObject", "Object")
+                        .WithMany("DatObjects")
+                        .HasForeignKey("ObjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Object");
                 });
 
             modelBuilder.Entity("Definitions.Database.TblObjectHillShapes", b =>

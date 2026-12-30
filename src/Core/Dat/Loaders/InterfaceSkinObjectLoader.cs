@@ -50,8 +50,8 @@ public abstract class InterfaceSkinObjectLoader : IDatObjectLoader
 			model.TopToolbarSecondaryColour = (Colour)br.ReadByte();
 			model.TopToolbarTertiaryColour = (Colour)br.ReadByte();
 			model.TopToolbarQuaternaryColour = (Colour)br.ReadByte();
-			model.CompanyInfoToolbarColour = (Colour)br.ReadByte();
-			model.TimeToolbarColour = (Colour)br.ReadByte();
+			model.CompanyInfoPanelColour = (Colour)br.ReadByte();
+			model.TimePanelColour = (Colour)br.ReadByte();
 
 			// sanity check
 			ArgumentOutOfRangeException.ThrowIfNotEqual(stream.Position, initialStreamPosition + ObjectAttributes.StructSize(DatObjectType), nameof(stream.Position));
@@ -97,8 +97,8 @@ public abstract class InterfaceSkinObjectLoader : IDatObjectLoader
 			bw.Write((uint8_t)model.TopToolbarSecondaryColour);
 			bw.Write((uint8_t)model.TopToolbarTertiaryColour);
 			bw.Write((uint8_t)model.TopToolbarQuaternaryColour);
-			bw.Write((uint8_t)model.CompanyInfoToolbarColour);
-			bw.Write((uint8_t)model.TimeToolbarColour);
+			bw.Write((uint8_t)model.CompanyInfoPanelColour);
+			bw.Write((uint8_t)model.TimePanelColour);
 
 			// sanity check
 			ArgumentOutOfRangeException.ThrowIfNotEqual(stream.Position, initialStreamPosition + ObjectAttributes.StructSize(DatObjectType), nameof(stream.Position));

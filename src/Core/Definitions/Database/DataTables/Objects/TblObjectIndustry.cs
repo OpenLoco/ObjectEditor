@@ -38,7 +38,7 @@ public class TblObjectIndustry : DbSubObject, IConvertibleToTable<TblObjectIndus
 	public List<ObjectModelHeader> WallTypes { get; set; } = [];
 	public ObjectModelHeader? BuildingWall { get; set; }
 	public ObjectModelHeader? BuildingWallEntrance { get; set; }
-	public List<uint8_t> Buildings { get; set; } = [];
+	public List<uint8_t> BuildingTypes { get; set; } = [];
 
 	public static TblObjectIndustry FromObject(TblObject tbl, IndustryObject obj)
 		=> new()
@@ -74,6 +74,6 @@ public class TblObjectIndustry : DbSubObject, IConvertibleToTable<TblObjectIndus
 			WallTypes = obj.WallTypes,
 			BuildingWall = obj.BuildingWall,
 			BuildingWallEntrance = obj.BuildingWallEntrance,
-			Buildings = obj.BuildingTypes,
+			BuildingTypes = obj.BuildingTypes,
 		};
 }

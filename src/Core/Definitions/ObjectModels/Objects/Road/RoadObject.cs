@@ -60,7 +60,7 @@ public class RoadObject : ILocoStruct
 
 		if (Flags.HasFlag(RoadObjectFlags.AnyRoadTypeCompatible) && RoadMods.Count != 0)
 		{
-			yield return new ValidationResult("If unk_03 flag is set, RoadMods.Count must be 0", [nameof(Flags), nameof(RoadMods)]);
+			yield return new ValidationResult($"If {nameof(RoadObjectFlags.AnyRoadTypeCompatible)} flag is set, RoadMods.Count must be 0", [nameof(Flags), nameof(RoadMods)]);
 		}
 	}
 }

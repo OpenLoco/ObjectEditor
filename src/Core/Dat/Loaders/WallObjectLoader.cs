@@ -35,7 +35,7 @@ public abstract class WallObjectLoader : IDatObjectLoader
 			// fixed
 			br.SkipStringId(); // Name offset, not part of object definition
 			br.SkipImageId(); // Image offset, not part of object definition
-			model.ToolId = br.ReadByte(); // tool cursor type not used in Locomotion
+			model.Var06 = br.ReadByte(); // tool cursor type not used in Locomotion
 			model.Flags1 = ((DatWallObjectFlags1)br.ReadByte()).Convert();
 			model.Height = br.ReadByte();
 			model.Flags2 = ((DatWallObjectFlags2)br.ReadByte()).Convert();
@@ -68,7 +68,7 @@ public abstract class WallObjectLoader : IDatObjectLoader
 		{
 			bw.WriteEmptyStringId(); // Name offset, not part of object definition
 			bw.WriteEmptyImageId(); // Image offset, not part of object definition
-			bw.Write(model.ToolId);
+			bw.Write(model.Var06);
 			bw.Write((uint8_t)model.Flags1.Convert());
 			bw.Write(model.Height);
 			bw.Write((uint8_t)model.Flags2.Convert());
@@ -95,10 +95,10 @@ public abstract class WallObjectLoader : IDatObjectLoader
 		HasGlass = 1 << 1,  // unused? only for rct2?
 		OnlyOnLevelLand = 1 << 2,
 		DoubleSided = 1 << 3, // unused? only for rct2?
-		Door_UNUSED = 1 << 4, // unused, setting it in loco does nothing
-		LongDoor_UNUSED = 1 << 5, // unused, setting it in loco does nothing
+		AnimatedDoor_Unused = 1 << 4, // OpenLoco: unk4 (isAnimatedDoor, not used in Locomotion)
+		LongAnimatedDoor_Unused = 1 << 5, // unused, setting it in loco does nothing
 		HasSecondaryColour = 1 << 6,
-		HasTertiaryColour_UNUSED = 1 << 7, // unused, setting it in loco does nothing
+		HasTertiaryColour_Unsupported = 1 << 7, // OpenLoco: hasTertiaryColour; not usable in Locomotion as only 2 remaps work
 	}
 
 	// this is copied from OpenRCT2: https://github.com/OpenRCT2/OpenRCT2/blob/develop/src/openrct2/object/WallSceneryEntry.h
@@ -106,11 +106,11 @@ public abstract class WallObjectLoader : IDatObjectLoader
 	internal enum DatWallObjectFlags2 : uint8_t
 	{
 		None = 0,
-		NoSelectPrimaryColour = 1 << 0,
-		DoorSoundMask = 1 << 1,  // unused? only for rct2?
-		DoorSoundShift = 1 << 2, // unused? only for rct2?
-		Opaque = 1 << 3, // unused? only for rct2?
-		Animated = 1 << 4, // unused? only for rct2?
+		Unused0 = 1 << 0,
+		Unused1 = 1 << 1,  // unused? only for rct2?
+		Unused2 = 1 << 2, // unused? only for rct2?
+		Unused3 = 1 << 3, // unused? only for rct2?
+		Animated_Unused = 1 << 4, // unused? only for rct2?
 	}
 }
 

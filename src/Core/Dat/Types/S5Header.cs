@@ -37,13 +37,13 @@ public class S5Header
 	public DatObjectSource ObjectSource
 	{
 		get => (DatObjectSource)((Flags >> 6) & 0x3u);
-		set => Flags |= (Flags & ~(0x3u << 6)) | (((uint)value & 0x3u) << 6);
+		set => Flags = (Flags & ~(0x3u << 6)) | (((uint)value & 0x3u) << 6);
 	}
 
 	public DatObjectType ObjectType
 	{
 		get => (DatObjectType)(Flags & 0x3Fu);
-		set => Flags |= (Flags & ~0x3Fu) | ((uint)value & 0x3Fu);
+		set => Flags = (Flags & ~0x3Fu) | ((uint)value & 0x3Fu);
 	}
 
 	public bool IsValid()

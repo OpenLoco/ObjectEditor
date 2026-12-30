@@ -61,9 +61,7 @@ public abstract class TownNamesObjectLoader : IDatObjectLoader
 					model.MorphemeCategories.Add(
 						new MorphemeCategory()
 						{
-							DatCount = 0,
-							Bias = 0,
-							DatOffset = 0,
+							Bias = c.Bias,
 							TownNames = []
 						});
 
@@ -74,9 +72,7 @@ public abstract class TownNamesObjectLoader : IDatObjectLoader
 				model.MorphemeCategories.Add(
 					new MorphemeCategory()
 					{
-						DatCount = c.Count,
 						Bias = c.Bias,
-						DatOffset = c.Offset,
 						TownNames = [.. TownNamesStringTableReader.ReadStringTable(extra[ptr..], c.Count)]
 					});
 			}
@@ -107,10 +103,12 @@ public abstract class TownNamesObjectLoader : IDatObjectLoader
 			{
 				var category = model.MorphemeCategories[i];
 				var count = (uint8_t)category.TownNames.Count;
-				category.DatCount = count;
 				bw.Write(count);
 				bw.Write(category.Bias);
-				bw.Write((ushort)(variableDataBaseOffset + categories[i].Offset));
+				var offset = count == 0
+					? (uint16_t)0
+					: (uint16_t)(variableDataBaseOffset + categories[i].Offset);
+				bw.Write(offset);
 			}
 
 			// string table
@@ -136,7 +134,7 @@ internal enum DatLocationFlags : uint8_t
 {
 	None = 0,
 	AdjacentToLargeWaterBody = 1 << 0,
-	NotMountainous = 1 << 1,
+	Mountainous = 1 << 1,
 	AdjacentToSmallWaterBody = 1 << 2,
 };
 

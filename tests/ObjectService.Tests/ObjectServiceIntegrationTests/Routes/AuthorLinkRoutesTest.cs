@@ -1,4 +1,5 @@
 using Common;
+using UniqueObjectId = System.UInt64;
 using Definitions;
 using Definitions.Database;
 using Definitions.DTO;
@@ -44,7 +45,7 @@ public class AuthorLinkRoutesTest
 		return (await response.Content.ReadFromJsonAsync<DtoCurrentUser>())!;
 	}
 
-	static DtoObjectPostResponse ObjectPutRequest(ulong id, string name, ICollection<DtoAuthorEntry>? authors = null) =>
+	static DtoObjectPostResponse ObjectPutRequest(UniqueObjectId id, string name, ICollection<DtoAuthorEntry>? authors = null) =>
 		new(
 			Id: id,
 			Name: name,

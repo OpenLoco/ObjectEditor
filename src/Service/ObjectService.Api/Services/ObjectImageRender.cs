@@ -41,7 +41,7 @@ public static class ObjectImageRender
 		// Use the process-wide palette map: LoadDefault() re-opens and re-decodes the embedded
 		// palette image on every call, which is far too costly to do per rendered frame.
 		var palette = PaletteMapLoader.Current;
-		using var image = element.TrimmedToRgba(palette);
+		using var image = element.TrimmedImage(palette);
 		using var ms = new MemoryStream();
 		await image.SaveAsPngAsync(ms, ct);
 		return ms.ToArray();

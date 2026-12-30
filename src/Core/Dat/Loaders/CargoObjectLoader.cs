@@ -107,7 +107,7 @@ public abstract class CargoObjectLoader : IDatObjectLoader
 internal enum DatCargoObjectFlags : uint8_t
 {
 	None = 0,
-	unk0 = 1 << 0,
+	unk0 = 1 << 0, // OpenLoco: unk0
 	Refit = 1 << 1,
 	Delivering = 1 << 2,
 }

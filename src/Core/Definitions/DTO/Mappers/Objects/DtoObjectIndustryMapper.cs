@@ -36,7 +36,7 @@ public static class DtoObjectIndustryMapper
 		WallTypes = tblobjectindustry.WallTypes,
 		BuildingWall = tblobjectindustry.BuildingWall,
 		BuildingWallEntrance = tblobjectindustry.BuildingWallEntrance,
-		Buildings = tblobjectindustry.Buildings,
+		BuildingTypes = tblobjectindustry.BuildingTypes,
 		Id = tblobjectindustry.Id,
 	};
 
@@ -73,7 +73,7 @@ public static class DtoObjectIndustryMapper
 		WallTypes = model.WallTypes,
 		BuildingWall = model.BuildingWall,
 		BuildingWallEntrance = model.BuildingWallEntrance,
-		Buildings = model.Buildings,
+		BuildingTypes = model.BuildingTypes,
 		Id = model.Id,
 	};
 

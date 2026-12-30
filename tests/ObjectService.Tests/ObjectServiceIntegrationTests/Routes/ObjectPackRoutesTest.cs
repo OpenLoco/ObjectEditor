@@ -1,3 +1,4 @@
+using UniqueObjectId = System.UInt64;
 using Common;
 using Definitions;
 using Definitions.Database;
@@ -15,7 +16,6 @@ using ObjectService.Tests.Integration;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
-using UniqueObjectId = System.UInt64;
 
 namespace Tests.ObjectServiceIntegrationTests.Routes;
 

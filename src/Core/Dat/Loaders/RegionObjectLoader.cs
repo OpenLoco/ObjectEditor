@@ -19,6 +19,7 @@ public abstract class RegionObjectLoader : IDatObjectLoader
 
 	public static class StructSizes
 	{
+		public const int CargoInfluenceObjectId = 0x01;
 		public const int CargoInfluenceTownFilterType = 0x01;
 	}
 
@@ -38,12 +39,13 @@ public abstract class RegionObjectLoader : IDatObjectLoader
 			br.SkipImageId(); // Image offset, not part of object definition
 			model.VehicleDrivingSide = (DatDrivingSide)br.ReadUInt16() == DatDrivingSide.Left ? DrivingSide.Left : DrivingSide.Right;
 			var numCargoInfluenceObjects = br.ReadByte();
+			br.SkipBytes(Constants.MaxCargoInfluenceObjects * StructSizes.CargoInfluenceObjectId); // Cargo influence object ids, populated from the variable data at load time
+
 			for (var i = 0; i < Constants.MaxCargoInfluenceObjects; ++i)
 			{
-				model.CargoInfluenceTownFilter.Add((CargoInfluenceTownFilterType)br.ReadByte()); // Cargo influence town filter
+				model.CargoInfluenceTownFilter.Add((CargoInfluenceTownFilterType)br.ReadByte());
 			}
 
-			br.SkipBytes(Constants.MaxCargoInfluenceObjects * StructSizes.CargoInfluenceTownFilterType); // Cargo influence town filter
 			br.SkipByte(); // 0x11 is a padding byte
 
 			// sanity check

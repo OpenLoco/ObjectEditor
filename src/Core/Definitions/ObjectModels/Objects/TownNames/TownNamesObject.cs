@@ -11,7 +11,7 @@ public class TownNamesObject : ILocoStruct
 	{
 		if (MorphemeCategories?.Count != 6)
 		{
-			yield return new ValidationResult($"DAT requirement: {nameof(MorphemeCategories)} must have exactly 6 entries.", [nameof(MorphemeCategories)]);
+			yield return new ValidationResult($"{nameof(MorphemeCategories)} must have exactly 6 entries.", [nameof(MorphemeCategories)]);
 		}
 	}
 }

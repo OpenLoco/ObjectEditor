@@ -12,8 +12,8 @@ public class BuildingObject : ILocoStruct, IHasBuildingComponents
 		public const int MaxVariationsCount = 32;
 		public const int MaxHeightsCount = 64;
 		public const int MaxAnimationsCount = 64;
-		public const int MaxProducedCargoType = 2;
-		public const int MaxRequiredCargoType = 2;
+		public const int MaxProducedCargoCount = 2;
+		public const int MaxConsumedCargoCount = 2;
 		public const int MaxElevatorHeightSequencesCount = 4;
 	}
 
@@ -28,9 +28,9 @@ public class BuildingObject : ILocoStruct, IHasBuildingComponents
 	public Colour ScaffoldingColour { get; set; }
 	public uint8_t GeneratorFunction { get; set; } // for misc buildings generator function, otherwise its a set of flags representing town densities the building can be built in
 	public uint8_t AverageNumberOnMap { get; set; }
-	[Length(0, Constants.MaxProducedCargoType)]
+	[Length(0, Constants.MaxProducedCargoCount)]
 	public List<BuildingProducedCargo> ProducedCargo { get; set; } = [];
-	[Length(0, Constants.MaxRequiredCargoType)]
+	[Length(0, Constants.MaxConsumedCargoCount)]
 	public List<BuildingConsumedCargo> ConsumedCargo { get; set; } = [];
 	public int16_t DemolishRatingReduction { get; set; }
 	public TownAmenityCategory TownAmenityCategory { get; set; }

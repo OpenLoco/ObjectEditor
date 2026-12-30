@@ -43,9 +43,9 @@ using System.Text.Json.Serialization;
 
 namespace Definitions.Database;
 
-public interface IConvertibleToTable<TTable, TDat>
+public interface IConvertibleToTable<TTable, TObject>
 {
-	static abstract TTable FromObject(TblObject tblObj, TDat datObo);
+	static abstract TTable FromObject(TblObject tblObj, TObject objectModel);
 }
 
 /// <summary>
@@ -141,17 +141,17 @@ public static class DbSubObjectHelper
 		return mapper != null && mapper.ReturnType == GetSubObjectTableType(objectType);
 	}
 
-	static async Task<string> AddOrUpdate<TSubObject, TDat>(LocoDbContext db, DbSet<TSubObject> subObjTable, TblObject parentObj, ILocoStruct datObj)
-		where TSubObject : class, IDbSubObject, IConvertibleToTable<TSubObject, TDat>
-		where TDat : ILocoStruct
+	static async Task<string> AddOrUpdate<TSubObject, TObject>(LocoDbContext db, DbSet<TSubObject> subObjTable, TblObject parentObj, ILocoStruct objectModel)
+		where TSubObject : class, IDbSubObject, IConvertibleToTable<TSubObject, TObject>
+		where TObject : ILocoStruct
 	{
-		var subObj = TSubObject.FromObject(parentObj, (TDat)datObj);
-		return await AddOrUpdateCore<TSubObject, TDat>(db, subObjTable, parentObj, subObj);
+		var subObj = TSubObject.FromObject(parentObj, (TObject)objectModel);
+		return await AddOrUpdateCore<TSubObject, TObject>(db, subObjTable, parentObj, subObj);
 	}
 
-	static async Task<string> AddOrUpdateCore<TSubObject, TDat>(LocoDbContext db, DbSet<TSubObject> subObjTable, TblObject parentObj, TSubObject subObj)
-		where TSubObject : class, IDbSubObject, IConvertibleToTable<TSubObject, TDat>
-		where TDat : ILocoStruct
+	static async Task<string> AddOrUpdateCore<TSubObject, TObject>(LocoDbContext db, DbSet<TSubObject> subObjTable, TblObject parentObj, TSubObject subObj)
+		where TSubObject : class, IDbSubObject, IConvertibleToTable<TSubObject, TObject>
+		where TObject : ILocoStruct
 	{
 		// A parent object owns at most one row per sub-object table; the row is linked back via DbSubObject.Parent
 		// (a required FK with cascade delete), so the object id is the only source of truth.

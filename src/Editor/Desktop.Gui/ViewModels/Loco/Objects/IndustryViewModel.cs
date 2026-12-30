@@ -67,7 +67,7 @@ public class IndustryViewModel(IndustryObject model)
 	public ObjectReferenceList<CargoReferenceViewModel> ProducedCargo { get; init; } = new(model.ProducedCargo, h => new CargoReferenceViewModel(h), list => model.ProducedCargo = [.. list]);
 
 	[Category("Production")]
-	[Length(0, IndustryObjectLoader.Constants.MaxProducedCargoType)]
+	[Length(0, IndustryObjectLoader.Constants.MaxRequiredCargoType)]
 	public ObjectReferenceList<CargoReferenceViewModel> RequiredCargo { get; init; } = new(model.RequiredCargo, h => new CargoReferenceViewModel(h), list => model.RequiredCargo = [.. list]);
 
 	[Category("Production")]
@@ -228,5 +228,7 @@ public class IndustryViewModel(IndustryObject model)
 		WallTypes.Synchronize();
 		Model.AnimationSequences = [.. AnimationSequences.Select(x => new IndustryAnimationSequence { Frames = [.. x] })];
 		Model.BuildingComponents.BuildingVariations = [.. BuildingVariations.Select(x => new BuildingVariation { PartIndices = [.. x] })];
+		Model.BuildingTypes = [.. BuildingTypes];
+		Model.RandomAnimations = [.. RandomAnimations];
 	}
 }

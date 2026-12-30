@@ -396,7 +396,7 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 
 			metadata = new ObjectMetadata(cachedLocoObjDto.Name)
 			{
-				UniqueObjectId = cachedLocoObjDto.Id,
+				Id = cachedLocoObjDto.Id,
 				Description = cachedLocoObjDto.Description,
 				Authors = [.. cachedLocoObjDto.Authors],
 				CreatedDate = cachedLocoObjDto.CreatedDate?.ToDateTimeOffset(),
@@ -415,7 +415,7 @@ public class ObjectEditorContext : IDisposable, IAsyncDisposable
 			//{
 			//	foreach (var i in locoObject.GraphicsElements)
 			//	{
-			//		if (PaletteMap.TryConvertG1ToRgba32Bitmap(i, ColourRemapSwatch.PrimaryRemap, ColourRemapSwatch.SecondaryRemap, out var image))
+			//		if (PaletteMap.TryDecodeImageDataToRgba32(i, ColourRemapSwatch.PrimaryRemap, ColourRemapSwatch.SecondaryRemap, out var image))
 			//		{
 			//			images.Add(image!);
 			//		}

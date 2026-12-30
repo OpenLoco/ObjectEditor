@@ -31,7 +31,7 @@
 					</Grid.RowDefinitions>
 
 					<TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="Unique Object Id" />
-					<TextBox Grid.Row="0" Grid.Column="1" IsReadOnly="True" Text="{Binding Model.UniqueObjectId}" />
+					<TextBox Grid.Row="0" Grid.Column="1" IsReadOnly="True" Text="{Binding Model.Id}" />
 
 					<TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="Internal Name" />
 					<TextBox Grid.Row="1" Grid.Column="1" IsReadOnly="True" Text="{Binding InternalName}" />

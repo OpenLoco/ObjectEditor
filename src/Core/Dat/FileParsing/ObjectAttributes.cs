@@ -51,7 +51,7 @@ public static class ObjectAttributes
 			DatObjectType.HillShapes => ["Name"],
 			DatObjectType.Building => ["Name"],
 			DatObjectType.Scaffolding => ["Name"],
-			DatObjectType.Industry => ["Name", "var_02", "<unused>", "NameClosingDown", "NameUpProduction", "NameDownProduction", "NameSingular", "NamePlural"],
+			DatObjectType.Industry => ["Name", "DefaultName", "UniqueNameFormat", "NameClosingDown", "NameUpProduction", "NameDownProduction", "NameSingular", "NamePlural"],
 			DatObjectType.Region => ["Name"],
 			DatObjectType.Competitor => ["FullName", "LastName"],
 			DatObjectType.ScenarioText => ["Name", "Details"],

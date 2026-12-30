@@ -34,7 +34,7 @@ public class DesignerObjectModelHeaderViewModel : ObjectModelHeaderViewModel
 /// A view model over an object reference (<see cref="ObjectModelHeader"/>). The base class can point
 /// at any object type; the generic subclasses (<see cref="ObjectModelHeaderViewModel{T}"/> and
 /// <see cref="ObjectModelHeaderViewModel{T1, T2}"/>) constrain the reference to a specific set of
-/// object types, which is how reference type restrictions (eg Building.ProducedCargoType only being
+/// object types, which is how reference type restrictions (eg Building.ProducedCargo only being
 /// able to reference Cargo objects) are enforced at the type level.
 /// </summary>
 public class ObjectModelHeaderViewModel : BaseViewModel<ObjectModelHeader>

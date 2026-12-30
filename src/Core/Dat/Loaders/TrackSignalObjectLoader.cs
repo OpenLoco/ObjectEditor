@@ -111,7 +111,7 @@ public abstract class TrackSignalObjectLoader : IDatObjectLoader
 		None = 0 << 0,
 		IsLeft = 1 << 0,
 		HasLights = 1 << 1,
-		unk_02 = 1 << 2,
+		unk_02 = 1 << 2, // OpenLoco: unk2
 	}
 
 }
@@ -124,4 +124,3 @@ static class TrackSignalFlagsConverter
 	public static TrackSignalObjectFlags Convert(this DatTrackSignalObjectFlags datTrackSignalFlags)
 		=> (TrackSignalObjectFlags)datTrackSignalFlags;
 }
-

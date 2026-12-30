@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
 
 namespace Definitions.ObjectModels.Objects.Vehicle;
 
@@ -15,18 +14,6 @@ public class BodySprite : ILocoStruct
 	public uint8_t NumRollFrames { get; set; }
 	public uint8_t HalfLength { get; set; }
 	public BodySpriteFlags Flags { get; set; }
-
-	// the following properties are not written into the body sprite data structure,
-	// they are computed on loading the image table
-	[JsonIgnore, Browsable(false)] public uint8_t _Width { get; set; }
-	[JsonIgnore, Browsable(false)] public uint8_t _HeightNegative { get; set; }
-	[JsonIgnore, Browsable(false)] public uint8_t _HeightPositive { get; set; }
-	[JsonIgnore, Browsable(false)] public uint8_t _FlatYawAccuracy { get; set; }
-	[JsonIgnore, Browsable(false)] public uint8_t _SlopedYawAccuracy { get; set; }
-	[JsonIgnore, Browsable(false)] public uint8_t _NumPermutationsPerRotation { get; set; }
-
-	//public Dictionary<BodySpriteSlopeType, List<int>> ImageIds { get; set; } = [];
-	//public int NumImages { get; set; }
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
 	{

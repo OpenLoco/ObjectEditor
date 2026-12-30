@@ -1,5 +1,7 @@
 namespace Definitions.ObjectModels.Objects.Competitor;
 
+// OpenLoco: kCompanyAiPlaystyleString - available play styles bitmask (availablePlayStyles).
+// The enum and CompetitorObject property names are retained for now but should be renamed to PlayStyleFlags/AvailablePlayStyles.
 [Flags]
 public enum NameSuffixFlags : uint32_t
 {

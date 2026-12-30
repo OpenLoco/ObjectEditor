@@ -8,11 +8,11 @@ namespace Definitions.ObjectModels.Objects.Common;
 [TypeConverter(typeof(ExpandableObjectConverter))]
 public class BuildingComponents : ILocoStruct
 {
-	[Length(1, BuildingObject.Constants.MaxAnimationsCount)]
+	[Length(1, BuildingObject.Constants.MaxHeightsCount)]
 	[CountEqualTo(nameof(BuildingAnimations))]
 	public List<uint8_t> BuildingHeights { get; set; } = [];
 
-	[Length(1, BuildingObject.Constants.MaxHeightsCount)]
+	[Length(1, BuildingObject.Constants.MaxAnimationsCount)]
 	[CountEqualTo(nameof(BuildingHeights))]
 	public List<BuildingPartAnimation> BuildingAnimations { get; set; } = [];
 

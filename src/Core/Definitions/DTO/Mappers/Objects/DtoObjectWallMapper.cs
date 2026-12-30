@@ -8,7 +8,7 @@ public static class DtoObjectWallMapper
 	{
 		Height = tblobjectwall.Height,
 		Flags1 = tblobjectwall.Flags1,
-		ToolId = tblobjectwall.ToolId,
+		Var06 = tblobjectwall.Var06,
 		Flags2 = tblobjectwall.Flags2,
 		Id = tblobjectwall.Id,
 	};
@@ -18,10 +18,9 @@ public static class DtoObjectWallMapper
 		Parent = parent,
 		Height = model.Height,
 		Flags1 = model.Flags1,
-		ToolId = model.ToolId,
+		Var06 = model.Var06,
 		Flags2 = model.Flags2,
 		Id = model.Id,
 	};
 
 }
-

@@ -28,10 +28,10 @@ public class IndustryObject : ILocoStruct, IHasBuildingComponents
 	[Length(2, 2)]
 	public List<IndustryObjectProductionRateRange> InitialProductionRate { get; set; } = []; // 2 entries, min and max production rate
 
-	[Length(2, 2)]
+	[Length(0, 2)]
 	public List<ObjectModelHeader> ProducedCargo { get; set; } = []; // Cargo produced by this industry
 
-	[Length(3, 3)]
+	[Length(0, 3)]
 	public List<ObjectModelHeader> RequiredCargo { get; set; } = []; // Cargo required by this industry
 
 	public Colour MapColour { get; set; }
@@ -41,11 +41,27 @@ public class IndustryObject : ILocoStruct, IHasBuildingComponents
 	public uint8_t FarmGrowthStageWithNoProduction { get; set; } // At this stage of growth (except 0) { get; set; } a field tile produces nothing
 	public uint8_t FarmNumFields { get; set; } // Max production is reached at farmIdealSize * 25 tiles
 	public uint8_t FarmNumStagesOfGrowth { get; set; } // How many growth stages there are sprites for
+	[Length(0, 4)]
 	public List<ObjectModelHeader> WallTypes { get; set; } = []; // Wall types that can be built around this industry
 
-	public ObjectModelHeader? BuildingWall { get; set; } // Wall types that can be built around this industry
-	public ObjectModelHeader? BuildingWallEntrance { get; set; } // Wall types that can be built around this industry
+	/// <summary>
+	/// Primary wall type built around this industry.
+	/// </summary>
+	public ObjectModelHeader? BuildingWall { get; set; }
+
+	/// <summary>
+	/// Alternative wall type that looks like a gate placed at random positions around the building perimeter.
+	/// </summary>
+	public ObjectModelHeader? BuildingWallEntrance { get; set; }
+
+	/// <summary>
+	/// Random chance that the industry closes at the end of a month, out of 65535.
+	/// </summary>
 	public uint8_t MonthlyClosureChance { get; set; }
+
+	/// <summary>
+	/// Building variation indices used when constructing this industry.
+	/// </summary>
 	public List<uint8_t> BuildingTypes { get; set; } = [];
 
 	public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

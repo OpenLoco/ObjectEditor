@@ -38,6 +38,6 @@ public class DtoObjectIndustry : IDtoSubObject
 	public List<ObjectModelHeader> WallTypes { get; set; } = [];
 	public ObjectModelHeader? BuildingWall { get; set; }
 	public ObjectModelHeader? BuildingWallEntrance { get; set; }
-	public List<uint8_t> Buildings { get; set; } = [];
+	public List<uint8_t> BuildingTypes { get; set; } = [];
 	public UniqueObjectId Id { get; set; }
 }

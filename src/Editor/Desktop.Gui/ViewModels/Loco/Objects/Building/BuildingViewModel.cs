@@ -195,10 +195,10 @@ public class BuildingViewModel : BaseViewModel<BuildingObject>
 		set => Model.SellCostFactor = value;
 	}
 
-	[Category("Production"), Length(0, BuildingObject.Constants.MaxProducedCargoType)]
+	[Category("Production"), Length(0, BuildingObject.Constants.MaxProducedCargoCount)]
 	public BindingList<BuildingProducedCargoViewModel> ProducedCargo { get; set; }
 
-	[Category("Production"), Length(0, BuildingObject.Constants.MaxRequiredCargoType)]
+	[Category("Production"), Length(0, BuildingObject.Constants.MaxConsumedCargoCount)]
 	public BindingList<BuildingConsumedCargoViewModel> ConsumedCargo { get; set; }
 
 	[Category("Building"), Length(1, BuildingObject.Constants.MaxVariationsCount)]

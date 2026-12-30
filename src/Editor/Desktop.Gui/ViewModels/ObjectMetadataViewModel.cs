@@ -188,7 +188,7 @@ public class ObjectMetadataViewModel : BaseViewModelWithEditorContext<ObjectMeta
 	/// <summary>Updates the displayed identity after the object was uploaded as a new cloud version.</summary>
 	public void UpdateCloudIdentity(UniqueObjectId id, System.Collections.Generic.IEnumerable<DtoDatObjectEntry> datObjects, DateOnly uploadedDate, ObjectAvailability availability)
 	{
-		Model.UniqueObjectId = id;
+		Model.Id = id;
 		Model.DatObjects = datObjects is null ? [] : [.. datObjects];
 		Model.UploadedDate = new DateTimeOffset(uploadedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
 		Model.Availability = availability;

@@ -42,7 +42,7 @@ public sealed class ObjectImageService : IObjectImageService
 
 	public async Task<ObjectImageResult> GetImagesZipAsync(UniqueObjectId id, CancellationToken ct)
 	{
-		var (_, dat, outcome) = await ObjectResourceResolver.ResolvePrimaryDatAsync(_db, id, ct).ConfigureAwait(false);
+		var (obj, dat, outcome) = await ObjectResourceResolver.ResolvePrimaryDatAsync(_db, id, ct).ConfigureAwait(false);
 		if (outcome != ObjectResourceOutcome.Ok)
 		{
 			return new(outcome);
@@ -57,6 +57,12 @@ public sealed class ObjectImageService : IObjectImageService
 		if (cached != null)
 		{
 			return new(ObjectResourceOutcome.Ok, cached, dat.xxHash3);
+		}
+
+		if (obj?.ImageTableData is { Length: > 0 } storedZip)
+		{
+			await _imageCache.SetZipAsync(dat.xxHash3, storedZip, ct).ConfigureAwait(false);
+			return new(ObjectResourceOutcome.Ok, storedZip, dat.xxHash3);
 		}
 
 		if (!ObjectResourceResolver.TryResolveObjectFilePath(_sfm, dat, out var objectFilePath))
@@ -86,7 +92,8 @@ public sealed class ObjectImageService : IObjectImageService
 
 				var entry = archive.CreateEntry(i + ".png", CompressionLevel.Optimal);
 				await using var entryStream = entry.Open();
-				await element.ToRgba(palette).SaveAsPngAsync(entryStream, ct).ConfigureAwait(false);
+				var png = ImagePngCodec.EncodePng(element, palette);
+				await entryStream.WriteAsync(png, ct).ConfigureAwait(false);
 			}
 		}
 

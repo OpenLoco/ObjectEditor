@@ -3,8 +3,8 @@ namespace Definitions.ObjectModels.Objects.Competitor;
 
 public class CompetitorObject : ILocoStruct
 {
-	public NamePrefixFlags AvailableNamePrefixes { get; set; } // bitset
-	public NameSuffixFlags AvailableNameSuffixes { get; set; } // bitset
+	public NamePrefixFlags AvailableNamePrefixes { get; set; } // bitset; OpenLoco: availableNamePrefixes
+	public NameSuffixFlags AvailableNameSuffixes { get; set; } // bitset; OpenLoco calls this availablePlayStyles and the enum kCompanyAiPlaystyleString - these names should be changed to match OpenLoco
 	public EmotionFlags Emotions { get; set; } // bitset
 	public uint8_t Intelligence { get; set; }
 	public uint8_t Aggressiveness { get; set; }

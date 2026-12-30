@@ -12,10 +12,10 @@ public class WallViewModel(WallObject model)
 		set => Model.Height = value;
 	}
 
-	public uint8_t ToolId
+	public uint8_t Var06
 	{
-		get => Model.ToolId;
-		set => Model.ToolId = value;
+		get => Model.Var06;
+		set => Model.Var06 = value;
 	} // unused in loco???
 
 	[EnumProhibitValues<WallObjectFlags1>(WallObjectFlags1.None)]

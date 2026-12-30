@@ -1,4 +1,5 @@
 using Avalonia.Media.Imaging;
+using Dat.Converters;
 using Dat.Types.Scores;
 using Definitions.ObjectModels.Graphics;
 using Gui.Models;
@@ -245,11 +246,12 @@ public sealed class ScoresViewModel : BaseFileViewModel<ScoresFile>
 
 		try
 		{
-			using var image = PaletteMapLoader.Current.ConvertImageDataToRgba32Bitmap(
+			using var image = GraphicsElementConverter.DecodeImageDataToRgba32Bitmap(
 				ScenarioIndexEntry.PreviewWidth,
 				ScenarioIndexEntry.PreviewHeight,
 				GraphicsElementFlags.None,
-				entry.Model.Preview);
+				entry.Model.Preview,
+				PaletteMapLoader.Current);
 			PreviewBitmap = image.ToAvaloniaBitmap();
 			HasPreview = true;
 		}

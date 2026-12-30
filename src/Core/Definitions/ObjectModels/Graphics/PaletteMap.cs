@@ -165,40 +165,7 @@ public class PaletteMap
 
 	#endregion
 
-	public byte[] ConvertRgba32ImageToG1Data(Image<Rgba32> img, GraphicsElementFlags flags, DitheringMethod? method = null)
-	{
-		// BGR24 stores raw RGB triplets rather than palette indices, so no indexing/dithering applies.
-		if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
-		{
-			var bytes = new byte[img.Width * img.Height * 3];
-			var index = 0;
-			for (var y = 0; y < img.Height; ++y)
-			{
-				for (var x = 0; x < img.Width; ++x)
-				{
-					var pixel = img[x, y];
-					bytes[index++] = pixel.B;
-					bytes[index++] = pixel.G;
-					bytes[index++] = pixel.R;
-				}
-			}
-
-			return bytes;
-		}
-
-		// If a dithering method is selected, use the dithered pipeline.
-		if (method.HasValue && method.Value != DitheringMethod.None)
-		{
-			return ConvertRgba32ImageToG1DataWithDithering(img, flags, method.Value);
-		}
-
-		// Otherwise convert to the shared IndexedImageFrame (which preserves reserved/company colours)
-		// and extract the G1 palette-index bytes from it.
-		using var indexed = ConvertRgba32ImageToIndexedImage(img, flags);
-		return ConvertIndexedImageToG1Data(indexed);
-	}
-
-	ReadOnlyMemory<Rgba32> CreatePaletteMemory()
+	public ReadOnlyMemory<Rgba32> CreatePaletteMemory()
 		=> new ReadOnlyMemory<Rgba32>(Palette.Select(p => p.Color.ToPixel<Rgba32>()).ToArray());
 
 	IndexedImageFrame<Rgba32> CreateIndexedImageFrame(Image<Rgba32> img)
@@ -236,22 +203,6 @@ public class PaletteMap
 		return frame;
 	}
 
-	/// <summary>Extracts 8-bit G1 palette-index bytes from an <see cref="IndexedImageFrame{Rgba32}"/>.</summary>
-	public byte[] ConvertIndexedImageToG1Data(IndexedImageFrame<Rgba32> frame)
-	{
-		var bytes = new byte[frame.Width * frame.Height];
-		for (var y = 0; y < frame.Height; ++y)
-		{
-			var row = frame.DangerousGetRowSpan(y);
-			for (var x = 0; x < frame.Width; ++x)
-			{
-				bytes[(y * frame.Width) + x] = row[x];
-			}
-		}
-
-		return bytes;
-	}
-
 	/// <summary>Decodes a palette-indexed <see cref="IndexedImageFrame{Rgba32}"/> into an RGBA image.</summary>
 	/// <param name="frame">The indexed frame to decode (indices into <see cref="Palette"/>).</param>
 	/// <param name="flags">The element flags (used to interpret transparency and remap).</param>
@@ -274,65 +225,16 @@ public class PaletteMap
 		return image;
 	}
 
-	/// <summary>Creates an <see cref="IndexedImageFrame{Rgba32}"/> from raw palette-index bytes.
-	/// The frame's byte indices are copied verbatim (preserving company/remap &amp; reserved indices). Returns false if Bgr24.</summary>
-	public bool TryConvertImageDataToIndexedImage(int width, int height, GraphicsElementFlags flags, byte[] imageData, out IndexedImageFrame<Rgba32> frame)
+	public Rgba32[] GetRenderedPalette(bool hasTransparency)
 	{
-		frame = null!;
-		if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
+		var flags = hasTransparency ? GraphicsElementFlags.HasTransparency : GraphicsElementFlags.None;
+		var result = new Rgba32[Palette.Length];
+		for (var i = 0; i < result.Length; ++i)
 		{
-			return false;
+			result[i] = DecodeIndexToColour((byte)i, flags, ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap).ToPixel<Rgba32>();
 		}
 
-		frame = CreateIndexedImageFrame(width, height);
-		var index = 0;
-		for (var y = 0; y < height; y++)
-		{
-			var row = frame.GetWritablePixelRowSpanUnsafe(y);
-			for (var x = 0; x < width; x++)
-			{
-				row[x] = index < imageData.Length ? imageData[index] : (byte)0;
-				index++;
-			}
-		}
-
-		return true;
-	}
-
-	/// <summary>Creates a decoded <see cref="Image{Rgba32}"/> directly from raw image-data bytes
-	/// (handles both indexed and Bgr24 data). Used when materialising a view from raw DAT bytes.</summary>
-	public Image<Rgba32> ConvertImageDataToRgba32Bitmap(int width, int height, GraphicsElementFlags flags, byte[] imageData, ColourSwatch primary = ColourSwatch.PrimaryRemap, ColourSwatch secondary = ColourSwatch.SecondaryRemap)
-	{
-		var image = new Image<Rgba32>(width, height);
-		var index = 0;
-
-		for (var y = 0; y < height; y++)
-		{
-			for (var x = 0; x < width; x++)
-			{
-				if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
-				{
-					if (index + 2 >= imageData.Length)
-					{
-						break;
-					}
-
-					var b = imageData[index++];
-					var g = imageData[index++];
-					var r = imageData[index++];
-					image[x, y] = new Rgba32(r, g, b);
-				}
-				else
-				{
-					var paletteIndex = index < imageData.Length ? imageData[index] : (byte)0;
-					var colour = DecodeIndexToColour(paletteIndex, flags, primary, secondary);
-					image[x, y] = colour.ToPixel<Rgba32>();
-					index++;
-				}
-			}
-		}
-
-		return image;
+		return result;
 	}
 
 	Color DecodeIndexToColour(byte paletteIndex, GraphicsElementFlags flags, ColourSwatch primary, ColourSwatch secondary)
@@ -371,7 +273,7 @@ public class PaletteMap
 	/// </summary>
 	public IndexedImageFrame<Rgba32> ConvertRgba32ImageToIndexedImageDithering(Image<Rgba32> img, GraphicsElementFlags flags, DitheringMethod method = DitheringMethod.FloydSteinberg)
 	{
-		// Bgr24 is not indexed; callers should not reach here for Bgr24 elements.
+		// Bgr24 images are not indexed; callers should not reach here for them.
 		if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
 		{
 			throw new InvalidOperationException("Dithering does not apply to Bgr24 images.");
@@ -380,36 +282,6 @@ public class PaletteMap
 		var frame = CreateIndexedImageFrame(img);
 		MaskedDitherer.Dither(img, this, frame, method);
 		return frame;
-	}
-
-	/// <summary>Converts an RGBA32 image to G1 palette-indexed data via a dithering pipeline.</summary>
-	public byte[] ConvertRgba32ImageToG1DataWithDithering(Image<Rgba32> img, GraphicsElementFlags flags, DitheringMethod method = DitheringMethod.FloydSteinberg)
-	{
-		// BGR24 images are copied directly, no dithering needed.
-		if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
-		{
-			var bytes = new byte[img.Width * img.Height * 3];
-			var index = 0;
-			for (var y = 0; y < img.Height; y++)
-			{
-				for (var x = 0; x < img.Width; x++)
-				{
-					var pixel = img[x, y];
-					bytes[index++] = pixel.B;
-					bytes[index++] = pixel.G;
-					bytes[index++] = pixel.R;
-				}
-			}
-
-			return bytes;
-		}
-
-		// Dither into a shared IndexedImageFrame, then extract the G1 palette-index bytes.
-		// The ditherer runs independent passes per category (valid / primary / secondary) so
-		// company colours (primary & secondary remap) and other reserved colours are preserved.
-		using var frame = CreateIndexedImageFrame(img);
-		MaskedDitherer.Dither(img, this, frame, method);
-		return ConvertIndexedImageToG1Data(frame);
 	}
 
 	public (Color Color, byte Index)[]? GetRemapSwatchFromName(ColourSwatch swatch)
@@ -438,42 +310,7 @@ public class PaletteMap
 			_ => default,
 		};
 
-	public bool TryConvertG1ToRgba32Bitmap(int width, int height, GraphicsElementFlags flags, byte[] imageData, ColourSwatch primary, ColourSwatch secondary, out Image<Rgba32>? image)
-	{
-		image = new Image<Rgba32>(width, height);
-
-		var index = 0;
-		for (var y = 0; y < height; y++)
-		{
-			for (var x = 0; x < width; x++)
-			{
-				if (flags.HasFlag(GraphicsElementFlags.IsBgr24))
-				{
-					if (index >= imageData.Length)
-					{
-						// malformed image - didn't have enough bytes to cover the full dimensions
-						// steam's g1.dat index 304 (the default palette) has this issue. 236x16 but should be 236x1 since it only has 236*3=708 bytes of data
-						break;
-					}
-
-					var b = imageData[index++];
-					var g = imageData[index++];
-					var r = imageData[index++];
-					image[x, y] = new Rgba32(r, g, b);
-				}
-				else
-				{
-					var paletteIndex = imageData[index];
-					image[x, y] = DecodeIndexToColour(paletteIndex, flags, primary, secondary).ToPixel<Rgba32>();
-					index++;
-				}
-			}
-		}
-
-		return true;
-	}
-
-	byte ColorToPaletteIndex(Color c)
+	public byte ColorToPaletteIndex(Color c)
 	{
 		var p = c.ToPixel<Rgba32>();
 		if (p.A == 0)

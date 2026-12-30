@@ -1,4 +1,5 @@
 using Definitions.ObjectModels.Types;
+using System.Text.Json.Serialization;
 
 namespace Definitions.ObjectModels;
 
@@ -10,6 +11,7 @@ public class StringTable
 	public StringTable(Dictionary<string, Dictionary<LanguageId, string>> table)
 		=> Table = table;
 
+	[JsonObjectCreationHandling(JsonObjectCreationHandling.Populate)]
 	public Dictionary<string, Dictionary<LanguageId, string>> Table { get; } = [];
 
 	public Dictionary<LanguageId, string> this[string key]

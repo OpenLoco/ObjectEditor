@@ -1,4 +1,5 @@
 using Definitions.ObjectModels.Graphics.Dithering;
+using Definitions.ObjectModels.Serialization;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
@@ -7,22 +8,16 @@ using System.Text.Json.Serialization;
 namespace Definitions.ObjectModels.Graphics;
 
 /// <summary>
-/// The uniform in-memory representation of an image used throughout the editor. It is a superset of
-/// every image format and property required: it carries the underlying pixel storage and the per-image
-/// metadata (flags, dimensions, X/Y offsets, zoom offset, name and image-table index).
-/// <see cref="Dat.Types.DatG1Element32"/> is the DAT-layer DTO this converts to/from.
+/// The uniform in-memory representation of an image used throughout the editor: dimensions, placement
+/// metadata, and pixel storage.
 /// <para />
-/// Every image is stored in exactly one native representation, which is that image's source of truth:
-///  - palette-indexed images (anything that isn't <c>Bgr24</c>) are stored as an
-///    <see cref="IndexedImageFrame{Rgba32}"/> (byte indices into the shared 256-colour palette),
-///    preserving company/remap &amp; reserved indices losslessly. <see cref="Indexed"/> is the truth.
-///  - <c>Bgr24</c> images are stored as a decoded <see cref="Image{Rgba32}"/>.
-/// At least one of <see cref="Indexed"/>/<see cref="Rgba"/> is always set; <see cref="Rgba"/> is only
-/// ever the source of truth for <c>Bgr24</c> images and is never set alongside an indexed frame.
-/// <para />
-/// The <see cref="PaletteMap"/> is a process-wide singleton (<see cref="PaletteMapLoader.Current"/>),
-/// shared across the whole application, and is supplied as a parameter where conversions need it.
+/// An image is stored in one of two representations:
+///  - palette images use an <see cref="IndexedImageFrame{Rgba32}"/> of indices into the shared
+///    256-colour palette, preserving company/remap and reserved colours;
+///  - Bgr24 images use an <see cref="Image{Rgba32}"/>.
+/// Exactly one of <see cref="Indexed"/> or <see cref="Rgba"/> is populated.
 /// </summary>
+[JsonConverter(typeof(GraphicsElementJsonConverter))]
 public sealed class GraphicsElement : IDisposable
 {
 	bool isDisposed;
@@ -58,11 +53,11 @@ public sealed class GraphicsElement : IDisposable
 
 	public int ImageTableIndex { get; set; }
 
-	/// <summary>Palette-indexed pixels - the source of truth for palette images (never null for a palette image).</summary>
+	/// <summary>Palette-indexed pixels; set for palette images and null for Bgr24 images.</summary>
 	[JsonIgnore]
 	public IndexedImageFrame<Rgba32>? Indexed { get; private set; }
 
-	/// <summary>Decoded RGBA pixels - the source of truth only for <c>Bgr24</c> images (never set alongside <see cref="Indexed"/>).</summary>
+	/// <summary>RGBA pixels; set for Bgr24 images and null for palette images.</summary>
 	[JsonIgnore]
 	public Image<Rgba32>? Rgba { get; private set; }
 
@@ -72,26 +67,25 @@ public sealed class GraphicsElement : IDisposable
 		return new GraphicsElement(flags, frame.Width, frame.Height, xOffset, yOffset, zoomOffset, name, imageTableIndex, frame, null);
 	}
 
-	/// <summary>Creates an element backed by decoded RGBA pixels. Only <c>Bgr24</c> images are stored as RGBA;
-	/// a palette-format image must be converted to an indexed frame first and created with <see cref="FromIndexed"/>.</summary>
+	/// <summary>Creates an element backed by RGBA pixels. Bgr24 images use this representation;
+	/// palette images are converted to an indexed frame and created with <see cref="FromIndexed"/>.</summary>
 	public static GraphicsElement FromRgba(GraphicsElementFlags flags, Image<Rgba32> image, short xOffset = 0, short yOffset = 0, short zoomOffset = 0, string name = "", int imageTableIndex = 0)
 	{
 		ArgumentNullException.ThrowIfNull(image);
 		if (!flags.HasFlag(GraphicsElementFlags.IsBgr24))
 		{
-			throw new ArgumentException("RGBA storage is only used for Bgr24 images; palette-format images must be stored as an IndexedImageFrame.", nameof(flags));
+			throw new ArgumentException("RGBA storage is only used for Bgr24 images; palette images must be stored as an IndexedImageFrame.", nameof(flags));
 		}
 
 		return new GraphicsElement(flags, image.Width, image.Height, xOffset, yOffset, zoomOffset, name, imageTableIndex, null, image);
 	}
 
 	public Image<Rgba32> ToRgba(PaletteMap paletteMap, ColourSwatch primary = ColourSwatch.PrimaryRemap, ColourSwatch secondary = ColourSwatch.SecondaryRemap)
-		=> DecodeToRgba(paletteMap, primary, secondary);
+		=> Render(paletteMap, primary, secondary);
 
-	/// <summary>Decodes the element to RGBA applying the given remap swatches, returning a fresh,
-	/// caller-owned image that is never recorded on the element. Use for display/previews so the result
-	/// always reflects the current swatches and never affects the element's source of truth.</summary>
-	public Image<Rgba32> DecodeToRgba(PaletteMap paletteMap, ColourSwatch primary, ColourSwatch secondary)
+	/// <summary>Renders the element to RGBA applying the given remap swatches, returning a fresh,
+	/// caller-owned image. Use for display/previews so the result reflects the current swatches.</summary>
+	public Image<Rgba32> Render(PaletteMap paletteMap, ColourSwatch primary, ColourSwatch secondary)
 	{
 		ObjectDisposedException.ThrowIf(isDisposed, this);
 		ArgumentNullException.ThrowIfNull(paletteMap);
@@ -101,25 +95,8 @@ public sealed class GraphicsElement : IDisposable
 			return paletteMap.ConvertIndexedImageToRgba32Bitmap(Indexed, Flags, primary, secondary);
 		}
 
-		// Bgr24 source: there is no palette remap to apply, so return a clone the caller may own/dispose.
+		// Bgr24 images have no palette remap to apply, so return a caller-owned clone.
 		return Rgba!.Clone(_ => { });
-	}
-
-	/// <summary>Serialises this element to its raw DAT/G1 bytes from its source of truth - palette indices
-	/// for an indexed frame, raw BGR triplets for <c>Bgr24</c>. Palette images are never lossy (remap/company
-	/// indices are preserved exactly by <see cref="PaletteMap.ConvertIndexedImageToG1Data"/>).</summary>
-	public byte[] ToG1Data(PaletteMap paletteMap, DitheringMethod? ditheringMethod = null)
-	{
-		ObjectDisposedException.ThrowIf(isDisposed, this);
-		ArgumentNullException.ThrowIfNull(paletteMap);
-
-		if (Indexed != null)
-		{
-			return paletteMap.ConvertIndexedImageToG1Data(Indexed);
-		}
-
-		// Bgr24 only here - serialise raw RGB triplets; dithering does not apply.
-		return paletteMap.ConvertRgba32ImageToG1Data(Rgba!, Flags, ditheringMethod);
 	}
 
 	public void Dispose()
@@ -181,16 +158,13 @@ public sealed class GraphicsElement : IDisposable
 		return cropped;
 	}
 
-	/// <summary>Trims this image in its native representation (RGBA or palette-indexed frame, whichever is
-	/// present) and returns an RGBA clone of the result. Use this when the caller needs an
-	/// <see cref="Image{Rgba32}"/> (e.g. to encode to PNG) without decoding the whole image up front.</summary>
-	public Image<Rgba32> TrimmedToRgba(PaletteMap paletteMap, ColourSwatch primary = ColourSwatch.PrimaryRemap, ColourSwatch secondary = ColourSwatch.SecondaryRemap)
+	/// <summary>Trims this image in its native representation and returns an RGBA image of the result.</summary>
+	public Image<Rgba32> TrimmedImage(PaletteMap paletteMap, ColourSwatch primary = ColourSwatch.PrimaryRemap, ColourSwatch secondary = ColourSwatch.SecondaryRemap)
 	{
 		ObjectDisposedException.ThrowIf(isDisposed, this);
 		ArgumentNullException.ThrowIfNull(paletteMap);
 
-		// Indexed (palette) frames are the source of truth - crop them natively so remap/company indices
-		// are preserved, decoding only the cropped result.
+		// Crop palette images natively so company/remap indices are preserved.
 		if (Indexed != null)
 		{
 			using var cropped = TrimImage(Indexed);
@@ -205,9 +179,9 @@ public sealed class GraphicsElement : IDisposable
 		throw new InvalidOperationException("GraphicsElement has neither an indexed frame nor an RGBA image.");
 	}
 
-	/// <summary>Replaces the decoded pixel storage in-place. Exactly one of <paramref name="rgba"/> /
-	/// <paramref name="indexed"/> must be supplied, matching the element's native representation.</summary>
-	public void ReplaceDecoded(Image<Rgba32>? rgba, IndexedImageFrame<Rgba32>? indexed)
+	/// <summary>Replaces the pixel storage in-place. Exactly one of <paramref name="rgba"/> /
+	/// <paramref name="indexed"/> must be supplied.</summary>
+	public void ReplaceImage(Image<Rgba32>? rgba, IndexedImageFrame<Rgba32>? indexed)
 	{
 		ObjectDisposedException.ThrowIf(isDisposed, this);
 		if (rgba == null == (indexed == null))
@@ -232,11 +206,11 @@ public sealed class GraphicsElement : IDisposable
 		}
 	}
 
-	/// <summary>Transfers ownership of the source element's decoded pixel frames into this element,
-	/// replacing this element's existing decoded data. The source relinquishes its frames (its Rgba/Indexed
-	/// become null), so this element and the source never share — and hence never double-dispose — the same
-	/// <see cref="Image{Rgba32}"/> or <see cref="IndexedImageFrame{Rgba32}"/>.</summary>
-	public void AdoptDecodedFrom(GraphicsElement source)
+	/// <summary>Transfers ownership of the source element's pixel storage into this element,
+	/// replacing this element's existing pixels. The source relinquishes its frames, so this element
+	/// and the source never share the same <see cref="Image{Rgba32}"/> or
+	/// <see cref="IndexedImageFrame{Rgba32}"/>.</summary>
+	public void AdoptImageFrom(GraphicsElement source)
 	{
 		ObjectDisposedException.ThrowIf(isDisposed, this);
 		ArgumentNullException.ThrowIfNull(source);
@@ -249,6 +223,6 @@ public sealed class GraphicsElement : IDisposable
 		source.Rgba = null;
 		source.Indexed = null;
 
-		ReplaceDecoded(rgba, indexed);
+		ReplaceImage(rgba, indexed);
 	}
 }

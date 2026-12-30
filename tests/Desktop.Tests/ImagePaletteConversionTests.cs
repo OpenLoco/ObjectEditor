@@ -1,3 +1,4 @@
+using Dat.Converters;
 using Dat.FileParsing;
 using Definitions.ObjectModels.Graphics;
 using Definitions.ObjectModels.Graphics.Dithering;
@@ -52,11 +53,10 @@ public class ImagePaletteConversionTests
 			[0, paletteMap.TextRendering[0].Index, paletteMap.ChunkedTransparent.Index],
 		];
 
-		IndexedImageFrame<Rgba32> frame;
-		Assert.That(paletteMap.TryConvertImageDataToIndexedImage(rows[0].Length, rows.Length, GraphicsElementFlags.None, FlattenRows(rows), out frame), Is.True, "indexed frame built from raw byte data");
+		var frame = ImagePngCodec.CreateIndexedFrame(rows[0].Length, rows.Length, FlattenRows(rows), paletteMap);
 
 		var image = GraphicsElement.FromIndexed(GraphicsElementFlags.None, frame);
-		var g1 = image.ToG1Data(paletteMap);
+		var g1 = GraphicsElementConverter.GetPixelData(image, paletteMap);
 
 		Assert.That(g1, Is.EqualTo(FlattenRows(rows)), "byte-for-byte round trip preserves indexed data");
 		image.Dispose();
@@ -97,7 +97,7 @@ public class ImagePaletteConversionTests
 
 		var frame = paletteMap.ConvertRgba32ImageToIndexedImageDithering(img, GraphicsElementFlags.None, ditheringMethod);
 		var image = GraphicsElement.FromIndexed(GraphicsElementFlags.None, frame);
-		var g1 = image.ToG1Data(paletteMap);
+		var g1 = GraphicsElementConverter.GetPixelData(image, paletteMap);
 
 		// The 12 company-colour remap entries are all reserved, so any pixel that is NOT a valid colour
 		// after dithering must be a preserved company colour. Check the primary/secondary stripes:
@@ -189,13 +189,12 @@ public class ImagePaletteConversionTests
 					continue;
 				}
 
-				// The indexed frame is the source of truth; verify decode-to-RGBA then re-encode is lossless.
-				var sourceBytes = paletteMap.ConvertIndexedImageToG1Data(element.Indexed);
-				if (paletteMap.TryConvertG1ToRgba32Bitmap(element.Width, element.Height, element.Flags, sourceBytes, ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap, out var image0))
-				{
-					var g1Bytes = paletteMap.ConvertRgba32ImageToG1Data(image0!, element.Flags);
-					Assert.That(g1Bytes, Is.EqualTo(sourceBytes), $"[{i++}]");
-				}
+				// The indexed frame is the source of truth; verify PNG encode/decode is lossless for palette indices.
+				var sourceBytes = ImagePngCodec.ExtractIndexedPixels(element.Indexed);
+				var png = ImagePngCodec.EncodePng(element, paletteMap);
+				using var decoded = ImagePngCodec.DecodePng(png, element.Flags, element.XOffset, element.YOffset, element.ZoomOffset, element.ImageTableIndex, paletteMap);
+				Assert.That(decoded.Indexed, Is.Not.Null);
+				Assert.That(ImagePngCodec.ExtractIndexedPixels(decoded.Indexed!), Is.EqualTo(sourceBytes), $"[{i++}]");
 			}
 		}
 	}
@@ -222,17 +221,9 @@ public class ImagePaletteConversionTests
 		var image = Image.Load<Rgba32>("C:\\Users\\bigba\\OneDrive\\Pictures\\gradient.png");
 		var paletteFile = Path.Combine(BasePalettePath, PaletteFileName);
 		var paletteMap = new PaletteMap(paletteFile);
-		var g1Bytes = paletteMap.ConvertRgba32ImageToG1DataWithDithering(image, GraphicsElementFlags.None, ditheringMethod);
+		var g1Bytes = GraphicsElementConverter.EncodeRgba32ImageToPixelData(image, GraphicsElementFlags.None, paletteMap, ditheringMethod);
 
-		var success = paletteMap.TryConvertG1ToRgba32Bitmap(image.Width, image.Height, GraphicsElementFlags.None, g1Bytes, ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap, out var image2);
-		if (success)
-		{
-			image2!.SaveAsPng($"C:\\Users\\bigba\\OneDrive\\Pictures\\gradient_{ditheringMethod}.png");
-		}
-		else
-		{
-			Assert.Fail($"Failed to convert G1 to RGBA32 bitmap using {ditheringMethod}.");
-		}
-
+		var image2 = GraphicsElementConverter.DecodeImageDataToRgba32Bitmap(image.Width, image.Height, GraphicsElementFlags.None, g1Bytes, paletteMap, ColourSwatch.PrimaryRemap, ColourSwatch.SecondaryRemap);
+		image2.SaveAsPng($"C:\\Users\\bigba\\OneDrive\\Pictures\\gradient_{ditheringMethod}.png");
 	}
 }

@@ -5,6 +5,7 @@
 #pragma warning disable CS8602 // Dereference of a possibly null reference.
 
 using Dat.Converters;
+using Dat.Data;
 using Dat.FileParsing;
 using Dat.Loaders;
 using Dat.Types;
@@ -30,6 +31,7 @@ using Definitions.ObjectModels.Objects.RoadExtra;
 using Definitions.ObjectModels.Objects.RoadStation;
 using Definitions.ObjectModels.Objects.Scaffolding;
 using Definitions.ObjectModels.Objects.ScenarioText;
+using Definitions.ObjectModels.Objects.Shared;
 using Definitions.ObjectModels.Objects.Snow;
 using Definitions.ObjectModels.Objects.Sound;
 using Definitions.ObjectModels.Objects.Steam;
@@ -47,6 +49,7 @@ using Definitions.ObjectModels.Objects.Water;
 using Definitions.ObjectModels.Types;
 using NUnit.Framework;
 using NUnit.Framework.Internal;
+using System.Text.Json;
 using Logger = Common.Logging.Logger;
 
 namespace Dat.Tests;
@@ -87,20 +90,32 @@ public class LoadSaveTests
 		return (datFileInfo, locoObject!, (T)locoObject!.Object);
 	}
 
+	static byte[] WriteObject(DatHeaderInfo datInfo, LocoObject obj, Logger logger)
+		=> SawyerStreamWriter.WriteLocoObject(datInfo.S5Header.Name, obj.ObjectType, datInfo.S5Header.ObjectSource.Convert(datInfo.S5Header.Name, datInfo.S5Header.Checksum), datInfo.ObjectHeader.Encoding, logger, obj, true).ToArray();
+
 	static void LoadSaveGenericTest<T>(string filename, Action<LocoObject, T> assertFunc) where T : ILocoStruct
 	{
 		var logger = new Logger();
+		var originalBytes = File.ReadAllBytes(Path.Combine(TestConstants.BaseSteamObjDataPath, filename));
 
 		var (datInfo1, obj1, struc1) = LoadObject<T>(filename);
 		assertFunc(obj1, struc1);
-		var bytes1 = SawyerStreamWriter.WriteLocoObject(datInfo1.S5Header.Name, obj1.ObjectType, datInfo1.S5Header.ObjectSource.Convert(datInfo1.S5Header.Name, datInfo1.S5Header.Checksum), datInfo1.ObjectHeader.Encoding, logger, obj1, true).ToArray();
+		var bytes1 = WriteObject(datInfo1, obj1, logger);
+
+		// First save must preserve the original DAT payload (ignoring derived/runtime fields).
+		RoundTripTestHelper.AssertOriginalPayloadMatchesFirstSave(originalBytes, bytes1);
 
 		var (datInfo2, obj2, struc2) = LoadObject<T>(bytes1);
 		assertFunc(obj2, struc2);
-		var bytes2 = SawyerStreamWriter.WriteLocoObject(datInfo2.S5Header.Name, obj2.ObjectType, datInfo2.S5Header.ObjectSource.Convert(datInfo2.S5Header.Name, datInfo2.S5Header.Checksum), datInfo2.ObjectHeader.Encoding, logger, obj2, true).ToArray();
+		var bytes2 = WriteObject(datInfo2, obj2, logger);
 
 		using (Assert.EnterMultipleScope())
 		{
+			// The object model and string table must survive save/load unchanged.
+			Assert.That(JsonSerializer.Serialize((object)obj2.Object), Is.EqualTo(JsonSerializer.Serialize((object)obj1.Object)), "Object changed after save/load");
+			Assert.That(JsonSerializer.Serialize(obj2.StringTable), Is.EqualTo(JsonSerializer.Serialize(obj1.StringTable)), "String table changed after save/load");
+			Assert.That(obj2.ImageTable is null, Is.EqualTo(obj1.ImageTable is null), "Image table nullability changed after save/load");
+
 			// grab headers first
 			var s5Header1 = S5Header.Read(bytes1.AsSpan()[0..S5Header.StructLength]);
 			var s5Header2 = S5Header.Read(bytes2.AsSpan()[0..S5Header.StructLength]);
@@ -676,8 +691,8 @@ public class LoadSaveTests
 				Assert.That(struc.TopToolbarSecondaryColour, Is.EqualTo(Colour.MutedSeaGreen), nameof(struc.TopToolbarSecondaryColour));
 				Assert.That(struc.TopToolbarTertiaryColour, Is.EqualTo(Colour.Brown), nameof(struc.TopToolbarTertiaryColour));
 				Assert.That(struc.TopToolbarQuaternaryColour, Is.EqualTo(Colour.Grey), nameof(struc.TopToolbarQuaternaryColour));
-				Assert.That(struc.CompanyInfoToolbarColour, Is.EqualTo(Colour.Grey), nameof(struc.CompanyInfoToolbarColour));
-				Assert.That(struc.TimeToolbarColour, Is.EqualTo(Colour.Grey), nameof(struc.TimeToolbarColour));
+				Assert.That(struc.CompanyInfoPanelColour, Is.EqualTo(Colour.Grey), nameof(struc.CompanyInfoPanelColour));
+				Assert.That(struc.TimePanelColour, Is.EqualTo(Colour.Grey), nameof(struc.TimePanelColour));
 
 				Assert.That(obj.ImageTable.GraphicsElements, Has.Count.EqualTo(470));
 			}
@@ -760,6 +775,30 @@ public class LoadSaveTests
 		}
 
 		LoadSaveGenericTest<RegionObject>(objectName, assertFunc);
+	}
+
+	[Test]
+	public void RegionObject_NonDefaultCargoInfluenceFilters_RoundTrip()
+	{
+		var logger = new Logger();
+		var (datInfo, obj, struc) = LoadObject<RegionObject>("REGUK.DAT");
+		struc.VehicleDrivingSide = DrivingSide.Right;
+		struc.CargoInfluenceTownFilter =
+		[
+			CargoInfluenceTownFilterType.MaySnow,
+			CargoInfluenceTownFilterType.InDesert,
+			CargoInfluenceTownFilterType.AllTowns,
+			CargoInfluenceTownFilterType.MaySnow,
+		];
+
+		var bytes = WriteObject(datInfo, obj, logger);
+		var (_, _, actual) = LoadObject<RegionObject>(bytes);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(actual.VehicleDrivingSide, Is.EqualTo(DrivingSide.Right));
+			Assert.That(actual.CargoInfluenceTownFilter, Is.EqualTo(struc.CargoInfluenceTownFilter));
+		}
 	}
 
 	[TestCase("RDEXCAT1.DAT")]
@@ -949,7 +988,6 @@ public class LoadSaveTests
 			{
 				Assert.That(struc.Loop, Is.True, nameof(struc.Loop));
 				Assert.That(struc.Volume, Is.Zero, nameof(struc.Volume));
-
 				Assert.That(struc.PcmData, Has.Length.EqualTo(119666), nameof(struc.PcmData.Length));
 
 				Assert.That(struc.Format.AverageBytesPerSecond, Is.EqualTo(44100), nameof(struc.Format.AverageBytesPerSecond));
@@ -967,6 +1005,39 @@ public class LoadSaveTests
 		using (new SkipObjectSourceChecks())
 		{
 			LoadSaveGenericTest<SoundObject>(objectName, assertFunc);
+		}
+	}
+
+	[Test]
+	public void SoundObject_DerivedPcmLengthUsesModelLength()
+	{
+		var logger = new Logger();
+		const string objectName = "SNDD12.DAT";
+		var originalBytes = File.ReadAllBytes(Path.Combine(TestConstants.BaseSteamObjDataPath, objectName));
+
+		var (datInfo1, obj1, struc1) = LoadObject<SoundObject>(objectName);
+		var bytes1 = WriteObject(datInfo1, obj1, logger);
+
+		RoundTripTestHelper.AssertOriginalPayloadMatchesFirstSave(originalBytes, bytes1);
+
+		var (_, obj2, struc2) = LoadObject<SoundObject>(bytes1);
+		var (_, savedPayload) = RoundTripTestHelper.DecodePayload(bytes1);
+		using var stream = new MemoryStream(savedPayload, writable: false);
+		stream.Position = ObjectAttributes.StructSize(DatObjectType.Sound);
+		_ = SawyerStreamReader.ReadStringTableStream(stream, ObjectAttributes.StringTable(DatObjectType.Sound), null);
+		stream.Position += sizeof(uint); // NumUnkStructs
+		uint savedDerivedLength = 0;
+		for (var i = 0; i < sizeof(uint); ++i)
+		{
+			savedDerivedLength |= (uint)savedPayload[stream.Position + i] << (8 * i);
+		}
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(struc1.PcmData, Has.Length.EqualTo(255420));
+			Assert.That(struc2.PcmData, Is.EqualTo(struc1.PcmData));
+			Assert.That(savedDerivedLength, Is.EqualTo(30 + (uint)struc2.PcmData.Length), "Saved derived PCM length must follow PcmData");
+			Assert.That(JsonSerializer.Serialize((object)obj2.Object), Is.EqualTo(JsonSerializer.Serialize((object)obj1.Object)));
 		}
 	}
 
@@ -1035,29 +1106,18 @@ public class LoadSaveTests
 		{
 			using (Assert.EnterMultipleScope())
 			{
-				Assert.That(struc.MorphemeCategories[0].DatCount, Is.EqualTo(2), nameof(struc.MorphemeCategories) + "[0] Count");
+				Assert.That(struc.MorphemeCategories[0].TownNames, Has.Count.EqualTo(2), nameof(struc.MorphemeCategories) + "[0] TownNames");
 				Assert.That(struc.MorphemeCategories[0].Bias, Is.EqualTo(30), nameof(struc.MorphemeCategories) + "[0] Bias");
-				Assert.That(struc.MorphemeCategories[0].DatOffset, Is.EqualTo(93), nameof(struc.MorphemeCategories) + "[0] Offset");
 
-				Assert.That(struc.MorphemeCategories[1].DatCount, Is.EqualTo(94), nameof(struc.MorphemeCategories) + "[1] Count");
+				Assert.That(struc.MorphemeCategories[1].TownNames, Has.Count.EqualTo(94), nameof(struc.MorphemeCategories) + "[1] TownNames");
 				Assert.That(struc.MorphemeCategories[1].Bias, Is.Zero, nameof(struc.MorphemeCategories) + "[1] Bias");
-				Assert.That(struc.MorphemeCategories[1].DatOffset, Is.EqualTo(110), nameof(struc.MorphemeCategories) + "[1] Offset");
 
-				Assert.That(struc.MorphemeCategories[2].DatCount, Is.Zero, nameof(struc.MorphemeCategories) + "[2] Count");
-				Assert.That(struc.MorphemeCategories[2].Bias, Is.Zero, nameof(struc.MorphemeCategories) + "[2] Bias");
-				Assert.That(struc.MorphemeCategories[2].DatOffset, Is.Zero, nameof(struc.MorphemeCategories) + "[2] Offset");
+				Assert.That(struc.MorphemeCategories[2].TownNames, Is.Empty, nameof(struc.MorphemeCategories) + "[2] TownNames");
+				Assert.That(struc.MorphemeCategories[3].TownNames, Is.Empty, nameof(struc.MorphemeCategories) + "[3] TownNames");
 
-				Assert.That(struc.MorphemeCategories[3].DatCount, Is.Zero, nameof(struc.MorphemeCategories) + "[3] Count");
-				Assert.That(struc.MorphemeCategories[3].Bias, Is.Zero, nameof(struc.MorphemeCategories) + "[3] Bias");
-				Assert.That(struc.MorphemeCategories[3].DatOffset, Is.Zero, nameof(struc.MorphemeCategories) + "[3] Offset");
-
-				Assert.That(struc.MorphemeCategories[4].DatCount, Is.EqualTo(18), nameof(struc.MorphemeCategories) + "[4] Count");
-				Assert.That(struc.MorphemeCategories[4].Bias, Is.Zero, nameof(struc.MorphemeCategories) + "[4] Bias");
-				Assert.That(struc.MorphemeCategories[4].DatOffset, Is.EqualTo(923), nameof(struc.MorphemeCategories) + "[4] Offset");
-
-				Assert.That(struc.MorphemeCategories[5].DatCount, Is.EqualTo(6), nameof(struc.MorphemeCategories) + "[5] Count");
+				Assert.That(struc.MorphemeCategories[4].TownNames, Has.Count.EqualTo(18), nameof(struc.MorphemeCategories) + "[4] TownNames");
+				Assert.That(struc.MorphemeCategories[5].TownNames, Has.Count.EqualTo(6), nameof(struc.MorphemeCategories) + "[5] TownNames");
 				Assert.That(struc.MorphemeCategories[5].Bias, Is.EqualTo(20), nameof(struc.MorphemeCategories) + "[5] Bias");
-				Assert.That(struc.MorphemeCategories[5].DatOffset, Is.EqualTo(1071), nameof(struc.MorphemeCategories) + "[5] Offset");
 
 				Assert.That(obj.StringTable["Name"][LanguageId.English_UK], Is.EqualTo("North-American style town names"));
 				Assert.That(obj.StringTable["Name"][LanguageId.English_US], Is.EqualTo("North-American style town names"));
@@ -1069,6 +1129,26 @@ public class LoadSaveTests
 		using (new SkipObjectSourceChecks())
 		{
 			LoadSaveGenericTest<TownNamesObject>(objectName, assertFunc);
+		}
+	}
+
+	[Test]
+	public void TownNamesObject_EmptyCategoryBiasAndOffset_RoundTrip()
+	{
+		var logger = new Logger();
+		var (datInfo, obj, struc) = LoadObject<TownNamesObject>("ATOWNNAM.DAT");
+		var emptyCategory = struc.MorphemeCategories[2];
+		emptyCategory.Bias = 37;
+		struc.MorphemeCategories[4].Bias = 42;
+
+		var bytes = WriteObject(datInfo, obj, logger);
+		var (_, _, actual) = LoadObject<TownNamesObject>(bytes);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(actual.MorphemeCategories[2].TownNames, Is.Empty);
+			Assert.That(actual.MorphemeCategories[2].Bias, Is.EqualTo(37));
+			Assert.That(actual.MorphemeCategories[4].Bias, Is.EqualTo(42));
 		}
 	}
 
@@ -1167,7 +1247,24 @@ public class LoadSaveTests
 			using (Assert.EnterMultipleScope())
 			{
 				Assert.That(struc.BuildCostFactor, Is.EqualTo(7), nameof(struc.BuildCostFactor));
-				// CargoOffsetBytes
+				Assert.That(struc.CargoOffsets, Has.Length.EqualTo(4), nameof(struc.CargoOffsets));
+				foreach (var rotation in struc.CargoOffsets)
+				{
+					Assert.That(rotation, Has.Length.EqualTo(4), nameof(struc.CargoOffsets));
+					foreach (var group in rotation)
+					{
+						Assert.That(group, Is.Not.Null, nameof(struc.CargoOffsets));
+					}
+				}
+
+				Assert.That(struc.DiagonalCargoOffsets, Has.Length.EqualTo(16), nameof(struc.DiagonalCargoOffsets));
+				foreach (var group in struc.DiagonalCargoOffsets)
+				{
+					Assert.That(group, Is.Not.Null, nameof(struc.DiagonalCargoOffsets));
+					Assert.That(group.Offsets, Is.Not.Empty, nameof(struc.DiagonalCargoOffsets));
+					Assert.That(group.Offsets.All(o => o.A.Z == group.Z && o.B.Z == group.Z), Is.True, nameof(struc.DiagonalCargoOffsets));
+				}
+
 				// Compatible
 				Assert.That(struc.CostIndex, Is.EqualTo(1), nameof(struc.CostIndex));
 				Assert.That(struc.DesignedYear, Is.EqualTo(1960), nameof(struc.DesignedYear));
@@ -1298,6 +1395,47 @@ public class LoadSaveTests
 		}
 	}
 
+	[TestCase("COALSH.DAT", TransportMode.Water, VehicleType.Ship, EmitterAnimationType.ShipWake, "WWAKE1", "SNDH5")]
+	[TestCase("TRAM1.DAT", TransportMode.Road, VehicleType.Tram, EmitterAnimationType.ElectricSpark1, "SPARK1", null)]
+	[TestCase("36R.DAT", TransportMode.Road, VehicleType.Bus, EmitterAnimationType.DieselExhaust2, "EXH2", null)]
+	[TestCase("CTRUCK1.DAT", TransportMode.Road, VehicleType.Truck, EmitterAnimationType.DieselExhaust2, "EXH2", null)]
+	[TestCase("2EPB.DAT", TransportMode.Rail, VehicleType.Train, EmitterAnimationType.ElectricSpark2, "SPARK1", "SNDH1")]
+	[TestCase("114.DAT", TransportMode.Rail, VehicleType.Train, EmitterAnimationType.DieselExhaust1, "EXH1", "SNDH3")]
+	public void VehicleObject_SubclassesAndEmitters(
+		string objectName,
+		TransportMode expectedMode,
+		VehicleType expectedType,
+		EmitterAnimationType expectedEmitterType,
+		string expectedAnimationName,
+		string? expectedStartSoundName)
+	{
+		void assertFunc(LocoObject obj, VehicleObject struc)
+		{
+			using (Assert.EnterMultipleScope())
+			{
+				Assert.That(struc.Mode, Is.EqualTo(expectedMode));
+				Assert.That(struc.Type, Is.EqualTo(expectedType));
+				Assert.That(struc.ParticleEmitters, Has.Count.EqualTo(1));
+				Assert.That(struc.ParticleEmitters[0].Type, Is.EqualTo(expectedEmitterType));
+				Assert.That(struc.ParticleEmitters[0].AnimationObject.Name, Is.EqualTo(expectedAnimationName));
+				if (expectedStartSoundName is null)
+				{
+					Assert.That(struc.StartSounds, Is.Empty);
+				}
+				else
+				{
+					Assert.That(struc.StartSounds, Has.Count.EqualTo(1));
+					Assert.That(struc.StartSounds[0].Name, Is.EqualTo(expectedStartSoundName));
+				}
+			}
+		}
+
+		using (new SkipObjectSourceChecks())
+		{
+			LoadSaveGenericTest<VehicleObject>(objectName, assertFunc);
+		}
+	}
+
 	[TestCase("FENCE1.DAT")]
 	public void WallObject(string objectName)
 	{
@@ -1305,10 +1443,10 @@ public class LoadSaveTests
 		{
 			using (Assert.EnterMultipleScope())
 			{
-				Assert.That(struc.ToolId, Is.EqualTo(15), nameof(struc.ToolId));
+				Assert.That(struc.Var06, Is.EqualTo(15), nameof(struc.Var06));
 				Assert.That(struc.Flags1, Is.EqualTo(WallObjectFlags1.None), nameof(struc.Flags1));
 				Assert.That(struc.Height, Is.EqualTo(2), nameof(struc.Height));
-				Assert.That(struc.Flags2, Is.EqualTo(WallObjectFlags2.Opaque), nameof(struc.Flags2));
+				Assert.That(struc.Flags2, Is.EqualTo(WallObjectFlags2.Unused3), nameof(struc.Flags2));
 
 				Assert.That(obj.ImageTable.GraphicsElements, Has.Count.EqualTo(6));
 			}

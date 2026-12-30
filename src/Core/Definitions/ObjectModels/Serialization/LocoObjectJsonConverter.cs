@@ -11,7 +11,6 @@ namespace Definitions.ObjectModels.Serialization
 		private const string ObjectProp = nameof(LocoObject.Object);
 		private const string StringTableProp = nameof(LocoObject.StringTable);
 		private const string ImageTableProp = nameof(LocoObject.ImageTable);
-		private const string ObjectClrTypeProp = "ObjectClrType";
 
 		public override LocoObject? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
 		{
@@ -34,12 +33,6 @@ namespace Definitions.ObjectModels.Serialization
 				throw new JsonException($"Missing required property '{StringTableProp}'.");
 			}
 
-			// Determine the concrete ILocoStruct type
-			if (!root.TryGetProperty(ObjectClrTypeProp, out var clrTypeEl))
-			{
-				throw new JsonException($"Missing required property '{ObjectClrTypeProp}' needed to deserialize '{ObjectProp}'.");
-			}
-
 			var objectType = objTypeEl.Deserialize<ObjectType>(options);
 			var stringTable = stringTableEl.Deserialize<StringTable>(options)
 				?? throw new JsonException($"Could not deserialize '{StringTableProp}'.");
@@ -50,17 +43,15 @@ namespace Definitions.ObjectModels.Serialization
 				imageTable = imageTableEl.Deserialize<ImageTable>(options);
 			}
 
-			var clrTypeName = clrTypeEl.GetString();
-			if (string.IsNullOrWhiteSpace(clrTypeName))
-			{
-				throw new JsonException($"'{ObjectClrTypeProp}' was null or empty.");
-			}
-
-			var concreteType = Type.GetType(clrTypeName, throwOnError: true)
-				?? throw new JsonException($"Could not resolve type '{clrTypeName}'.");
+			var concreteType = ObjectTypeMapping.ObjectTypeToStructType(objectType);
 
 			var locoStruct = (ILocoStruct?)objEl.Deserialize(concreteType, options)
 				?? throw new JsonException($"Could not deserialize '{ObjectProp}' as '{concreteType}'.");
+
+			if (imageTable != null)
+			{
+				RegroupImages(imageTable, locoStruct, objectType);
+			}
 
 			return new LocoObject(objectType, locoStruct, stringTable, imageTable);
 		}
@@ -84,9 +75,6 @@ namespace Definitions.ObjectModels.Serialization
 			writer.WritePropertyName(ObjectTypeProp);
 			JsonSerializer.Serialize(writer, value.ObjectType, options);
 
-			// Underlying CLR type of the ILocoStruct (prints the correct underlying type)
-			writer.WriteString(ObjectClrTypeProp, value.Object.GetType().AssemblyQualifiedName);
-
 			// Object (serialize using concrete runtime type)
 			writer.WritePropertyName(ObjectProp);
 			JsonSerializer.Serialize(writer, value.Object, value.Object.GetType(), options);
@@ -101,6 +89,23 @@ namespace Definitions.ObjectModels.Serialization
 
 			writer.WriteEndObject();
 		}
+
+		static void RegroupImages(ImageTable imageTable, ILocoStruct locoStruct, ObjectType objectType)
+		{
+			if (imageTable.GraphicsElements.Count == 0)
+			{
+				return;
+			}
+
+			try
+			{
+				var regrouped = ImageTableGrouper.CreateImageTable(locoStruct, objectType, imageTable.GraphicsElements);
+				imageTable.Groups = regrouped.Groups;
+			}
+			catch (Exception ex) when (ex is InvalidOperationException or JsonException or NotImplementedException or NotSupportedException or ArgumentException or KeyNotFoundException)
+			{
+				// Names and groups are derived presentation metadata; keep the flat group if naming fails.
+			}
+		}
 	}
 }
-

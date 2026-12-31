@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ObjectService.Identity;
 using System.Security.Claims;
+using System.Linq;
 
 namespace ObjectService.Services;
 
@@ -32,6 +33,7 @@ public interface IUserService
 	Task<DtoUserDetailDescriptor?> GetDetailAsync(UniqueObjectId id, CancellationToken ct);
 	Task<UserOperationResult<DtoUserEntry>> UpdateDisplayNameAsync(UniqueObjectId id, string? displayName, CancellationToken ct);
 	Task<UserOperationResult<bool>> DeleteAsync(UniqueObjectId id, CancellationToken ct);
+	Task<UserOperationResult<bool>> AdminDeleteAsync(UniqueObjectId id, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleRoleAsync(UniqueObjectId id, string? role, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleClaimAsync(UniqueObjectId id, string? claim, CancellationToken ct);
 	Task<UserOperationResult<DtoUserDetailDescriptor>> LinkAuthorAsync(UniqueObjectId id, UniqueObjectId authorId, CancellationToken ct);
@@ -45,13 +47,22 @@ public class UserService : IUserService
 {
 	private readonly LocoDbContext _db;
 	private readonly UserManager<TblUser> _userManager;
+	private readonly RoleManager<TblUserRole> _roleManager;
 	private readonly IUserStore<TblUser> _userStore;
+	private readonly IHttpContextAccessor _httpContextAccessor;
 
-	public UserService(LocoDbContext db, UserManager<TblUser> userManager, IUserStore<TblUser> userStore)
+	public UserService(
+		LocoDbContext db,
+		UserManager<TblUser> userManager,
+		RoleManager<TblUserRole> roleManager,
+		IUserStore<TblUser> userStore,
+		IHttpContextAccessor httpContextAccessor)
 	{
 		_db = db;
 		_userManager = userManager;
+		_roleManager = roleManager;
 		_userStore = userStore;
+		_httpContextAccessor = httpContextAccessor;
 	}
 
 	public async Task<IEnumerable<DtoUserListEntry>> ListAsync(CancellationToken ct)
@@ -98,12 +109,32 @@ public class UserService : IUserService
 			: UserOperationResult<DtoUserEntry>.Problem(JoinErrors(result));
 	}
 
-	public async Task<UserOperationResult<bool>> DeleteAsync(UniqueObjectId id, CancellationToken ct)
+	public Task<UserOperationResult<bool>> DeleteAsync(UniqueObjectId id, CancellationToken ct)
+		=> DeleteCoreAsync(id, preventSelfDelete: false, ct);
+
+	/// <summary>
+	/// Admin-initiated deletion from the user-management area. In addition to the last-admin guard it
+	/// refuses self-deletion so an administrator cannot lock themselves out.
+	/// </summary>
+	public Task<UserOperationResult<bool>> AdminDeleteAsync(UniqueObjectId id, CancellationToken ct)
+		=> DeleteCoreAsync(id, preventSelfDelete: true, ct);
+
+	async Task<UserOperationResult<bool>> DeleteCoreAsync(UniqueObjectId id, bool preventSelfDelete, CancellationToken ct)
 	{
 		var user = await _userManager.FindByIdAsync(id.ToString());
 		if (user == null)
 		{
 			return UserOperationResult<bool>.NotFound();
+		}
+
+		if (preventSelfDelete && GetCallerUserId() == id)
+		{
+			return UserOperationResult<bool>.Problem("You cannot delete your own account from user management.");
+		}
+
+		if (await IsLastAdminAsync(user))
+		{
+			return UserOperationResult<bool>.Problem("Cannot delete the last administrator account.");
 		}
 
 		_ = await _userManager.UpdateSecurityStampAsync(user);
@@ -121,19 +152,39 @@ public class UserService : IUserService
 			return UserOperationResult<DtoUserDetailDescriptor>.Problem("Role required");
 		}
 
+		var roleEntity = await _roleManager.FindByNameAsync(role.Trim());
+		if (roleEntity is null)
+		{
+			return UserOperationResult<DtoUserDetailDescriptor>.Problem($"Role '{role}' does not exist.", StatusCodes.Status404NotFound);
+		}
+
+		var canonicalRoleName = roleEntity.Name!;
 		var user = await FindAsync(id, ct);
 		if (user == null)
 		{
 			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
 		}
 
-		if (await _userManager.IsInRoleAsync(user, role))
+		var isInRole = await _userManager.IsInRoleAsync(user, canonicalRoleName);
+		if (isInRole && string.Equals(canonicalRoleName, RoleService.AdminRoleName, StringComparison.Ordinal))
 		{
-			_ = await _userManager.RemoveFromRoleAsync(user, role);
+			if (GetCallerUserId() == id)
+			{
+				return UserOperationResult<DtoUserDetailDescriptor>.Problem("You cannot remove the Admin role from your own account.");
+			}
+
+			if (await IsLastAdminAsync(user))
+			{
+				return UserOperationResult<DtoUserDetailDescriptor>.Problem("Cannot remove the Admin role from the last administrator.");
+			}
 		}
-		else
+
+		var result = isInRole
+			? await _userManager.RemoveFromRoleAsync(user, canonicalRoleName)
+			: await _userManager.AddToRoleAsync(user, canonicalRoleName);
+		if (!result.Succeeded)
 		{
-			_ = await _userManager.AddToRoleAsync(user, role);
+			return UserOperationResult<DtoUserDetailDescriptor>.Problem(JoinErrors(result));
 		}
 
 		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
@@ -141,9 +192,15 @@ public class UserService : IUserService
 
 	public async Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleClaimAsync(UniqueObjectId id, string? claim, CancellationToken ct)
 	{
-		if (string.IsNullOrWhiteSpace(claim))
+		var cleanClaim = claim?.Trim();
+		if (string.IsNullOrEmpty(cleanClaim))
 		{
 			return UserOperationResult<DtoUserDetailDescriptor>.Problem("Claim required");
+		}
+
+		if (!LocoPermissions.All.Contains(cleanClaim, StringComparer.Ordinal))
+		{
+			return UserOperationResult<DtoUserDetailDescriptor>.Problem("Unknown permission.");
 		}
 
 		var user = await FindAsync(id, ct);
@@ -153,15 +210,14 @@ public class UserService : IUserService
 		}
 
 		var existing = (await _userManager.GetClaimsAsync(user))
-			.FirstOrDefault(c => c.Type == LocoPermissions.ClaimType && c.Value == claim);
+			.FirstOrDefault(c => c.Type == LocoPermissions.ClaimType && c.Value == cleanClaim);
 
-		if (existing != null)
+		var result = existing != null
+			? await _userManager.RemoveClaimAsync(user, existing)
+			: await _userManager.AddClaimAsync(user, new Claim(LocoPermissions.ClaimType, cleanClaim));
+		if (!result.Succeeded)
 		{
-			_ = await _userManager.RemoveClaimAsync(user, existing);
-		}
-		else
-		{
-			_ = await _userManager.AddClaimAsync(user, new Claim(LocoPermissions.ClaimType, claim));
+			return UserOperationResult<DtoUserDetailDescriptor>.Problem(JoinErrors(result));
 		}
 
 		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
@@ -181,6 +237,11 @@ public class UserService : IUserService
 		}
 		else
 		{
+			if (GetCallerUserId() == id)
+			{
+				return UserOperationResult<DtoUserDetailDescriptor>.Problem("You cannot lock your own account.");
+			}
+
 			_ = await _userManager.SetLockoutEndDateAsync(user, DateTimeOffset.UtcNow.AddYears(100));
 		}
 
@@ -259,6 +320,23 @@ public class UserService : IUserService
 
 	async Task<TblUser?> FindAsync(UniqueObjectId id, CancellationToken ct)
 		=> await _db.Users.FirstOrDefaultAsync(u => u.Id == id, ct);
+
+	UniqueObjectId? GetCallerUserId()
+	{
+		var claim = _httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+		return ulong.TryParse(claim, out var id) ? id : null;
+	}
+
+	async Task<bool> IsLastAdminAsync(TblUser user)
+	{
+		if (!await _userManager.IsInRoleAsync(user, RoleService.AdminRoleName))
+		{
+			return false;
+		}
+
+		var admins = await _userManager.GetUsersInRoleAsync(RoleService.AdminRoleName);
+		return admins.Count <= 1;
+	}
 
 	/// <summary>
 	/// Account erasure: deletes the user's owned packs and outstanding handoff codes, and releases

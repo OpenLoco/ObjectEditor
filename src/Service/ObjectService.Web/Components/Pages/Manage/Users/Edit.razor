@@ -221,7 +221,9 @@ else
 
                 <EditForm Model="ToggleLockoutInput" FormName="user-toggle-lockout" method="post" OnValidSubmit="ToggleLockoutAsync">
                     <input type="hidden" name="ToggleLockoutInput.UserId" value="@_detail.Id.ToString(CultureInfo.InvariantCulture)" />
-                    <button class="btn @(_detail.IsLockedOut ? "btn--primary" : "btn--warning")" type="submit">
+                    <button class="btn @(_detail.IsLockedOut ? "btn--primary" : "btn--warning")" type="submit"
+                            disabled="@(!_detail.IsLockedOut && IsSelf)"
+                            title="@(!_detail.IsLockedOut && IsSelf ? "You cannot lock your own account" : null)">
                         @(_detail.IsLockedOut ? "Unlock account" : "Lock account")
                     </button>
                 </EditForm>

@@ -59,16 +59,6 @@ public static class ServiceCollectionExtensions
 		_ = services.AddScoped(provider =>
 		{
 			var db = provider.GetRequiredService<LocoDbContext>();
-			return new CrudService<DtoRoleEntry, TblUserRole>(
-				db, d => d.Roles, r => r.ToDtoEntry(), d => d.ToTable(),
-				(d, r) => r.Name = d.Name,
-				d => string.IsNullOrWhiteSpace(d.Name) ? "Name required" : null);
-		});
-		_ = services.AddScoped<ICrudService<DtoRoleEntry, TblUserRole>>(p => p.GetRequiredService<CrudService<DtoRoleEntry, TblUserRole>>());
-
-		_ = services.AddScoped(provider =>
-		{
-			var db = provider.GetRequiredService<LocoDbContext>();
 			return new CrudService<DtoObjectMissingEntry, TblObjectMissing>(
 				db, d => d.ObjectsMissing, r => r.ToDtoEntry(), d => d.ToTable(),
 				(d, r) =>
@@ -93,6 +83,9 @@ public static class ServiceCollectionExtensions
 		_ = services.AddScoped<IGraphicsService, GraphicsService>();
 		_ = services.AddScoped<IReferenceDataService, ReferenceDataService>();
 		_ = services.AddScoped<IUserService, UserService>();
+		_ = services.AddScoped<IRoleService, RoleService>();
+		_ = services.AddScoped<IServerSettingsService, ServerSettingsService>();
+		_ = services.AddScoped<IObjectAvailabilityService, ObjectAvailabilityService>();
 		_ = services.AddScoped<IAccountExportService, AccountExportService>();
 
 		// Route handlers

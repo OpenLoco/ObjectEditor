@@ -1,0 +1,276 @@
+@page "/manage/objects"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Catalog availability - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Administration</p>
+        <h1>Catalog availability</h1>
+        <p class="lead">Mark custom objects available or unavailable. Overrides are persisted and survive disk reconciliation; clear an override to restore the disk-derived value.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/manage">Back to admin dashboard</a>
+        <a class="btn btn--secondary" href="/objects">Browse objects</a>
+    </div>
+</div>
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert--error" role="alert">@_errorMessage</div>
+}
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="alert">Unable to load catalog availability right now.</div>
+}
+else if (_items is null)
+{
+    <p class="muted">Loading catalog availability...</p>
+}
+else
+{
+    <form method="get" action="/manage/objects" class="explorer-filters">
+        <div class="field">
+            <label class="field-label" for="availabilitySearch">Search</label>
+            <input class="field-input" id="availabilitySearch" name="Search" type="search" value="@Search" placeholder="Name, DAT name or id" />
+        </div>
+        <div class="field">
+            <label class="field-label" for="availabilityType">Object type</label>
+            <select class="field-select" id="availabilityType" name="ObjectType">
+                <option value="">Any type</option>
+                @foreach (var type in ObjectTypeChoices)
+                {
+                    <option value="@type" selected="@(ObjectTypeFilter == type)">@DisplayFormat.EnumLabel(type)</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label class="field-label" for="availabilityState">Availability</label>
+            <select class="field-select" id="availabilityState" name="State">
+                <option value="">Any</option>
+                <option value="available" selected="@(State == "available")">Effective: Available</option>
+                <option value="unavailable" selected="@(State == "unavailable")">Effective: Unavailable</option>
+                <option value="override" selected="@(State == "override")">Has admin override</option>
+                <option value="override-available" selected="@(State == "override-available")">Admin override: Available</option>
+                <option value="override-unavailable" selected="@(State == "override-unavailable")">Admin override: Unavailable</option>
+                <option value="disk" selected="@(State == "disk")">No override (disk-derived)</option>
+            </select>
+        </div>
+        <div class="explorer-filters__actions">
+            <button class="btn btn--primary" type="submit">Apply filters</button>
+            <a class="btn btn--secondary" href="/manage/objects">Reset</a>
+        </div>
+    </form>
+
+    var filtered = FilteredItems;
+    <p class="muted">Showing @filtered.Count of @_items.Count object(s).</p>
+
+    @if (filtered.Count == 0)
+    {
+        <div class="panel empty-state">
+            <p>No objects matched the current filters.</p>
+            <a class="btn btn--secondary" href="/manage/objects">Reset filters</a>
+        </div>
+    }
+    else
+    {
+        <section class="panel">
+            <EditForm Model="BulkInput" FormName="availability-bulk" method="post" OnValidSubmit="BulkUpdateAsync">
+                <DataAnnotationsValidator />
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col"><span class="visually-hidden">Select</span></th>
+                                <th scope="col">Object</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Source</th>
+                                <th scope="col">Effective</th>
+                                <th scope="col">Disk</th>
+                                <th scope="col">Admin override</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in filtered)
+                            {
+                                var canOverride = item.ObjectSource == ObjectSource.Custom;
+                                <tr>
+                                    <td>
+                                        <input type="checkbox" name="BulkInput.ObjectIds" value="@item.Id" disabled="@(!canOverride)" aria-label="Select @item.InternalName" />
+                                    </td>
+                                    <td>
+                                        <a href="@($"/objects/{item.Id}")">@item.InternalName</a>
+                                        <div class="muted">@item.DisplayName</div>
+                                    </td>
+                                    <td>@DisplayFormat.EnumLabel(item.ObjectType)</td>
+                                    <td>@DisplayFormat.EnumLabel(item.ObjectSource)</td>
+                                    <td>
+                                        <span class="@DisplayFormat.AvailabilityClass(item.Availability)">@item.Availability</span>
+                                    </td>
+                                    <td>
+                                        <span class="@DisplayFormat.AvailabilityClass(item.DiskAvailability)">@item.DiskAvailability</span>
+                                        <div class="muted">@(item.FileExistsOnDisk ? "File present" : "No file")</div>
+                                    </td>
+                                    <td>
+                                        @if (item.AvailabilityOverride is null)
+                                        {
+                                            <span class="badge badge--neutral">None (disk-derived)</span>
+                                        }
+                                        else if (item.AvailabilityOverride == true)
+                                        {
+                                            <span class="badge badge--success">Admin: Available</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge--warning">Admin: Unavailable</span>
+                                        }
+                                    </td>
+                                    <td class="col-actions">
+                                        @if (canOverride)
+                                        {
+                                            <span class="muted">Use the object page to change this row</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted">Not custom</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="inline-control-row">
+                    <div class="field">
+                        <label class="field-label" for="bulkAction">Apply to selected custom objects</label>
+                        <select class="field-select" id="bulkAction" name="BulkInput.Action">
+                            <option value="available">Mark available (override)</option>
+                            <option value="unavailable">Mark unavailable (override)</option>
+                            <option value="clear">Clear override (restore disk-derived)</option>
+                        </select>
+                    </div>
+                    <div class="field" style="flex: 0 0 auto;">
+                        <button class="btn btn--primary" type="submit" data-confirm="Apply this availability action to the selected objects?">Apply bulk action</button>
+                    </div>
+                </div>
+            </EditForm>
+        </section>
+    }
+}
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromQuery(Name = "Search")] public string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "ObjectType")] public string? ObjectTypeParam { get; set; }
+    [SupplyParameterFromQuery(Name = "State")] public string? State { get; set; }
+
+    [SupplyParameterFromForm(FormName = "availability-bulk")] private BulkForm BulkInput { get; set; } = new();
+
+    private static readonly IReadOnlyList<ObjectType> ObjectTypeChoices = Enum.GetValues<ObjectType>().OrderBy(t => t.ToString(), StringComparer.OrdinalIgnoreCase).ToList();
+
+    private List<DtoObjectAvailability>? _items;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    private ObjectType? ObjectTypeFilter => Enum.TryParse<ObjectType>(ObjectTypeParam, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed) ? parsed : null;
+
+    private List<DtoObjectAvailability> FilteredItems
+    {
+        get
+        {
+            if (_items is null)
+            {
+                return [];
+            }
+
+            IEnumerable<DtoObjectAvailability> filtered = _items;
+            if (!string.IsNullOrWhiteSpace(Search))
+            {
+                var term = Search.Trim();
+                filtered = filtered.Where(o =>
+                    o.InternalName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || o.DisplayName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                    || o.Id.ToString(CultureInfo.InvariantCulture).Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (ObjectTypeFilter is { } type)
+            {
+                filtered = filtered.Where(o => o.ObjectType == type);
+            }
+
+            filtered = State switch
+            {
+                "available" => filtered.Where(o => o.Availability == ObjectAvailability.Available),
+                "unavailable" => filtered.Where(o => o.Availability != ObjectAvailability.Available),
+                "override" => filtered.Where(o => o.AvailabilityOverride is not null),
+                "override-available" => filtered.Where(o => o.AvailabilityOverride == true),
+                "override-unavailable" => filtered.Where(o => o.AvailabilityOverride == false),
+                "disk" => filtered.Where(o => o.AvailabilityOverride is null),
+                _ => filtered,
+            };
+
+            return [.. filtered];
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _items = [.. await ApiClient.ListObjectAvailabilityAsync()];
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+
+    private async Task BulkUpdateAsync()
+    {
+        var ids = BulkInput.ObjectIds?.Where(id => id != 0).Select(id => (UniqueObjectId)id).ToList() ?? [];
+        if (ids.Count == 0)
+        {
+            _errorMessage = "Select at least one custom object.";
+            return;
+        }
+
+        bool? availableOverride = BulkInput.Action switch
+        {
+            "available" => true,
+            "unavailable" => false,
+            "clear" => null,
+            _ => (bool?)null,
+        };
+        if (BulkInput.Action is not ("available" or "unavailable" or "clear"))
+        {
+            _errorMessage = "Select a bulk action.";
+            return;
+        }
+
+        try
+        {
+            var result = await ApiClient.BulkSetObjectAvailabilityAsync(ids, availableOverride);
+            RedirectManager.RedirectToWithStatus("/manage/objects", $"Updated availability for {result.Updated} object(s).", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update availability." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update availability.";
+        }
+    }
+
+    public sealed class BulkForm
+    {
+        public ulong[]? ObjectIds { get; set; }
+        public string? Action { get; set; }
+    }
+}

@@ -1,0 +1,288 @@
+@page "/manage/roles/{Id:long}"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Manage role - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Administration</p>
+        <h1>Manage role: @(_detail?.Name ?? "...")</h1>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/manage/roles">Back to roles</a>
+        <a class="btn btn--secondary" href="/manage/users">Users</a>
+    </div>
+</div>
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert--error" role="alert">@_errorMessage</div>
+}
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="alert">Unable to load this role right now.</div>
+}
+else if (_notFound)
+{
+    <div class="panel empty-state">
+        <p>Role not found.</p>
+        <a class="btn btn--secondary" href="/manage/roles">Back to roles</a>
+    </div>
+}
+else if (_detail is null)
+{
+    <p class="muted">Loading role...</p>
+}
+else
+{
+    <div class="account-sections">
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Role details</h2>
+            </div>
+            <MetaGrid>
+                <MetaCell Label="ID">@_detail.Id</MetaCell>
+                <MetaCell Label="Name">@_detail.Name</MetaCell>
+                <MetaCell Label="Users">@_detail.UserCount</MetaCell>
+                <MetaCell Label="Type">
+                    @if (_detail.IsProtected)
+                    {
+                        <span class="badge badge--neutral">Protected built-in role</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge--neutral">Custom role</span>
+                    }
+                </MetaCell>
+            </MetaGrid>
+            @if (_detail.IsProtected)
+            {
+                <p class="hint">The built-in Admin role implicitly grants every permission and cannot be renamed, deleted or have its claims changed.</p>
+            }
+        </section>
+
+        @if (!_detail.IsProtected)
+        {
+            <section class="panel stack">
+                <div class="panel__header">
+                    <h2 class="panel__title">Rename role</h2>
+                </div>
+                <EditForm Model="RenameInput" FormName="role-rename" method="post" OnValidSubmit="RenameAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="validation-summary" />
+                    <div class="inline-control-row">
+                        <div class="field">
+                            <label class="field-label" for="renameRole">Role name</label>
+                            <InputText @bind-Value="RenameInput.Name" id="renameRole" class="field-input" maxlength="256" />
+                            <ValidationMessage For="() => RenameInput.Name" />
+                        </div>
+                        <div class="field" style="flex: 0 0 auto;">
+                            <button class="btn btn--primary" type="submit">Rename role</button>
+                        </div>
+                    </div>
+                </EditForm>
+            </section>
+        }
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Permission claims</h2>
+            </div>
+            <p class="hint">Users assigned to this role inherit these permission claims. Administrative access is granted only by the Admin role.</p>
+            <div class="row row--wrap">
+                @foreach (var permission in _permissions)
+                {
+                    var hasClaim = _detail.PermissionClaims.Contains(permission);
+                    <EditForm Model="ClaimInput" FormName="role-claim" method="post" OnValidSubmit="ToggleClaimAsync">
+                        <input type="hidden" name="ClaimInput.RoleId" value="@_detail.Id" />
+                        <input type="hidden" name="ClaimInput.Claim" value="@permission" />
+                        <button class="btn @(hasClaim ? "btn--primary" : "btn--secondary") btn--sm" type="submit"
+                                disabled="@_detail.IsProtected"
+                                title="@(_detail.IsProtected ? "The Admin role implicitly grants every permission" : hasClaim ? "Click to revoke" : "Click to grant")">
+                            @(hasClaim ? $"Revoke {permission}" : $"Grant {permission}")
+                        </button>
+                    </EditForm>
+                }
+            </div>
+        </section>
+
+        <section class="panel panel--danger stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Delete role</h2>
+            </div>
+            @if (_detail.IsProtected)
+            {
+                <p class="muted">The built-in Admin role cannot be deleted.</p>
+            }
+            else if (_detail.UserCount > 0)
+            {
+                <p class="muted">This role is assigned to @_detail.UserCount user(s). Remove it from those users before deleting it.</p>
+                <a class="btn btn--secondary" href="/manage/users">Manage users</a>
+            }
+            else
+            {
+                <p class="muted">Deleting a role is permanent and cannot be undone.</p>
+                <EditForm Model="DeleteInput" FormName="role-delete" method="post" OnValidSubmit="DeleteAsync">
+                    <button class="btn btn--danger" type="submit" data-confirm="Delete role '@_detail.Name'? This action cannot be undone.">Delete this role</button>
+                </EditForm>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public long Id { get; set; }
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "role-rename")] private RenameForm RenameInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "role-claim")] private ClaimForm ClaimInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "role-delete")] private DeleteForm DeleteInput { get; set; } = new();
+
+    private DtoRoleDetailDescriptor? _detail;
+    private string[] _permissions = [];
+    private bool _notFound;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    private UniqueObjectId RoleId => (UniqueObjectId)Id;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _permissions = LocoPermissions.All;
+
+        if (Id <= 0)
+        {
+            _notFound = true;
+            return;
+        }
+
+        try
+        {
+            _detail = await ApiClient.GetRoleDetailAsync(RoleId);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            return;
+        }
+
+        if (_detail is null)
+        {
+            _notFound = true;
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(RenameInput.Name))
+        {
+            RenameInput.Name = _detail.Name;
+        }
+    }
+
+    private async Task RenameAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        var name = RenameInput.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Role name is required.";
+            return;
+        }
+
+        try
+        {
+            var updated = await ApiClient.RenameRoleAsync(RoleId, name);
+            if (updated is null)
+            {
+                _errorMessage = "Role not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus($"/manage/roles/{updated.Id}", $"Role renamed to \"{updated.Name}\".", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to rename role." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to rename role.";
+        }
+    }
+
+    private async Task ToggleClaimAsync()
+    {
+        if (_detail is null || string.IsNullOrWhiteSpace(ClaimInput.Claim))
+        {
+            return;
+        }
+
+        var claim = ClaimInput.Claim;
+        var hasClaim = _detail.PermissionClaims.Contains(claim);
+        try
+        {
+            _ = await ApiClient.ToggleRoleClaimAsync(RoleId, claim);
+            var message = hasClaim ? $"Revoked permission \"{claim}\" from role \"{_detail.Name}\"." : $"Granted permission \"{claim}\" to role \"{_detail.Name}\".";
+            RedirectManager.RedirectToWithStatus($"/manage/roles/{RoleId}", message, HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to toggle permission." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to toggle permission.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (_detail is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteRoleAsync(RoleId);
+            if (!deleted)
+            {
+                _errorMessage = "Role not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/manage/roles", $"Role \"{_detail.Name}\" deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete role." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete role.";
+        }
+    }
+
+    public sealed class RenameForm
+    {
+        [Required(ErrorMessage = "Role name is required.")]
+        [MaxLength(256, ErrorMessage = "Role name must be at most 256 characters.")]
+        public string? Name { get; set; }
+    }
+
+    public sealed class ClaimForm
+    {
+        public ulong RoleId { get; set; }
+        public string? Claim { get; set; }
+    }
+
+    public sealed class DeleteForm
+    {
+    }
+}

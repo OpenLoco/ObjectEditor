@@ -49,5 +49,4 @@ public class LicenceRouteHandler : CrudRouteHandler<DtoLicenceEntry, TblLicence>
 	}
 }
 
-public class RoleRouteHandler : CrudRouteHandler<DtoRoleEntry, TblUserRole> { public RoleRouteHandler() : base(Routes.Roles) { } }
 public class ObjectMissingRouteHandler : CrudRouteHandler<DtoObjectMissingEntry, TblObjectMissing> { public ObjectMissingRouteHandler() : base(Routes.Objects + Routes.Missing) { } }

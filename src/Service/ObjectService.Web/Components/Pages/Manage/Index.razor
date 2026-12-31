@@ -1,0 +1,279 @@
+@page "/manage"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Admin dashboard - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Administration</p>
+        <h1>Admin dashboard</h1>
+        <p class="lead">Manage the Object Service runtime state, read-only mode and administrative data.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/status">Service status</a>
+        <a class="btn btn--secondary" href="/api">API documentation</a>
+    </div>
+</div>
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert--error" role="alert">@_errorMessage</div>
+}
+
+@if (_loadFailed)
+{
+    <div class="alert alert--error" role="alert">Unable to load the admin dashboard right now.</div>
+}
+else if (_settings is null)
+{
+    <p class="muted">Loading admin dashboard...</p>
+}
+else
+{
+    <div class="account-sections">
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Service status</h2>
+            </div>
+            <MetaGrid>
+                <MetaCell Label="API health">
+                    <span class="badge @(_healthy == true ? "badge--success" : _healthy == false ? "badge--error" : "badge--neutral")">
+                        @(_healthy == true ? "Healthy" : _healthy == false ? "Unavailable" : "Unknown")
+                    </span>
+                </MetaCell>
+                <MetaCell Label="Frontend read-only">
+                    <span class="badge @(_settings.FrontendReadOnly ? "badge--warning" : "badge--success")">@(_settings.FrontendReadOnly ? "Enabled" : "Disabled")</span>
+                    <span class="muted">(@(_settings.FrontendReadOnlyOverride is null ? "configured default" : "admin override"))</span>
+                </MetaCell>
+                <MetaCell Label="Backend read-only">
+                    <span class="badge @(_settings.BackendReadOnly ? "badge--warning" : "badge--success")">@(_settings.BackendReadOnly ? "Enabled" : "Disabled")</span>
+                    <span class="muted">(@(_settings.BackendReadOnlyOverride is null ? "configured default" : "admin override"))</span>
+                </MetaCell>
+                <MetaCell Label="Maintenance message">
+                    @if (string.IsNullOrWhiteSpace(_settings.MaintenanceMessage))
+                    {
+                        <span class="muted">None</span>
+                    }
+                    else
+                    {
+                        @_settings.MaintenanceMessage
+                    }
+                </MetaCell>
+            </MetaGrid>
+            <p class="hint">
+                Read-only changes take effect immediately without a restart. Administrators can always sign in and
+                change these settings even while read-only mode is enabled, so it cannot lock you out.
+            </p>
+        </section>
+
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Read-only mode and maintenance message</h2>
+            </div>
+            @if (SettingsInput is not null)
+            {
+                <EditForm Model="SettingsInput" FormName="server-settings" method="post" OnValidSubmit="SaveSettingsAsync">
+                    <DataAnnotationsValidator />
+                    <ValidationSummary class="validation-summary" />
+                    <div class="stack stack--sm">
+                        <label class="check-row">
+                            <InputCheckbox @bind-Value="SettingsInput.FrontendReadOnly" />
+                            <span>Frontend read-only (only administrators may sign in; registration is disabled)</span>
+                        </label>
+                        <label class="check-row">
+                            <InputCheckbox @bind-Value="SettingsInput.BackendReadOnly" />
+                            <span>Backend read-only (game-data and pack writes are rejected with a read-only error)</span>
+                        </label>
+                        <div class="field">
+                            <label class="field-label" for="maintenanceMessage">Maintenance message (shown as a banner on every page)</label>
+                            <InputTextArea @bind-Value="SettingsInput.MaintenanceMessage" id="maintenanceMessage" class="field-input" rows="3" maxlength="512" />
+                            <ValidationMessage For="() => SettingsInput.MaintenanceMessage" />
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn--primary" type="submit">Save settings</button>
+                    </div>
+                    <p class="hint">
+                        Configured defaults: frontend read-only = @_settings.FrontendReadOnlyDefault, backend read-only = @_settings.BackendReadOnlyDefault.
+                    </p>
+                </EditForm>
+
+                <EditForm Model="ResetInput" FormName="server-settings-reset" method="post" OnValidSubmit="ResetSettingsAsync">
+                    <div class="form-actions">
+                        <button class="btn btn--secondary" type="submit" data-confirm="Clear the read-only and maintenance overrides and restore the configured defaults?">Restore configuration defaults</button>
+                    </div>
+                </EditForm>
+            }
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Quick links</h2>
+            </div>
+            <div class="row row--wrap">
+                <a class="btn btn--primary" href="/manage/users">Users and roles</a>
+                <a class="btn btn--secondary" href="/manage/roles">Roles</a>
+                <a class="btn btn--secondary" href="/manage/objects">Catalog availability</a>
+                <a class="btn btn--secondary" href="/objects/missing">Missing objects</a>
+                <a class="btn btn--secondary" href="/objects">Objects</a>
+                <a class="btn btn--secondary" href="/objectpacks">Object packs</a>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel__header">
+                <h2 class="panel__title">Service overview</h2>
+            </div>
+            <MetaGrid>
+                <MetaCell Label="Users">@(_userCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+                <MetaCell Label="Roles">@(_roleCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+                <MetaCell Label="Missing objects">@(_missingCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+                <MetaCell Label="Catalog objects">@(_objectCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+                <MetaCell Label="Available objects">@(_availableCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+                <MetaCell Label="Unavailable objects">@(_unavailableCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+                <MetaCell Label="Admin availability overrides">@(_overrideCount?.ToString(CultureInfo.InvariantCulture) ?? "-")</MetaCell>
+            </MetaGrid>
+        </section>
+    </div>
+}
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "server-settings")] private SettingsForm? SettingsInput { get; set; }
+    [SupplyParameterFromForm(FormName = "server-settings-reset")] private ResetForm ResetInput { get; set; } = new();
+
+    private DtoServerSettings? _settings;
+    private bool? _healthy;
+    private int? _userCount;
+    private int? _roleCount;
+    private int? _missingCount;
+    private int? _objectCount;
+    private int? _availableCount;
+    private int? _unavailableCount;
+    private int? _overrideCount;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _healthy = await ApiClient.IsHealthyAsync();
+
+        try
+        {
+            _settings = await ApiClient.GetServerSettingsAsync();
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+            return;
+        }
+
+        SettingsInput ??= new SettingsForm
+        {
+            FrontendReadOnly = _settings.FrontendReadOnly,
+            BackendReadOnly = _settings.BackendReadOnly,
+            MaintenanceMessage = _settings.MaintenanceMessage,
+        };
+
+        try
+        {
+            _userCount = (await ApiClient.ListUsersAsync()).Count;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            // Counts are informational; the dashboard still works if one fails.
+        }
+
+        try
+        {
+            _roleCount = (await ApiClient.ListRolesAsync()).Count;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+        }
+
+        try
+        {
+            _missingCount = (await ApiClient.ListMissingObjectsAsync()).Count;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+        }
+
+        try
+        {
+            var availability = await ApiClient.ListObjectAvailabilityAsync();
+            _objectCount = availability.Count;
+            _availableCount = availability.Count(o => o.Availability == ObjectAvailability.Available);
+            _unavailableCount = availability.Count(o => o.Availability != ObjectAvailability.Available);
+            _overrideCount = availability.Count(o => o.AvailabilityOverride is not null);
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        if (SettingsInput is null)
+        {
+            return;
+        }
+
+        if (SettingsInput.MaintenanceMessage is { Length: > 512 })
+        {
+            _errorMessage = "Maintenance message must be at most 512 characters.";
+            return;
+        }
+
+        try
+        {
+            _ = await ApiClient.UpdateServerSettingsAsync(new DtoServerSettingsUpdate(
+                SettingsInput.FrontendReadOnly,
+                SettingsInput.BackendReadOnly,
+                SettingsInput.MaintenanceMessage));
+            RedirectManager.RedirectToWithStatus("/manage", "Server settings updated.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update server settings." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to update server settings.";
+        }
+    }
+
+    private async Task ResetSettingsAsync()
+    {
+        try
+        {
+            _ = await ApiClient.UpdateServerSettingsAsync(new DtoServerSettingsUpdate(null, null, null));
+            RedirectManager.RedirectToWithStatus("/manage", "Server settings restored to configuration defaults.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to reset server settings." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to reset server settings.";
+        }
+    }
+
+    public sealed class SettingsForm
+    {
+        public bool FrontendReadOnly { get; set; }
+        public bool BackendReadOnly { get; set; }
+
+        [MaxLength(512, ErrorMessage = "Maintenance message must be at most 512 characters.")]
+        public string? MaintenanceMessage { get; set; }
+    }
+
+    public sealed class ResetForm
+    {
+    }
+}

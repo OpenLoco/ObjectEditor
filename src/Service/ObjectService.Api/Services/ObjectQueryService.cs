@@ -282,11 +282,8 @@ public class ObjectQueryService : IObjectQueryService
 		obj.CreatedDate = request.CreatedDate;
 		obj.ModifiedDate = request.ModifiedDate;
 
-		// Availability is only meaningful for Custom content: vanilla Locomotion and OpenLoco objects are
-		// never available, so a request cannot mark them so.
-		obj.Availability = obj.ObjectSource == ObjectSource.Custom
-			? request.Availability
-			: ObjectAvailability.Unavailable;
+		// Availability (and any administrator override) is server-owned and can only be changed through
+		// the admin-only availability routes. A normal object PUT must never alter it.
 
 		if (request.Licence == null)
 		{
@@ -562,7 +559,10 @@ public class ObjectQueryService : IObjectQueryService
 			ObjectSource = ObjectSource.Custom,
 			ObjectType = hdrs.S5.ObjectType.Convert(),
 			VehicleType = vehicleType,
-			Availability = request.InitialAvailability,
+			// The uploaded file is now on disk in the Custom folder, so the disk-derived rule makes it
+			// available. Client-supplied availability is intentionally ignored.
+			Availability = ObjectAvailabilityRules.ForFile(ObjectSource.Custom, fileExists: true),
+			AvailabilityOverride = null,
 			CreatedDate = request.CreatedDate,
 			ModifiedDate = request.ModifiedDate,
 			UploadedDate = DateOnly.FromDateTime(DateTime.UtcNow.Date),
@@ -676,6 +676,7 @@ public class ObjectQueryService : IObjectQueryService
 			await _sfm.ObjectIndex.SaveIndexAsync(_sfm.IndexFile);
 		}
 
+		obj.AvailabilityOverride = null;
 		obj.Availability = ObjectAvailability.Unavailable;
 		_ = await _db.SaveChangesAsync(ct);
 

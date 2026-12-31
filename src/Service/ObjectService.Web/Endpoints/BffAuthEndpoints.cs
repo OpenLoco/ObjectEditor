@@ -67,7 +67,8 @@ public static class BffAuthEndpoints
 
 	private static async Task<IResult> CallbackAsync(
 		HttpContext context,
-		BffAccountService accounts)
+		BffAccountService accounts,
+		ObjectServiceApiClient api)
 	{
 		context.Response.Headers.CacheControl = "no-store";
 		var stateCookie = context.Request.Cookies[BffOAuthState.CookieName];
@@ -92,13 +93,28 @@ public static class BffAuthEndpoints
 			return Results.LocalRedirect($"{LoginPath}?error=oauth_failed");
 		}
 
+		BffSession session;
 		try
 		{
-			_ = await accounts.ExchangeExternalCodeAsync(handoffCode, context.RequestAborted);
+			session = await accounts.ExchangeExternalCodeAsync(handoffCode, context.RequestAborted);
 		}
 		catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
 		{
 			return Results.LocalRedirect($"{LoginPath}?error=oauth_failed");
+		}
+
+		try
+		{
+			var status = await api.GetServerStatusAsync(context.RequestAborted);
+			if (status.FrontendReadOnly && !session.User.Roles.Contains(WebPermissions.AdminRole, StringComparer.Ordinal))
+			{
+				accounts.RevokeSession(session);
+				return Results.LocalRedirect($"{LoginPath}?error=readonly_admin_only");
+			}
+		}
+		catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+		{
+			// Status check is best-effort; a successful exchange still signs the user in.
 		}
 
 		return Results.LocalRedirect(ProxyEndpoints.GetLocalUrl(state.ReturnUrl, DefaultReturnUrl));

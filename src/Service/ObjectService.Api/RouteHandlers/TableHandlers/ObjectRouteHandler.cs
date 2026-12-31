@@ -37,6 +37,13 @@ public class ObjectRouteHandler : ITableRouteHandler
 		var imagesRoute = resourceRoute.MapGroup(Routes.Images);
 		_ = imagesRoute.MapGet(Routes.ImageMetadata, GetObjectImageMetadataAsync).CacheOutput("ObjectImages");
 		_ = imagesRoute.MapGet(Routes.ImageId, GetObjectImageAsync).CacheOutput("ObjectImages");
+
+		// Admin-only availability management. These routes are mapped directly with AdminOnly (not via
+		// the read-only-guarded write helper) so administrators can manage overrides at any time.
+		_ = parentRoute.MapGet(Routes.Availability, ListAvailabilityAsync).RequireAuthorization("AdminOnly");
+		_ = parentRoute.MapGet($"{Routes.Availability}{Routes.ResourceRoute}", GetAvailabilityAsync).RequireAuthorization("AdminOnly");
+		_ = parentRoute.MapPut($"{Routes.Availability}{Routes.ResourceRoute}", SetAvailabilityAsync).RequireAuthorization("AdminOnly");
+		_ = parentRoute.MapPost($"{Routes.Availability}{Routes.Bulk}", BulkSetAvailabilityAsync).RequireAuthorization("AdminOnly");
 	}
 
 	async Task<IResult> CreateDatAsync([FromBody] DtoObjectPost request, [FromServices] IObjectQueryService query, CancellationToken ct)
@@ -189,6 +196,42 @@ public class ObjectRouteHandler : ITableRouteHandler
 			ObjectResourceOutcome.Forbidden => Results.Forbid(),
 			_ => Results.NotFound(),
 		};
+	}
+
+	async Task<IResult> ListAvailabilityAsync([FromServices] IObjectAvailabilityService availability, CancellationToken ct)
+		=> Results.Ok(await availability.ListAsync(ct));
+
+	async Task<IResult> GetAvailabilityAsync([FromRoute] UniqueObjectId id, [FromServices] IObjectAvailabilityService availability, CancellationToken ct)
+	{
+		var item = await availability.GetAsync(id, ct);
+		return item != null ? Results.Ok(item) : Results.NotFound();
+	}
+
+	async Task<IResult> SetAvailabilityAsync(
+		[FromRoute] UniqueObjectId id,
+		[FromBody] DtoObjectAvailabilityUpdate request,
+		[FromServices] IObjectAvailabilityService availability,
+		CancellationToken ct)
+	{
+		var result = await availability.SetOverrideAsync(id, request.AvailableOverride, ct);
+		return result.Success
+			? Results.Ok(result.Value)
+			: result.StatusCode == StatusCodes.Status404NotFound
+				? Results.NotFound()
+				: Results.Problem(result.ErrorMessage, statusCode: result.StatusCode);
+	}
+
+	async Task<IResult> BulkSetAvailabilityAsync(
+		[FromBody] DtoObjectAvailabilityBulkUpdate request,
+		[FromServices] IObjectAvailabilityService availability,
+		CancellationToken ct)
+	{
+		var result = await availability.BulkSetOverrideAsync(request.ObjectIds, request.AvailableOverride, ct);
+		return result.Success
+			? Results.Ok(result.Value)
+			: result.StatusCode == StatusCodes.Status404NotFound
+				? Results.NotFound()
+				: Results.Problem(result.ErrorMessage, statusCode: result.StatusCode);
 	}
 
 	async Task<IResult> GetObjectFileAsync([FromRoute] UniqueObjectId id, [FromServices] IObjectQueryService query, CancellationToken ct)

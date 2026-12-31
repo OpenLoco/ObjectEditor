@@ -56,7 +56,7 @@ public class UserRouteHandler : ITableRouteHandler
 		=> ToResult(await svc.UpdateDisplayNameAsync(id, request.UserName, ct));
 
 	async Task<IResult> DeleteAsync([FromRoute] UniqueObjectId id, [FromServices] IUserService svc, CancellationToken ct)
-		=> ToResult(await svc.DeleteAsync(id, ct));
+		=> ToResult(await svc.AdminDeleteAsync(id, ct));
 
 	async Task<IResult> GetDetailAsync([FromRoute] UniqueObjectId id, [FromServices] IUserService svc, CancellationToken ct)
 	{

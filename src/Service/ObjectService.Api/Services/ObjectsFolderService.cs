@@ -146,7 +146,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			return new GameDataImportResult(GameDataImportStatus.Removed, $"Removed {entry.DisplayName} from the index (no database row)", entry);
 		}
 
-		datObject.Object.Availability = ObjectAvailability.Unavailable;
+		datObject.Object.Availability = ResolveAvailability(datObject.Object, fileExists: false);
 		_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
 
 		Logger.LogInformation("Marked object {DisplayName} as unavailable after its file was deleted", entry.DisplayName);
@@ -173,8 +173,9 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			duplicateObj!.ModifiedDate = entry.ModifiedDate;
 
 			// A file that reappears (e.g. restored from the Removed folder) makes the object available
-			// again - unless it is non-Custom content (vanilla/OpenLoco are never available).
-			duplicateObj.Availability = ObjectAvailabilityRules.ForFile(duplicateObj.ObjectSource, fileExists: true);
+			// again - unless it is non-Custom content (vanilla/OpenLoco are never available) or an
+			// administrator has persisted an availability override.
+			duplicateObj.Availability = ResolveAvailability(duplicateObj, fileExists: true);
 
 			_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
 
@@ -323,7 +324,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			{
 				foreach (var row in rows)
 				{
-					row.Object.Availability = ObjectAvailability.Unavailable;
+					row.Object.Availability = ResolveAvailability(row.Object, fileExists: false);
 				}
 
 				_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
@@ -360,6 +361,18 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			$"Object {entry.DisplayName} could not be loaded and was moved to the Removed folder",
 			entry);
 	}
+
+	/// <summary>
+	/// The effective availability for an object row: non-Custom content is always unavailable, an
+	/// administrator override persists across disk reconciliation, and otherwise the disk-derived rule
+	/// applies.
+	/// </summary>
+	private static ObjectAvailability ResolveAvailability(DbFileObject row, bool fileExists)
+		=> row.ObjectSource != ObjectSource.Custom
+			? ObjectAvailability.Unavailable
+			: row is TblObject { AvailabilityOverride: { } forced }
+				? (forced ? ObjectAvailability.Available : ObjectAvailability.Unavailable)
+				: ObjectAvailabilityRules.ForFile(row.ObjectSource, fileExists);
 
 	/// <summary>
 	/// Reassesses the Objects folder against the object index and database: stale index entries are

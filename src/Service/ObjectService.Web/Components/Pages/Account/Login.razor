@@ -17,7 +17,12 @@
 
         @if (_readOnly)
         {
-            <div class="alert alert--warning">The server is in read-only mode. @(IsRegisterMode ? "Registration is not available right now." : "Logging in is not available right now.")</div>
+            <div class="alert alert--warning">
+                The server is in read-only mode.
+                @(IsRegisterMode
+                    ? "Registration is not available right now."
+                    : "Only administrators can sign in while read-only mode is enabled.")
+            </div>
         }
 
         @if (_errorMessage is not null)
@@ -41,7 +46,7 @@
                         <form method="post" action="@($"/bff/auth/{Uri.EscapeDataString(provider.Provider)}/start")">
                             <AntiforgeryToken />
                             <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
-                            <button class="@(IsDiscord(provider) ? "btn btn--primary btn--block auth-provider auth-provider--discord" : "btn btn--secondary btn--block auth-provider")" type="submit" disabled="@_readOnly">@ProviderLabel(provider)</button>
+                            <button class="@(IsDiscord(provider) ? "btn btn--primary btn--block auth-provider auth-provider--discord" : "btn btn--secondary btn--block auth-provider")" type="submit" disabled="@(_readOnly && IsRegisterMode)">@ProviderLabel(provider)</button>
                         </form>
                     }
                     @if (IsRegisterMode)
@@ -115,7 +120,7 @@
                         </div>
 
                         <div class="form-actions">
-                            <button class="@ManualSubmitClass" type="submit" disabled="@_readOnly">Log in</button>
+                            <button class="@ManualSubmitClass" type="submit">Log in</button>
                         </div>
                     </EditForm>
 
@@ -134,7 +139,7 @@
                 <form method="post" action="/bff/dev-login">
                     <AntiforgeryToken />
                     <input type="hidden" name="returnUrl" value="@EffectiveReturnUrl" />
-                    <button class="btn btn--secondary btn--block" type="submit" disabled="@_readOnly">Log in as developer</button>
+                    <button class="btn btn--secondary btn--block" type="submit">Log in as developer</button>
                 </form>
             </div>
         }
@@ -215,6 +220,7 @@
         {
             "access_denied" => "Sign-in was cancelled.",
             "oauth_failed" => "Unable to sign in with that provider. Please try again.",
+            "readonly_admin_only" => "The server is in read-only mode. Only administrators can sign in right now.",
             "dev_login_failed" when !string.IsNullOrWhiteSpace(DevError) => DevError,
             "dev_login_failed" => "Unable to log in as the development administrator. Please try again.",
             _ => null,
@@ -247,15 +253,19 @@
 
     private async Task LogInAsync()
     {
-        if (_readOnly)
-        {
-            _errorMessage = "The server is in read-only mode. Logging in is not available right now.";
-            return;
-        }
-
         try
         {
-            await AccountService.LoginAsync(LoginInput.Email, LoginInput.Password);
+            var session = await AccountService.LoginAsync(LoginInput.Email, LoginInput.Password);
+
+            // Read-only mode restricts sign-in to administrators so an administrator can never be locked
+            // out of turning read-only mode back off, while normal/guest accounts remain blocked.
+            if (_readOnly && !session.User.Roles.Contains(WebPermissions.AdminRole, StringComparer.Ordinal))
+            {
+                AccountService.RevokeSession(session);
+                _errorMessage = "The server is in read-only mode. Only administrators can sign in right now.";
+                return;
+            }
+
             RedirectManager.RedirectTo(EffectiveReturnUrl);
         }
         catch (ApiException ex)

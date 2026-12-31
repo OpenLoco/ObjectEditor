@@ -264,6 +264,9 @@ namespace Definitions.Migrations
                     b.Property<int>("Availability")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool?>("AvailabilityOverride")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly?>("CreatedDate")
                         .HasColumnType("TEXT");
 
@@ -1995,6 +1998,22 @@ namespace Definitions.Migrations
                     b.HasIndex("OwnerUserId");
 
                     b.ToTable("ScenarioPacks");
+                });
+
+            modelBuilder.Entity("Definitions.Database.TblServerSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("ServerSettings");
                 });
 
             modelBuilder.Entity("Definitions.Database.TblSoundEffect", b =>

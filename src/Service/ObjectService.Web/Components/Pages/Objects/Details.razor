@@ -87,6 +87,64 @@ else
         </div>
     </header>
 
+    @if (IsAdmin && _availability is not null)
+    {
+        <section class="panel stack">
+            <div class="panel__header">
+                <h2 class="panel__title">Administrator availability</h2>
+            </div>
+            @if (_availabilityError is not null)
+            {
+                <div class="alert alert--error" role="alert">@_availabilityError</div>
+            }
+            <MetaGrid>
+                <MetaCell Label="Effective availability">
+                    <span class="@DisplayFormat.AvailabilityClass(_availability.Availability)">@_availability.Availability</span>
+                </MetaCell>
+                <MetaCell Label="Disk availability">
+                    <span class="@DisplayFormat.AvailabilityClass(_availability.DiskAvailability)">@_availability.DiskAvailability</span>
+                </MetaCell>
+                <MetaCell Label="Disk file">@(_availability.FileExistsOnDisk ? "Present" : "Missing")</MetaCell>
+                <MetaCell Label="Admin override">
+                    @if (_availability.AvailabilityOverride is null)
+                    {
+                        <span class="badge badge--neutral">None (disk-derived)</span>
+                    }
+                    else if (_availability.AvailabilityOverride == true)
+                    {
+                        <span class="badge badge--success">Forced available</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge--warning">Forced unavailable</span>
+                    }
+                </MetaCell>
+            </MetaGrid>
+            @if (_availability.ObjectSource == ObjectSource.Custom)
+            {
+                <p class="hint">
+                    Admin overrides are persisted and survive folder reconciliation. Clearing the override restores
+                    the disk-derived availability. Only administrators can change availability.
+                </p>
+                <div class="row row--wrap">
+                    <EditForm Model="SetAvailableInput" FormName="object-set-available" method="post" OnValidSubmit="SetAvailableAsync">
+                        <button class="btn btn--primary" type="submit">Mark available</button>
+                    </EditForm>
+                    <EditForm Model="SetUnavailableInput" FormName="object-set-unavailable" method="post" OnValidSubmit="SetUnavailableAsync">
+                        <button class="btn btn--warning" type="submit" data-confirm="Mark this object unavailable? Downloads and pack inclusion will be blocked.">Mark unavailable</button>
+                    </EditForm>
+                    <EditForm Model="ClearAvailabilityInput" FormName="object-clear-availability" method="post" OnValidSubmit="ClearAvailabilityAsync">
+                        <button class="btn btn--secondary" type="submit">Clear override (restore disk-derived)</button>
+                    </EditForm>
+                </div>
+            }
+            else
+            {
+                <p class="muted">Only custom objects can have their availability overridden.</p>
+            }
+        </section>
+    }
+
     <section class="panel">
         <div class="panel__header">
             <h2 class="panel__title">Overview</h2>
@@ -270,14 +328,19 @@ else
 
     [SupplyParameterFromForm(FormName = "object-like")] private LikeModel LikeInput { get; set; } = new();
     [SupplyParameterFromForm(FormName = "object-unlike")] private LikeModel UnlikeInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "object-set-available")] private AvailabilityModel SetAvailableInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "object-set-unavailable")] private AvailabilityModel SetUnavailableInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "object-clear-availability")] private AvailabilityModel ClearAvailabilityInput { get; set; } = new();
 
     private DtoObjectPostResponse? _object;
     private ObjectDetailView? _view;
+    private DtoObjectAvailability? _availability;
     private bool _notFound;
     private bool _loadFailed;
     private bool IsAdmin { get; set; }
     private bool _isAuthenticated;
     private string? _likeError;
+    private string? _availabilityError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -322,6 +385,53 @@ else
         }
 
         _view = ObjectDetailBuilder.Build(_object, metadata);
+
+        if (IsAdmin)
+        {
+            try
+            {
+                _availability = await ApiClient.GetObjectAvailabilityAsync(id);
+            }
+            catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+            {
+                _availability = null;
+            }
+        }
+    }
+
+    private Task SetAvailableAsync() => SetAvailabilityAsync(true);
+
+    private Task SetUnavailableAsync() => SetAvailabilityAsync(false);
+
+    private Task ClearAvailabilityAsync() => SetAvailabilityAsync(null);
+
+    private async Task SetAvailabilityAsync(bool? availableOverride)
+    {
+        try
+        {
+            var updated = await ApiClient.SetObjectAvailabilityAsync((UniqueObjectId)Id, availableOverride);
+            if (updated is null)
+            {
+                _availabilityError = "Object not found.";
+                return;
+            }
+
+            var message = availableOverride switch
+            {
+                true => "Object marked available.",
+                false => "Object marked unavailable.",
+                null => "Availability override cleared; disk-derived availability restored.",
+            };
+            RedirectManager.RedirectToWithStatus($"/objects/{Id}", message, HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _availabilityError = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to update availability." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _availabilityError = "Failed to update availability.";
+        }
     }
 
     private async Task LikeAsync()
@@ -371,5 +481,9 @@ else
     public sealed class LikeModel
     {
         public ulong Id { get; set; }
+    }
+
+    public sealed class AvailabilityModel
+    {
     }
 }

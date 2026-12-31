@@ -25,7 +25,10 @@
             <NavLink class="nav-link" href="/licences" Match="NavLinkMatch.Prefix">Licences</NavLink>
             @if (_user.IsAdmin())
             {
+                <NavLink class="nav-link" href="/manage" Match="NavLinkMatch.All">Admin</NavLink>
                 <NavLink class="nav-link" href="/manage/users" Match="NavLinkMatch.Prefix">Users</NavLink>
+                <NavLink class="nav-link" href="/manage/roles" Match="NavLinkMatch.Prefix">Roles</NavLink>
+                <NavLink class="nav-link" href="/manage/objects" Match="NavLinkMatch.Prefix">Catalog</NavLink>
             }
             <a class="nav-link" href="/api">API</a>
         </nav>
@@ -35,28 +38,25 @@
 
             @if (_status?.IsReadOnly == true)
             {
-                <span class="chip chip--muted" title="The server is in read-only mode - browsing and downloads are available, but logins and account features are disabled.">Read-only</span>
+                <span class="chip chip--muted" title="The server is in read-only mode - browsing and downloads are available; only administrators can sign in and change settings.">Read-only</span>
             }
 
             <ThemeToggle />
 
-            @if (_status?.FrontendReadOnly != true)
-            {
-                <div class="account-area">
-                    @if (_isAuthenticated)
-                    {
-                        <a class="account-area__name" href="/account/manage" title="Manage your account">@_userName</a>
-                        <form method="post" action="/bff/logout">
-                            <AntiforgeryToken />
-                            <button class="btn btn--secondary btn--sm" type="submit">Log out</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <a class="btn btn--primary btn--sm" href="@LoginHref">Log in</a>
-                    }
-                </div>
-            }
+            <div class="account-area">
+                @if (_isAuthenticated)
+                {
+                    <a class="account-area__name" href="/account/manage" title="Manage your account">@_userName</a>
+                    <form method="post" action="/bff/logout">
+                        <AntiforgeryToken />
+                        <button class="btn btn--secondary btn--sm" type="submit">Log out</button>
+                    </form>
+                }
+                else
+                {
+                    <a class="btn btn--primary btn--sm" href="@LoginHref">Log in</a>
+                }
+            </div>
 
             @if (_showDevPanel)
             {
@@ -64,6 +64,11 @@
             }
         </div>
     </header>
+
+    @if (!string.IsNullOrWhiteSpace(_status?.MaintenanceMessage))
+    {
+        <div class="alert alert--warning maintenance-banner" role="status">@_status.MaintenanceMessage</div>
+    }
 
     <StatusMessage />
 

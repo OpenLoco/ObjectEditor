@@ -1,6 +1,7 @@
 using System.Net;
 using Definitions;
 using Definitions.DTO;
+using Definitions.DTO.Identity;
 using Definitions.ObjectModels.Objects.Vehicle;
 using Definitions.ObjectModels.Types;
 using NUnit.Framework;
@@ -170,5 +171,128 @@ public sealed class ObjectServiceApiClientTests
 			"GET /v2/identity/manage/me Bearer new-token",
 			"GET /v2/objects/mine Bearer new-token",
 		}));
+	}
+
+	[Test]
+	public async Task AdminServerSettingsRequests_UseAdminRouteAndBearerToken()
+	{
+		var settings = new DtoServerSettings(true, false, "Maintenance", false, false, true, null);
+		var harness = new BffHarness(request => request.RequestUri!.AbsolutePath == "/v2/server/settings"
+			? RecordingHandler.Json(settings)
+			: new HttpResponseMessage(HttpStatusCode.NotFound));
+		harness.UseSession(TestFactory.AddSession(harness.Store));
+
+		var read = await harness.Api.GetServerSettingsAsync();
+		var updated = await harness.Api.UpdateServerSettingsAsync(new DtoServerSettingsUpdate(true, true, "Window"));
+
+		Assert.That(read, Is.EqualTo(settings));
+		Assert.That(updated, Is.EqualTo(settings));
+		Assert.That(harness.Handler.Requests[0].Method, Is.EqualTo(HttpMethod.Get));
+		Assert.That(harness.Handler.Requests[0].RequestUri!.AbsolutePath, Is.EqualTo("/v2/server/settings"));
+		Assert.That(harness.Handler.Requests[0].Headers.Authorization?.ToString(), Is.EqualTo("Bearer access-token"));
+		Assert.That(harness.Handler.Requests[1].Method, Is.EqualTo(HttpMethod.Put));
+		Assert.That(harness.Handler.Requests[1].RequestUri!.AbsolutePath, Is.EqualTo("/v2/server/settings"));
+		Assert.That(harness.Handler.Requests[1].Headers.Authorization?.ToString(), Is.EqualTo("Bearer access-token"));
+		Assert.That(harness.Handler.Bodies[1], Does.Contain("\"frontendReadOnly\":true"));
+		Assert.That(harness.Handler.Bodies[1], Does.Contain("\"backendReadOnly\":true"));
+		Assert.That(harness.Handler.Bodies[1], Does.Contain("\"maintenanceMessage\":\"Window\""));
+	}
+
+	[Test]
+	public async Task AdminAvailabilityRequests_UseAdminRoutesAndPayloads()
+	{
+		var item = new DtoObjectAvailability(1, "internal", "DISPLAY", ObjectType.Vehicle, ObjectSource.Custom, ObjectAvailability.Unavailable, ObjectAvailability.Available, false, true);
+		var bulk = new DtoObjectAvailabilityBulkResult(1, [item]);
+		var harness = new BffHarness(request =>
+		{
+			var path = request.RequestUri!.AbsolutePath;
+			if (path == "/v2/objects/availability/bulk")
+			{
+				return RecordingHandler.Json(bulk);
+			}
+
+			if (path == "/v2/objects/availability/1")
+			{
+				return RecordingHandler.Json(item);
+			}
+
+			if (path == "/v2/objects/availability")
+			{
+				return RecordingHandler.Json(new List<DtoObjectAvailability> { item });
+			}
+
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		harness.UseSession(TestFactory.AddSession(harness.Store));
+
+		var list = await harness.Api.ListObjectAvailabilityAsync();
+		var single = await harness.Api.GetObjectAvailabilityAsync(1);
+		var set = await harness.Api.SetObjectAvailabilityAsync(1, false);
+		var bulkResult = await harness.Api.BulkSetObjectAvailabilityAsync([1, 2], false);
+
+		Assert.That(list, Has.Count.EqualTo(1));
+		Assert.That(single, Is.EqualTo(item));
+		Assert.That(set, Is.EqualTo(item));
+		Assert.That(bulkResult.Updated, Is.EqualTo(1));
+		Assert.That(harness.Handler.Requests[0].RequestUri!.AbsolutePath, Is.EqualTo("/v2/objects/availability"));
+		Assert.That(harness.Handler.Requests[1].RequestUri!.AbsolutePath, Is.EqualTo("/v2/objects/availability/1"));
+		Assert.That(harness.Handler.Requests[2].Method, Is.EqualTo(HttpMethod.Put));
+		Assert.That(harness.Handler.Bodies[2], Does.Contain("\"availableOverride\":false"));
+		Assert.That(harness.Handler.Requests[3].Method, Is.EqualTo(HttpMethod.Post));
+		Assert.That(harness.Handler.Requests[3].RequestUri!.AbsolutePath, Is.EqualTo("/v2/objects/availability/bulk"));
+		Assert.That(harness.Handler.Bodies[3], Does.Contain("\"objectIds\":[1,2]"));
+		Assert.That(harness.Handler.Requests.All(r => r.Headers.Authorization?.ToString() == "Bearer access-token"), Is.True);
+	}
+
+	[Test]
+	public async Task AdminRoleRequests_UseAdminRoutesAndPayloads()
+	{
+		var detail = new DtoRoleDetailDescriptor(2, "Moderator", false, ["tags:manage"], 1);
+		var harness = new BffHarness(request =>
+		{
+			var path = request.RequestUri!.AbsolutePath;
+			if (request.Method == HttpMethod.Delete && path == "/v2/roles/2")
+			{
+				return new HttpResponseMessage(HttpStatusCode.OK);
+			}
+
+			if (path == "/v2/roles/2/detail")
+			{
+				return RecordingHandler.Json(detail);
+			}
+
+			if (path is "/v2/roles" or "/v2/roles/2" or "/v2/roles/2/claims")
+			{
+				return RecordingHandler.Json(detail);
+			}
+
+			return new HttpResponseMessage(HttpStatusCode.NotFound);
+		});
+		harness.UseSession(TestFactory.AddSession(harness.Store));
+
+		var fetched = await harness.Api.GetRoleDetailAsync(2);
+		var created = await harness.Api.CreateRoleAsync("Moderator");
+		var renamed = await harness.Api.RenameRoleAsync(2, "Mods");
+		var toggled = await harness.Api.ToggleRoleClaimAsync(2, "tags:manage");
+		var deleted = await harness.Api.DeleteRoleAsync(2);
+
+		Assert.That(fetched, Is.Not.Null);
+		Assert.That(fetched!.Id, Is.EqualTo(detail.Id));
+		Assert.That(fetched.Name, Is.EqualTo(detail.Name));
+		Assert.That(fetched.PermissionClaims, Is.EquivalentTo(detail.PermissionClaims));
+		Assert.That(created.Name, Is.EqualTo(detail.Name));
+		Assert.That(renamed!.Name, Is.EqualTo(detail.Name));
+		Assert.That(toggled.Name, Is.EqualTo(detail.Name));
+		Assert.That(deleted, Is.True);
+		Assert.That(harness.Handler.Requests[0].RequestUri!.AbsolutePath, Is.EqualTo("/v2/roles/2/detail"));
+		Assert.That(harness.Handler.Requests[1].Method, Is.EqualTo(HttpMethod.Post));
+		Assert.That(harness.Handler.Requests[1].RequestUri!.AbsolutePath, Is.EqualTo("/v2/roles"));
+		Assert.That(harness.Handler.Bodies[1], Does.Contain("\"name\":\"Moderator\""));
+		Assert.That(harness.Handler.Requests[2].Method, Is.EqualTo(HttpMethod.Put));
+		Assert.That(harness.Handler.Bodies[2], Does.Contain("\"name\":\"Mods\""));
+		Assert.That(harness.Handler.Requests[3].RequestUri!.AbsolutePath, Is.EqualTo("/v2/roles/2/claims"));
+		Assert.That(harness.Handler.Bodies[3], Does.Contain("\"claim\":\"tags:manage\""));
+		Assert.That(harness.Handler.Requests[4].Method, Is.EqualTo(HttpMethod.Delete));
+		Assert.That(harness.Handler.Requests.All(r => r.Headers.Authorization?.ToString() == "Bearer access-token"), Is.True);
 	}
 }

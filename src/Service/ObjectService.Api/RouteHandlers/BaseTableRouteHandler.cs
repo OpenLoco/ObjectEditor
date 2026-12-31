@@ -30,20 +30,19 @@ public static class BaseTableRouteHandler
 	/// for use when write routes need a different authorization group than read routes.
 	/// <paramref name="createPolicy"/> and <paramref name="modifyPolicy"/> are additional policies
 	/// applied to the POST and PUT/DELETE endpoints respectively (on top of the parent group's policy).
+	/// Unless <paramref name="allowWhenReadOnly"/> is <see langword="true"/>, each endpoint is guarded at
+	/// request time by <see cref="ReadOnlyWriteGuard"/> so the runtime/configured backend read-only state
+	/// takes effect immediately without a restart.
 	/// </summary>
 	public static void MapWriteRoutes(
 		ITableRouteHandler handler,
 		IEndpointRouteBuilder parentRoute,
 		IConfiguration config,
 		string? createPolicy = null,
-		string? modifyPolicy = null)
+		string? modifyPolicy = null,
+		bool allowWhenReadOnly = false)
 	{
-		var backendReadOnly = config.GetValue<bool?>("ObjectService:BackendReadOnly") ?? false;
-
-		if (backendReadOnly)
-		{
-			return;
-		}
+		_ = config;
 
 		var baseRoute = parentRoute
 			.MapGroup(handler.BaseRoute)
@@ -55,6 +54,11 @@ public static class BaseTableRouteHandler
 			_ = createEndpoint.RequireAuthorization(createPolicy);
 		}
 
+		if (!allowWhenReadOnly)
+		{
+			_ = createEndpoint.AddEndpointFilter((ctx, next) => ReadOnlyWriteGuard.InvokeAsync(ctx, next));
+		}
+
 		var resourceRoute = baseRoute.MapGroup(Routes.ResourceRoute);
 
 		var updateEndpoint = resourceRoute.MapPut(string.Empty, handler.UpdateDelegate);
@@ -63,10 +67,20 @@ public static class BaseTableRouteHandler
 			_ = updateEndpoint.RequireAuthorization(modifyPolicy);
 		}
 
+		if (!allowWhenReadOnly)
+		{
+			_ = updateEndpoint.AddEndpointFilter((ctx, next) => ReadOnlyWriteGuard.InvokeAsync(ctx, next));
+		}
+
 		var deleteEndpoint = resourceRoute.MapDelete(string.Empty, handler.DeleteDelegate);
 		if (modifyPolicy is not null)
 		{
 			_ = deleteEndpoint.RequireAuthorization(modifyPolicy);
+		}
+
+		if (!allowWhenReadOnly)
+		{
+			_ = deleteEndpoint.AddEndpointFilter((ctx, next) => ReadOnlyWriteGuard.InvokeAsync(ctx, next));
 		}
 	}
 

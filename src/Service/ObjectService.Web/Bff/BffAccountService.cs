@@ -170,6 +170,13 @@ public sealed class BffAccountService(
 		});
 	}
 
+	/// <summary>
+	/// Revokes a specific session and clears the browser cookie. Used when a freshly created session must
+	/// be rejected (e.g. a non-admin sign-in during frontend read-only mode) before the cookie is used.
+	/// </summary>
+	public void RevokeSession(BffSession session)
+		=> RemoveSessionAndCookie(session.Id);
+
 	public async Task DeleteOwnAccountAsync(CancellationToken cancellationToken = default)
 	{
 		var session = await GetRequiredSessionAsync(cancellationToken);

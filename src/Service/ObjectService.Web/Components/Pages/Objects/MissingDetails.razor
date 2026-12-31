@@ -243,7 +243,10 @@ else
         [Required(ErrorMessage = "DAT name is required.")]
         public string? DatName { get; set; }
 
+        [Required(ErrorMessage = "DAT checksum is required.")]
+        [Range(1, uint.MaxValue, ErrorMessage = "DAT checksum cannot be 0.")]
         public uint? DatChecksum { get; set; }
+
         public ObjectType ObjectType { get; set; }
     }
 

@@ -92,21 +92,20 @@ else
                 <h2 class="panel__title">Permission claims</h2>
             </div>
             <p class="hint">Users assigned to this role inherit these permission claims. Administrative access is granted only by the Admin role.</p>
-            <div class="row row--wrap">
-                @foreach (var permission in _permissions)
-                {
-                    var hasClaim = _detail.PermissionClaims.Contains(permission);
-                    <EditForm Model="ClaimInput" FormName="role-claim" method="post" OnValidSubmit="ToggleClaimAsync">
-                        <input type="hidden" name="ClaimInput.RoleId" value="@_detail.Id" />
-                        <input type="hidden" name="ClaimInput.Claim" value="@permission" />
+            <EditForm Model="ClaimInput" FormName="role-claim" method="post" OnValidSubmit="ToggleClaimAsync">
+                <div class="row row--wrap">
+                    @foreach (var permission in _permissions)
+                    {
+                        var hasClaim = _detail.PermissionClaims.Contains(permission);
                         <button class="btn @(hasClaim ? "btn--primary" : "btn--secondary") btn--sm" type="submit"
+                                name="ClaimInput.Claim" value="@permission"
                                 disabled="@_detail.IsProtected"
                                 title="@(_detail.IsProtected ? "The Admin role implicitly grants every permission" : hasClaim ? "Click to revoke" : "Click to grant")">
                             @(hasClaim ? $"Revoke {permission}" : $"Grant {permission}")
                         </button>
-                    </EditForm>
-                }
-            </div>
+                    }
+                </div>
+            </EditForm>
         </section>
 
         <section class="panel panel--danger stack">

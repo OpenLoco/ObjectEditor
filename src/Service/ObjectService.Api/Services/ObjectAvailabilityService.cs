@@ -84,6 +84,11 @@ public sealed class ObjectAvailabilityService(LocoDbContext db, ServerFolderMana
 		bool? availableOverride,
 		CancellationToken ct)
 	{
+		if (ids is null)
+		{
+			return ObjectAvailabilityBulkOperationResult.Problem("Select at least one object.");
+		}
+
 		var distinctIds = ids.Distinct().ToList();
 		if (distinctIds.Count == 0)
 		{
@@ -154,7 +159,7 @@ public sealed class ObjectAvailabilityService(LocoDbContext db, ServerFolderMana
 	{
 		foreach (var dat in obj.DatObjects)
 		{
-			if (sfm.ObjectIndex.TryFind((dat.DatName, dat.DatChecksum), out var entry)
+			if (sfm.ObjectIndex.TryFind(dat.xxHash3, out var entry)
 				&& entry?.FileName is not null
 				&& RouteHelpers.TryGetSafePathUnderRoot(sfm.ObjectsFolder, entry.FileName, out var fullPath, out _)
 				&& File.Exists(fullPath))

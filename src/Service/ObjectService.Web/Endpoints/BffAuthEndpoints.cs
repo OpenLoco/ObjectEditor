@@ -114,7 +114,11 @@ public static class BffAuthEndpoints
 		}
 		catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
 		{
-			// Status check is best-effort; a successful exchange still signs the user in.
+			if (!session.User.Roles.Contains(WebPermissions.AdminRole, StringComparer.Ordinal))
+			{
+				accounts.RevokeSession(session);
+				return Results.LocalRedirect($"{LoginPath}?error=oauth_failed");
+			}
 		}
 
 		return Results.LocalRedirect(ProxyEndpoints.GetLocalUrl(state.ReturnUrl, DefaultReturnUrl));

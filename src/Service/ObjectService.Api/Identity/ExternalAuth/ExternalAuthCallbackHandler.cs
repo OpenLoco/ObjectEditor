@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.WebUtilities;
+using ObjectService.Services;
 using System.Security.Claims;
 
 namespace ObjectService.Identity.ExternalAuth;
@@ -67,10 +68,18 @@ public static class ExternalAuthCallbackHandler
 			return;
 		}
 
-		var loginResult = await loginService.FindOrProvisionUserAsync(identity, ct);
+		// While the frontend is read-only, only existing linked users may sign in: do not provision new
+		// accounts through OAuth. The BFF still rejects non-administrators after sign-in, so linked
+		// administrators can always get back in to turn read-only mode off.
+		var settings = services.GetRequiredService<IServerSettingsService>();
+		var frontendReadOnly = (await settings.GetAsync(ct)).FrontendReadOnly;
+		var loginResult = await loginService.FindOrProvisionUserAsync(identity, allowProvisioning: !frontendReadOnly, ct);
 		if (!loginResult.Succeeded || loginResult.User is null)
 		{
-			RedirectFailure(http, bff, properties, isLink: false, isNative, "account_error");
+			var error = loginResult.Outcome == ExternalLoginOutcome.ProvisioningDisabled
+				? "readonly_admin_only"
+				: "account_error";
+			RedirectFailure(http, bff, properties, isLink: false, isNative, error);
 			return;
 		}
 

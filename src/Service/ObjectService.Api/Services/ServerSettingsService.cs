@@ -37,13 +37,13 @@ public sealed class ServerSettingsService(LocoDbContext db, IConfiguration confi
 		var backendDefault = configuration.GetValue<bool?>(BackendReadOnlyConfigKey) ?? false;
 		var frontendOverride = ReadBoolOverride(rows, FrontendReadOnlyKey);
 		var backendOverride = ReadBoolOverride(rows, BackendReadOnlyKey);
-		var maintenance = rows.TryGetValue(MaintenanceMessageKey, out var stored) && !string.IsNullOrWhiteSpace(stored)
-			? stored.Trim()
-			: null;
-		if (maintenance is null && !string.IsNullOrWhiteSpace(configuration[MaintenanceMessageConfigKey]))
-		{
-			maintenance = configuration[MaintenanceMessageConfigKey]!.Trim();
-		}
+		// A stored row is authoritative even when empty: an empty value represents an explicit
+		// administrator clear, while an absent row falls back to the configured maintenance message.
+		var maintenance = rows.TryGetValue(MaintenanceMessageKey, out var stored)
+			? (string.IsNullOrWhiteSpace(stored) ? null : stored.Trim())
+			: string.IsNullOrWhiteSpace(configuration[MaintenanceMessageConfigKey])
+				? null
+				: configuration[MaintenanceMessageConfigKey]!.Trim();
 
 		return new DtoServerSettings(
 			FrontendReadOnly: frontendOverride ?? frontendDefault,
@@ -62,22 +62,27 @@ public sealed class ServerSettingsService(LocoDbContext db, IConfiguration confi
 		await SetBoolOverrideAsync(FrontendReadOnlyKey, request.FrontendReadOnly, ct);
 		await SetBoolOverrideAsync(BackendReadOnlyKey, request.BackendReadOnly, ct);
 
-		var maintenance = request.MaintenanceMessage?.Trim();
 		var existingMaintenance = await db.ServerSettings.FindAsync([MaintenanceMessageKey], ct);
-		if (string.IsNullOrEmpty(maintenance))
+		if (request.MaintenanceMessage is null)
 		{
+			// Null removes the persisted override so the configured fallback applies again.
 			if (existingMaintenance is not null)
 			{
 				_ = db.ServerSettings.Remove(existingMaintenance);
 			}
 		}
-		else if (existingMaintenance is not null)
-		{
-			existingMaintenance.Value = maintenance;
-		}
 		else
 		{
-			_ = db.ServerSettings.Add(new TblServerSetting { Key = MaintenanceMessageKey, Value = maintenance });
+			// A non-null (possibly empty) value is an explicit override; empty stores an explicit clear.
+			var maintenance = request.MaintenanceMessage.Trim();
+			if (existingMaintenance is not null)
+			{
+				existingMaintenance.Value = maintenance;
+			}
+			else
+			{
+				_ = db.ServerSettings.Add(new TblServerSetting { Key = MaintenanceMessageKey, Value = maintenance });
+			}
 		}
 
 		_ = await db.SaveChangesAsync(ct);

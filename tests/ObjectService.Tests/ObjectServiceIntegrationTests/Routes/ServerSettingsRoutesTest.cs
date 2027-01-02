@@ -151,6 +151,42 @@ public class ServerSettingsRoutesTest
 	}
 
 	[Test]
+	public async Task MaintenanceMessage_ExplicitClearOverridesConfiguredFallback_AndNullRestoresIt()
+	{
+		using var configuredFactory = new ConfiguredMaintenanceFactory();
+		using var anon = CreateClient(configuredFactory);
+		using var admin = CreateClient(configuredFactory, await LoginAdminAsync(anon));
+
+		var initial = await admin.GetFromJsonAsync<DtoServerSettings>(SettingsUrl);
+		Assert.That(initial, Is.Not.Null);
+		Assert.That(initial!.MaintenanceMessage, Is.EqualTo("Configured maintenance"));
+
+		using (var clear = await admin.PutAsJsonAsync(SettingsUrl, new DtoServerSettingsUpdate(null, null, "   ")))
+		{
+			Assert.That(clear.StatusCode, Is.EqualTo(HttpStatusCode.OK), await clear.Content.ReadAsStringAsync());
+			var cleared = await clear.Content.ReadFromJsonAsync<DtoServerSettings>();
+			Assert.That(cleared!.MaintenanceMessage, Is.Null, "an explicitly cleared message must override the configured fallback");
+		}
+
+		using (var scope = configuredFactory.Services.CreateScope())
+		{
+			var db = scope.ServiceProvider.GetRequiredService<Definitions.Database.LocoDbContext>();
+			var stored = await db.ServerSettings.AsNoTracking().SingleAsync(x => x.Key == "MaintenanceMessage");
+			Assert.That(stored.Value, Is.EqualTo(string.Empty));
+		}
+
+		var status = await anon.GetFromJsonAsync<DtoServerStatus>(StatusUrl);
+		Assert.That(status!.MaintenanceMessage, Is.Null);
+
+		using (var reset = await admin.PutAsJsonAsync(SettingsUrl, new DtoServerSettingsUpdate(null, null, null)))
+		{
+			Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.OK), await reset.Content.ReadAsStringAsync());
+			var restored = await reset.Content.ReadFromJsonAsync<DtoServerSettings>();
+			Assert.That(restored!.MaintenanceMessage, Is.EqualTo("Configured maintenance"), "null removes the override and restores the configured fallback");
+		}
+	}
+
+	[Test]
 	public async Task BackendReadOnly_BlocksGameDataWritesDynamically_WithoutRestart()
 	{
 		using var anon = CreateClient(_factory);
@@ -235,5 +271,21 @@ public class ServerSettingsRoutesTest
 	sealed class BackendReadOnlyFactory : ExternalAuthIntegrationFactory
 	{
 		protected override bool BackendReadOnly => true;
+	}
+
+	sealed class ConfiguredMaintenanceFactory : ExternalAuthIntegrationFactory
+	{
+		protected override IEnumerable<KeyValuePair<string, string?>> AdditionalConfiguration
+		{
+			get
+			{
+				foreach (var pair in base.AdditionalConfiguration)
+				{
+					yield return pair;
+				}
+
+				yield return new("ObjectService:MaintenanceMessage", "Configured maintenance");
+			}
+		}
 	}
 }

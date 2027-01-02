@@ -16,8 +16,10 @@ public record DtoServerSettings(
 
 /// <summary>
 /// Update request for <see cref="DtoServerSettings"/>. A <see langword="null"/> read-only value removes
-/// that setting's persisted override so the startup configuration default applies again. A null or
-/// whitespace <see cref="MaintenanceMessage"/> clears the message.
+/// that setting's persisted override so the startup configuration default applies again. For
+/// <see cref="MaintenanceMessage"/>, <see langword="null"/> removes the persisted override so the
+/// configured fallback applies, while an empty or whitespace value explicitly clears the message
+/// (including any configured fallback).
 /// </summary>
 public record DtoServerSettingsUpdate(
 	bool? FrontendReadOnly,

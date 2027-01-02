@@ -166,6 +166,7 @@ public sealed class AuthPagesTests
 
 	[TestCase("access_denied", "Sign-in was cancelled.")]
 	[TestCase("oauth_failed", "Unable to sign in with that provider. Please try again.")]
+	[TestCase("readonly_admin_only", "The server is in read-only mode. Only administrators can sign in right now.")]
 	[TestCase("dev_login_failed&devError=Dev%20login%20unavailable", "Dev login unavailable")]
 	public async Task LoginPage_ShowsAuthErrors(string errorQuery, string expectedMessage)
 	{

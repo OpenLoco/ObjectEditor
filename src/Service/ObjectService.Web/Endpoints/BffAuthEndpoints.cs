@@ -83,7 +83,12 @@ public static class BffAuthEndpoints
 		var error = context.Request.Query["error"].ToString();
 		if (!string.IsNullOrEmpty(error))
 		{
-			var errorCode = string.Equals(error, "access_denied", StringComparison.Ordinal) ? "access_denied" : "oauth_failed";
+			var errorCode = error switch
+			{
+				"access_denied" => "access_denied",
+				"readonly_admin_only" => "readonly_admin_only",
+				_ => "oauth_failed",
+			};
 			return Results.LocalRedirect($"{LoginPath}?error={errorCode}");
 		}
 

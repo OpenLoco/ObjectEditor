@@ -2,6 +2,7 @@ using Definitions;
 using Definitions.Database;
 using Definitions.DTO;
 using Definitions.ObjectModels.Types;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using ObjectService.RouteHandlers;
 
@@ -35,7 +36,10 @@ public interface IObjectAvailabilityService
 	Task<ObjectAvailabilityBulkOperationResult> BulkSetOverrideAsync(IReadOnlyList<UniqueObjectId> ids, bool? availableOverride, CancellationToken ct);
 }
 
-public sealed class ObjectAvailabilityService(LocoDbContext db, ServerFolderManager sfm) : IObjectAvailabilityService
+public sealed class ObjectAvailabilityService(
+	LocoDbContext db,
+	ServerFolderManager sfm,
+	IOutputCacheStore? outputCache = null) : IObjectAvailabilityService
 {
 	public async Task<IReadOnlyList<DtoObjectAvailability>> ListAsync(CancellationToken ct)
 	{
@@ -76,6 +80,7 @@ public sealed class ObjectAvailabilityService(LocoDbContext db, ServerFolderMana
 
 		ApplyOverride(obj, availableOverride);
 		_ = await db.SaveChangesAsync(ct);
+		await ObjectImageOutputCache.InvalidateAsync(outputCache, ct);
 		return ObjectAvailabilityOperationResult.Ok(Map(obj));
 	}
 
@@ -116,6 +121,7 @@ public sealed class ObjectAvailabilityService(LocoDbContext db, ServerFolderMana
 		}
 
 		_ = await db.SaveChangesAsync(ct);
+		await ObjectImageOutputCache.InvalidateAsync(outputCache, ct);
 
 		var byId = objects.ToDictionary(x => x.Id);
 		var updated = distinctIds.Select(id => Map(byId[id])).ToList();

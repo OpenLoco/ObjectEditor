@@ -45,6 +45,13 @@ public interface IUserService
 
 public class UserService : IUserService
 {
+	/// <summary>
+	/// Serialises the last-admin count and the mutation it guards across all admin-removal paths
+	/// (account deletion and Admin role removal). Without this, two concurrent requests can each
+	/// observe two administrators and both remove an admin, leaving the service with none.
+	/// </summary>
+	private static readonly SemaphoreSlim AdminMutationLock = new(1, 1);
+
 	private readonly LocoDbContext _db;
 	private readonly UserManager<TblUser> _userManager;
 	private readonly RoleManager<TblUserRole> _roleManager;
@@ -132,17 +139,25 @@ public class UserService : IUserService
 			return UserOperationResult<bool>.Problem("You cannot delete your own account from user management.");
 		}
 
-		if (await IsLastAdminAsync(user))
+		await AdminMutationLock.WaitAsync(ct);
+		try
 		{
-			return UserOperationResult<bool>.Problem("Cannot delete the last administrator account.");
-		}
+			if (await IsLastAdminAsync(user))
+			{
+				return UserOperationResult<bool>.Problem("Cannot delete the last administrator account.");
+			}
 
-		_ = await _userManager.UpdateSecurityStampAsync(user);
-		await EraseOwnedDataAsync(user.Id, ct);
-		var result = await _userManager.DeleteAsync(user);
-		return result.Succeeded
-			? UserOperationResult<bool>.Ok(true)
-			: UserOperationResult<bool>.Problem(JoinErrors(result));
+			_ = await _userManager.UpdateSecurityStampAsync(user);
+			await EraseOwnedDataAsync(user.Id, ct);
+			var result = await _userManager.DeleteAsync(user);
+			return result.Succeeded
+				? UserOperationResult<bool>.Ok(true)
+				: UserOperationResult<bool>.Problem(JoinErrors(result));
+		}
+		finally
+		{
+			_ = AdminMutationLock.Release();
+		}
 	}
 
 	public async Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleRoleAsync(UniqueObjectId id, string? role, CancellationToken ct)
@@ -165,29 +180,45 @@ public class UserService : IUserService
 			return UserOperationResult<DtoUserDetailDescriptor>.NotFound();
 		}
 
-		var isInRole = await _userManager.IsInRoleAsync(user, canonicalRoleName);
-		if (isInRole && string.Equals(canonicalRoleName, RoleService.AdminRoleName, StringComparison.Ordinal))
+		var isAdminRole = string.Equals(canonicalRoleName, RoleService.AdminRoleName, StringComparison.Ordinal);
+		if (isAdminRole)
 		{
-			if (GetCallerUserId() == id)
-			{
-				return UserOperationResult<DtoUserDetailDescriptor>.Problem("You cannot remove the Admin role from your own account.");
-			}
-
-			if (await IsLastAdminAsync(user))
-			{
-				return UserOperationResult<DtoUserDetailDescriptor>.Problem("Cannot remove the Admin role from the last administrator.");
-			}
+			await AdminMutationLock.WaitAsync(ct);
 		}
 
-		var result = isInRole
-			? await _userManager.RemoveFromRoleAsync(user, canonicalRoleName)
-			: await _userManager.AddToRoleAsync(user, canonicalRoleName);
-		if (!result.Succeeded)
+		try
 		{
-			return UserOperationResult<DtoUserDetailDescriptor>.Problem(JoinErrors(result));
-		}
+			var isInRole = await _userManager.IsInRoleAsync(user, canonicalRoleName);
+			if (isInRole && isAdminRole)
+			{
+				if (GetCallerUserId() == id)
+				{
+					return UserOperationResult<DtoUserDetailDescriptor>.Problem("You cannot remove the Admin role from your own account.");
+				}
 
-		return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
+				if (await IsLastAdminAsync(user))
+				{
+					return UserOperationResult<DtoUserDetailDescriptor>.Problem("Cannot remove the Admin role from the last administrator.");
+				}
+			}
+
+			var result = isInRole
+				? await _userManager.RemoveFromRoleAsync(user, canonicalRoleName)
+				: await _userManager.AddToRoleAsync(user, canonicalRoleName);
+			if (!result.Succeeded)
+			{
+				return UserOperationResult<DtoUserDetailDescriptor>.Problem(JoinErrors(result));
+			}
+
+			return UserOperationResult<DtoUserDetailDescriptor>.Ok(await BuildDetailAsync(user, ct));
+		}
+		finally
+		{
+			if (isAdminRole)
+			{
+				_ = AdminMutationLock.Release();
+			}
+		}
 	}
 
 	public async Task<UserOperationResult<DtoUserDetailDescriptor>> ToggleClaimAsync(UniqueObjectId id, string? claim, CancellationToken ct)

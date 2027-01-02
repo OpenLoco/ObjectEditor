@@ -2,6 +2,7 @@ using Definitions.Database;
 using Definitions.DTO.Identity;
 using Definitions.Identity;
 using Definitions.Web;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -280,6 +281,55 @@ public class RoleRoutesTest
 		{
 			Assert.That(deleteSelfNow.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 		}
+	}
+
+	[Test]
+	public async Task ConcurrentAdminDeletions_LeaveAtLeastOneAdmin()
+	{
+		using var anon = CreateClient(_factory);
+		using var sysAdmin = CreateClient(_factory, await LoginAdminAsync(anon));
+		var sysMe = await sysAdmin.GetFromJsonAsync<DtoCurrentUser>(ManageMeUrl);
+
+		using var first = CreateClient(_factory, await RegisterAndLoginLocalAsync(anon, "concur1"));
+		using var second = CreateClient(_factory, await RegisterAndLoginLocalAsync(anon, "concur2"));
+		var firstMe = await first.GetFromJsonAsync<DtoCurrentUser>(ManageMeUrl);
+		var secondMe = await second.GetFromJsonAsync<DtoCurrentUser>(ManageMeUrl);
+
+		using (var addFirst = await sysAdmin.PostAsJsonAsync($"/v2/users/{firstMe!.Id}/roles", new DtoUserRoleRequest("Admin")))
+		{
+			Assert.That(addFirst.StatusCode, Is.EqualTo(HttpStatusCode.OK), await addFirst.Content.ReadAsStringAsync());
+		}
+
+		using (var addSecond = await sysAdmin.PostAsJsonAsync($"/v2/users/{secondMe!.Id}/roles", new DtoUserRoleRequest("Admin")))
+		{
+			Assert.That(addSecond.StatusCode, Is.EqualTo(HttpStatusCode.OK), await addSecond.Content.ReadAsStringAsync());
+		}
+
+		// Re-login so the bearer tokens include the newly assigned Admin role.
+		using var firstAdmin = CreateClient(_factory, await LoginLocalAsync(anon, "concur1@example.com", DefaultPassword));
+		using var secondAdmin = CreateClient(_factory, await LoginLocalAsync(anon, "concur2@example.com", DefaultPassword));
+
+		// Remove the bootstrap admin so only the two concurrent targets remain as administrators.
+		using (var removeBootstrap = await firstAdmin.DeleteAsync($"/v2/users/{sysMe!.Id}"))
+		{
+			Assert.That(removeBootstrap.StatusCode, Is.EqualTo(HttpStatusCode.OK), await removeBootstrap.Content.ReadAsStringAsync());
+		}
+
+		var deleteSecond = firstAdmin.DeleteAsync($"/v2/users/{secondMe.Id}");
+		var deleteFirst = secondAdmin.DeleteAsync($"/v2/users/{firstMe.Id}");
+		await Task.WhenAll(deleteSecond, deleteFirst);
+
+		using (deleteSecond)
+		using (deleteFirst)
+		{
+			var statuses = new[] { deleteSecond.Result.StatusCode, deleteFirst.Result.StatusCode };
+			Assert.That(statuses, Does.Contain(HttpStatusCode.OK), "one cross-deletion should succeed");
+		}
+
+		using var scope = _factory.Services.CreateScope();
+		var userManager = scope.ServiceProvider.GetRequiredService<UserManager<TblUser>>();
+		var admins = await userManager.GetUsersInRoleAsync("Admin");
+		Assert.That(admins, Is.Not.Empty, "concurrent admin deletions must never remove every administrator");
 	}
 
 	[Test]

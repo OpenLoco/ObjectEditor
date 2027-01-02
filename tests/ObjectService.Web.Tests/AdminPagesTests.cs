@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Common;
 using Definitions;
 using Definitions.DTO;
@@ -144,6 +145,32 @@ public sealed class AdminPagesTests
 		Assert.That(roleHtml, Does.Contain("Permission claims"));
 		Assert.That(roleHtml, Does.Contain("Revoke tags:manage"));
 		Assert.That(roleHtml, Does.Contain("assigned to 2 user(s)"));
+	}
+
+	[Test]
+	public async Task AdminRolesIndex_RendersOneDeleteFormForMultipleUnusedRoles()
+	{
+		using var factory = CreateFactory(request => request.RequestUri!.AbsolutePath switch
+		{
+			"/v2/roles" => RecordingHandler.Json(new[]
+			{
+				new DtoRoleEntry(1, "Admin"),
+				new DtoRoleEntry(2, "UnusedA"),
+				new DtoRoleEntry(3, "UnusedB"),
+			}),
+			"/v2/roles/1/detail" => RecordingHandler.Json(new DtoRoleDetailDescriptor(1, "Admin", true, [], 1)),
+			"/v2/roles/2/detail" => RecordingHandler.Json(new DtoRoleDetailDescriptor(2, "UnusedA", false, [], 0)),
+			"/v2/roles/3/detail" => RecordingHandler.Json(new DtoRoleDetailDescriptor(3, "UnusedB", false, [], 0)),
+			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
+		});
+		using var client = CreateClient(factory, roles: ["Admin"]);
+
+		var html = await GetHtmlAsync(client, "/manage/roles");
+
+		var deleteFormCount = Regex.Matches(html, "name=\"_handler\"[^>]*value=\"role-delete\"").Count;
+		Assert.That(deleteFormCount, Is.EqualTo(1), "static rendering requires a single form per handler name");
+		Assert.That(Regex.IsMatch(html, "name=\"DeleteInput\\.Id\"[^>]*value=\"2\""), Is.True, "UnusedA delete button must submit its id");
+		Assert.That(Regex.IsMatch(html, "name=\"DeleteInput\\.Id\"[^>]*value=\"3\""), Is.True, "UnusedB delete button must submit its id");
 	}
 
 	[Test]

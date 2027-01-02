@@ -12,6 +12,7 @@ using Definitions.SourceData;
 using Definitions.Web;
 using Index;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using ObjectService.RouteHandlers;
 using System.IO.Hashing;
@@ -126,6 +127,7 @@ public class ObjectQueryService : IObjectQueryService
 	private readonly IHttpContextAccessor _httpContextAccessor;
 	private readonly UserManager<TblUser> _userManager;
 	private readonly IObjectImageCache _imageCache;
+	private readonly IOutputCacheStore? _outputCache;
 
 	public ObjectQueryService(
 		LocoDbContext db,
@@ -134,7 +136,8 @@ public class ObjectQueryService : IObjectQueryService
 		ILoggerFactory loggerFactory,
 		IHttpContextAccessor httpContextAccessor,
 		UserManager<TblUser> userManager,
-		IObjectImageCache imageCache)
+		IObjectImageCache imageCache,
+		IOutputCacheStore? outputCache = null)
 	{
 		_db = db;
 		_sfm = sfm;
@@ -143,6 +146,7 @@ public class ObjectQueryService : IObjectQueryService
 		_httpContextAccessor = httpContextAccessor;
 		_userManager = userManager;
 		_imageCache = imageCache;
+		_outputCache = outputCache;
 	}
 
 	public async Task<IEnumerable<DtoObjectEntry>> ListAsync(UniqueObjectId? callerUserId, CancellationToken ct)
@@ -679,6 +683,7 @@ public class ObjectQueryService : IObjectQueryService
 		obj.AvailabilityOverride = null;
 		obj.Availability = ObjectAvailability.Unavailable;
 		_ = await _db.SaveChangesAsync(ct);
+		await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct);
 
 		_logger.LogInformation(
 			"Removed object {ObjectId} ({Name}): marked unavailable and parked {Count} file(s) under the Objects Removed folder",

@@ -12,6 +12,9 @@ public enum ExternalLoginOutcome
 	AlreadyLinked,
 	LastSignInMethod,
 	NotFound,
+
+	/// <summary>The identity has no linked account and provisioning is disabled (e.g. read-only mode).</summary>
+	ProvisioningDisabled,
 	Failed,
 }
 
@@ -31,7 +34,13 @@ public sealed record ExternalLoginResult(ExternalLoginOutcome Outcome, TblUser? 
 /// </summary>
 public interface IExternalLoginService
 {
-	Task<ExternalLoginResult> FindOrProvisionUserAsync(ExternalIdentity identity, CancellationToken ct = default);
+	/// <summary>
+	/// Finds the user linked to the external identity, creating one when
+	/// <paramref name="allowProvisioning"/> is true. When provisioning is disabled (for example while
+	/// the frontend is read-only) an unknown identity fails with
+	/// <see cref="ExternalLoginOutcome.ProvisioningDisabled"/> and already-linked users still sign in.
+	/// </summary>
+	Task<ExternalLoginResult> FindOrProvisionUserAsync(ExternalIdentity identity, bool allowProvisioning = true, CancellationToken ct = default);
 
 	Task<ExternalLoginResult> LinkAsync(UniqueObjectId userId, ExternalIdentity identity, CancellationToken ct = default);
 
@@ -44,7 +53,7 @@ public sealed class ExternalLoginService(UserManager<TblUser> userManager, IExte
 {
 	private const int MaxUserNameLength = 32;
 
-	public async Task<ExternalLoginResult> FindOrProvisionUserAsync(ExternalIdentity identity, CancellationToken ct = default)
+	public async Task<ExternalLoginResult> FindOrProvisionUserAsync(ExternalIdentity identity, bool allowProvisioning = true, CancellationToken ct = default)
 	{
 		if (!IsValid(identity))
 		{
@@ -55,6 +64,11 @@ public sealed class ExternalLoginService(UserManager<TblUser> userManager, IExte
 		if (existing is not null)
 		{
 			return ExternalLoginResult.Ok(existing);
+		}
+
+		if (!allowProvisioning)
+		{
+			return ExternalLoginResult.Fail(ExternalLoginOutcome.ProvisioningDisabled);
 		}
 
 		// Discord-only users have no email; we never request the email scope or copy provider profile data.

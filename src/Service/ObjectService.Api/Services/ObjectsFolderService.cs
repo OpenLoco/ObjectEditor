@@ -4,6 +4,7 @@ using Definitions.Database;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Types;
 using Index;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using System.IO.Hashing;
 
@@ -18,17 +19,20 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 {
 	private readonly ILogger _ssrLogger;
 	private readonly IObjectImageCache _imageCache;
+	private readonly IOutputCacheStore? _outputCache;
 
 	public ObjectsFolderService(
 		LocoDbContext db,
 		ServerFolderManager sfm,
 		ILogger<ObjectsFolderService> logger,
 		ILoggerFactory loggerFactory,
-		IObjectImageCache imageCache)
+		IObjectImageCache imageCache,
+		IOutputCacheStore? outputCache = null)
 		: base(db, sfm, logger)
 	{
 		_ssrLogger = loggerFactory.CreateLogger("SawyerStreamReader");
 		_imageCache = imageCache;
+		_outputCache = outputCache;
 	}
 
 	public override Task<GameDataImportResult> ImportAsync(string absolutePath, CancellationToken ct)
@@ -148,6 +152,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 
 		datObject.Object.Availability = ResolveAvailability(datObject.Object, fileExists: false);
 		_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+		await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 
 		Logger.LogInformation("Marked object {DisplayName} as unavailable after its file was deleted", entry.DisplayName);
 
@@ -178,6 +183,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			duplicateObj.Availability = ResolveAvailability(duplicateObj, fileExists: true);
 
 			_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+			await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 
 			Logger.LogInformation(
 				"File \"{RelativePath}\" is a duplicate (xxHash3={XxHash3}); keeping the existing object {ObjectId}",
@@ -328,6 +334,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 				}
 
 				_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+				await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 			}
 		}
 
@@ -553,6 +560,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			{
 				tblObject.ObjectSource = ObjectSource.OpenLoco;
 				_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+				await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 			}
 
 			moved++;

@@ -10,6 +10,10 @@
         <p class="lead">Objects that are referenced by scenarios or packs but have not been uploaded to the service yet.</p>
     </div>
     <div class="page-header__actions">
+        @if (_isAdmin)
+        {
+            <a class="btn btn--secondary" href="/manage">Admin dashboard</a>
+        }
         <a class="btn btn--secondary" href="/objects">Back to objects</a>
     </div>
 </div>
@@ -134,9 +138,9 @@ else
     private List<DtoObjectMissingEntry>? _items;
     private bool _loadFailed;
     private bool _isAuthenticated;
+    private bool _isAdmin;
     private bool _isReadOnly;
     private string? _errorMessage;
-    private UniqueObjectId? _pendingDeleteNameCheck;
 
     private bool CanEdit => _isAuthenticated && !_isReadOnly;
 
@@ -144,7 +148,9 @@ else
     {
         if (AuthTask is not null)
         {
-            _isAuthenticated = (await AuthTask).User.Identity?.IsAuthenticated == true;
+            var user = (await AuthTask).User;
+            _isAuthenticated = user.Identity?.IsAuthenticated == true;
+            _isAdmin = user.IsAdmin();
         }
 
         try
@@ -244,7 +250,10 @@ else
         [Required(ErrorMessage = "DAT name is required.")]
         public string? DatName { get; set; }
 
+        [Required(ErrorMessage = "DAT checksum is required.")]
+        [Range(1, uint.MaxValue, ErrorMessage = "DAT checksum cannot be 0.")]
         public uint? DatChecksum { get; set; }
+
         public ObjectType ObjectType { get; set; }
     }
 

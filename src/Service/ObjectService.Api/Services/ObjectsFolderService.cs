@@ -4,6 +4,7 @@ using Definitions.Database;
 using Definitions.ObjectModels;
 using Definitions.ObjectModels.Types;
 using Index;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 using System.IO.Hashing;
 
@@ -18,17 +19,20 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 {
 	private readonly ILogger _ssrLogger;
 	private readonly IObjectImageCache _imageCache;
+	private readonly IOutputCacheStore? _outputCache;
 
 	public ObjectsFolderService(
 		LocoDbContext db,
 		ServerFolderManager sfm,
 		ILogger<ObjectsFolderService> logger,
 		ILoggerFactory loggerFactory,
-		IObjectImageCache imageCache)
+		IObjectImageCache imageCache,
+		IOutputCacheStore? outputCache = null)
 		: base(db, sfm, logger)
 	{
 		_ssrLogger = loggerFactory.CreateLogger("SawyerStreamReader");
 		_imageCache = imageCache;
+		_outputCache = outputCache;
 	}
 
 	public override Task<GameDataImportResult> ImportAsync(string absolutePath, CancellationToken ct)
@@ -146,8 +150,9 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			return new GameDataImportResult(GameDataImportStatus.Removed, $"Removed {entry.DisplayName} from the index (no database row)", entry);
 		}
 
-		datObject.Object.Availability = ObjectAvailability.Unavailable;
+		datObject.Object.Availability = ResolveAvailability(datObject.Object, fileExists: false);
 		_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+		await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 
 		Logger.LogInformation("Marked object {DisplayName} as unavailable after its file was deleted", entry.DisplayName);
 
@@ -173,10 +178,12 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			duplicateObj!.ModifiedDate = entry.ModifiedDate;
 
 			// A file that reappears (e.g. restored from the Removed folder) makes the object available
-			// again - unless it is non-Custom content (vanilla/OpenLoco are never available).
-			duplicateObj.Availability = ObjectAvailabilityRules.ForFile(duplicateObj.ObjectSource, fileExists: true);
+			// again - unless it is non-Custom content (vanilla/OpenLoco are never available) or an
+			// administrator has persisted an availability override.
+			duplicateObj.Availability = ResolveAvailability(duplicateObj, fileExists: true);
 
 			_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+			await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 
 			Logger.LogInformation(
 				"File \"{RelativePath}\" is a duplicate (xxHash3={XxHash3}); keeping the existing object {ObjectId}",
@@ -323,10 +330,11 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			{
 				foreach (var row in rows)
 				{
-					row.Object.Availability = ObjectAvailability.Unavailable;
+					row.Object.Availability = ResolveAvailability(row.Object, fileExists: false);
 				}
 
 				_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+				await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 			}
 		}
 
@@ -360,6 +368,18 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			$"Object {entry.DisplayName} could not be loaded and was moved to the Removed folder",
 			entry);
 	}
+
+	/// <summary>
+	/// The effective availability for an object row: non-Custom content is always unavailable, an
+	/// administrator override persists across disk reconciliation, and otherwise the disk-derived rule
+	/// applies.
+	/// </summary>
+	private static ObjectAvailability ResolveAvailability(DbFileObject row, bool fileExists)
+		=> row.ObjectSource != ObjectSource.Custom
+			? ObjectAvailability.Unavailable
+			: row is TblObject { AvailabilityOverride: { } forced }
+				? (forced ? ObjectAvailability.Available : ObjectAvailability.Unavailable)
+				: ObjectAvailabilityRules.ForFile(row.ObjectSource, fileExists);
 
 	/// <summary>
 	/// Reassesses the Objects folder against the object index and database: stale index entries are
@@ -540,6 +560,7 @@ public sealed class ObjectsFolderService : GameDataFolderServiceBase
 			{
 				tblObject.ObjectSource = ObjectSource.OpenLoco;
 				_ = await Db.SaveChangesAsync(ct).ConfigureAwait(false);
+				await ObjectImageOutputCache.InvalidateAsync(_outputCache, ct).ConfigureAwait(false);
 			}
 
 			moved++;

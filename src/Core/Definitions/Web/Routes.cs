@@ -22,6 +22,8 @@ public static class Routes
 	public const string ImageMetadata = "/metadata";
 	public const string Missing = "/missing";
 	public const string Mine = "/mine";
+	public const string Availability = "/availability";
+	public const string Bulk = "/bulk";
 
 	// packs
 	public const string ObjectPacks = "/objectpacks";
@@ -86,6 +88,8 @@ public static class Routes
 	public const string Descriptor = "/descriptor";
 	public const string Server = "/server";
 	public const string Status = "/status";
+	public const string Settings = "/settings";
+	public const string ServerSettings = Server + Settings;
 	public const string Diagnostics = "/diagnostics";
 	public const string ServerDiagnostics = Server + Diagnostics;
 

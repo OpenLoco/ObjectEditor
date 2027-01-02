@@ -45,6 +45,14 @@ public sealed class ObjectServiceApiClient(
 	public Task<DtoServerDiagnostics> GetServerDiagnosticsAsync(CancellationToken cancellationToken = default)
 		=> GetRequiredAsync<DtoServerDiagnostics>(Routes.Prefix + Routes.ServerDiagnostics, cancellationToken);
 
+	// ---- admin server settings (read-only mode, maintenance message) ----
+
+	public Task<DtoServerSettings> GetServerSettingsAsync(CancellationToken cancellationToken = default)
+		=> GetRequiredWithSessionAsync<DtoServerSettings>(V2 + Routes.ServerSettings, cancellationToken);
+
+	public Task<DtoServerSettings> UpdateServerSettingsAsync(DtoServerSettingsUpdate request, CancellationToken cancellationToken = default)
+		=> PutRequiredAsync<DtoServerSettings>(V2 + Routes.ServerSettings, request, cancellationToken);
+
 	// ---- objects ----
 
 	public Task<IReadOnlyList<DtoObjectEntry>> ListObjectsAsync(CancellationToken cancellationToken = default)
@@ -75,6 +83,29 @@ public sealed class ObjectServiceApiClient(
 
 	public Task<DtoObjectImageMetadata?> GetObjectImageMetadataAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
 		=> GetOptionalAsync<DtoObjectImageMetadata>($"{V2}{Routes.Objects}/{id}{Routes.Images}{Routes.ImageMetadata}", cancellationToken);
+
+	// ---- admin object availability overrides ----
+
+	public Task<IReadOnlyList<DtoObjectAvailability>> ListObjectAvailabilityAsync(CancellationToken cancellationToken = default)
+		=> GetAllWithSessionAsync<DtoObjectAvailability>(V2 + Routes.Objects + Routes.Availability, cancellationToken);
+
+	public Task<DtoObjectAvailability?> GetObjectAvailabilityAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
+		=> GetOptionalWithSessionAsync<DtoObjectAvailability>($"{V2}{Routes.Objects}{Routes.Availability}/{id}", cancellationToken);
+
+	public Task<DtoObjectAvailability?> SetObjectAvailabilityAsync(UniqueObjectId id, bool? availableOverride, CancellationToken cancellationToken = default)
+		=> PutOptionalAsync<DtoObjectAvailability>(
+			$"{V2}{Routes.Objects}{Routes.Availability}/{id}",
+			new DtoObjectAvailabilityUpdate(availableOverride),
+			cancellationToken);
+
+	public async Task<DtoObjectAvailabilityBulkResult> BulkSetObjectAvailabilityAsync(IReadOnlyList<UniqueObjectId> objectIds, bool? availableOverride, CancellationToken cancellationToken = default)
+	{
+		using var response = await SendAsync(
+			() => JsonRequest(HttpMethod.Post, $"{V2}{Routes.Objects}{Routes.Availability}{Routes.Bulk}", new DtoObjectAvailabilityBulkUpdate(objectIds, availableOverride)),
+			requiresSession: true,
+			cancellationToken);
+		return await ReadRequiredAsync<DtoObjectAvailabilityBulkResult>(response, cancellationToken);
+	}
 
 	// ---- object packs ----
 
@@ -306,6 +337,21 @@ public sealed class ObjectServiceApiClient(
 	public Task<IReadOnlyList<DtoRoleEntry>> ListRolesAsync(CancellationToken cancellationToken = default)
 		=> GetListAsync<DtoRoleEntry>(V2 + Routes.Roles, cancellationToken);
 
+	public Task<DtoRoleDetailDescriptor?> GetRoleDetailAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
+		=> GetOptionalWithSessionAsync<DtoRoleDetailDescriptor>($"{V2}{Routes.Roles}/{id}{Routes.Detail}", cancellationToken);
+
+	public Task<DtoRoleDetailDescriptor> CreateRoleAsync(string name, CancellationToken cancellationToken = default)
+		=> PostAsync<DtoRoleDetailDescriptor>(V2 + Routes.Roles, new DtoRoleCreateRequest(name), cancellationToken);
+
+	public Task<DtoRoleDetailDescriptor?> RenameRoleAsync(UniqueObjectId id, string name, CancellationToken cancellationToken = default)
+		=> PutOptionalAsync<DtoRoleDetailDescriptor>($"{V2}{Routes.Roles}/{id}", new DtoRoleUpdateRequest(name), cancellationToken);
+
+	public Task<bool> DeleteRoleAsync(UniqueObjectId id, CancellationToken cancellationToken = default)
+		=> TryDeleteAsync($"{V2}{Routes.Roles}/{id}", cancellationToken);
+
+	public Task<DtoRoleDetailDescriptor> ToggleRoleClaimAsync(UniqueObjectId id, string claim, CancellationToken cancellationToken = default)
+		=> PostAsync<DtoRoleDetailDescriptor>($"{V2}{Routes.Roles}/{id}{Routes.ClaimsSubRoute}", new DtoRoleClaimRequest(claim), cancellationToken);
+
 	// ---- external sign-in (OAuth2) and account management ----
 
 	public Task<IReadOnlyList<DtoExternalProviderDescriptor>> GetExternalProvidersAsync(CancellationToken cancellationToken = default)
@@ -469,9 +515,36 @@ public sealed class ObjectServiceApiClient(
 	}
 
 	private async Task<T?> PutAsync<T>(string uri, object body, CancellationToken cancellationToken) where T : class
+		=> await PutOptionalAsync<T>(uri, body, cancellationToken);
+
+	private async Task<T> PutRequiredAsync<T>(string uri, object body, CancellationToken cancellationToken)
+	{
+		using var response = await SendAsync(() => JsonRequest(HttpMethod.Put, uri, body), requiresSession: true, cancellationToken);
+		return await ReadRequiredAsync<T>(response, cancellationToken);
+	}
+
+	private async Task<T?> PutOptionalAsync<T>(string uri, object body, CancellationToken cancellationToken) where T : class
 	{
 		using var response = await SendAsync(() => JsonRequest(HttpMethod.Put, uri, body), requiresSession: true, cancellationToken);
 		return await ReadOptionalAsync<T>(response, cancellationToken);
+	}
+
+	private async Task<T> GetRequiredWithSessionAsync<T>(string uri, CancellationToken cancellationToken)
+	{
+		using var response = await SendAsync(() => JsonRequest(HttpMethod.Get, uri), requiresSession: true, cancellationToken);
+		return await ReadRequiredAsync<T>(response, cancellationToken);
+	}
+
+	private async Task<T?> GetOptionalWithSessionAsync<T>(string uri, CancellationToken cancellationToken) where T : class
+	{
+		using var response = await SendAsync(() => JsonRequest(HttpMethod.Get, uri), requiresSession: true, cancellationToken);
+		return await ReadOptionalAsync<T>(response, cancellationToken);
+	}
+
+	private async Task<IReadOnlyList<T>> GetAllWithSessionAsync<T>(string uri, CancellationToken cancellationToken)
+	{
+		using var response = await SendAsync(() => JsonRequest(HttpMethod.Get, uri), requiresSession: true, cancellationToken);
+		return await ReadListAsync<T>(response, cancellationToken);
 	}
 
 	private async Task<bool> TryDeleteAsync(string uri, CancellationToken cancellationToken)

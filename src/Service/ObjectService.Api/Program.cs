@@ -59,6 +59,7 @@ builder.Services.AddOutputCache(options =>
 	options.SizeLimit = 64L * 1024 * 1024;
 	options.AddPolicy("ObjectImages", policy => policy
 		.Expire(TimeSpan.FromHours(24))
+		.Tag(ObjectImageOutputCache.Tag)
 		.SetVaryByRouteValue("id", "imageId"));
 });
 

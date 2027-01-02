@@ -111,6 +111,12 @@ public class LocoDbContext : IdentityDbContext<TblUser, TblUserRole, UniqueObjec
 
 	#endregion
 
+	#region ServerSettings
+
+	public DbSet<TblServerSetting> ServerSettings => Set<TblServerSetting>();
+
+	#endregion
+
 	#region UserData
 
 	public DbSet<TblUserAuthor> UserAuthors => Set<TblUserAuthor>();
@@ -213,6 +219,13 @@ public class LocoDbContext : IdentityDbContext<TblUser, TblUserRole, UniqueObjec
 			_ = e.Property(x => x.CodeChallengeMethod).HasMaxLength(16);
 			_ = e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
 			_ = e.HasIndex(x => x.ExpiresAtUtc);
+		});
+
+		_ = modelBuilder.Entity<TblServerSetting>(e =>
+		{
+			_ = e.HasKey(x => x.Key);
+			_ = e.Property(x => x.Key).HasMaxLength(128);
+			_ = e.Property(x => x.Value).HasMaxLength(1024);
 		});
 	}
 

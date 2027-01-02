@@ -178,7 +178,12 @@ public abstract class GameDataFolderServiceBase : IGameDataFileService
 				continue;
 			}
 
-			var availability = ObjectAvailabilityRules.ForFile(row.ObjectSource, File.Exists(fullPath));
+			var fileExists = File.Exists(fullPath);
+			var availability = row.ObjectSource != ObjectSource.Custom
+				? ObjectAvailability.Unavailable
+				: row is TblObject { AvailabilityOverride: { } forced }
+					? (forced ? ObjectAvailability.Available : ObjectAvailability.Unavailable)
+					: ObjectAvailabilityRules.ForFile(row.ObjectSource, fileExists);
 			if (row.Availability != availability)
 			{
 				row.Availability = availability;

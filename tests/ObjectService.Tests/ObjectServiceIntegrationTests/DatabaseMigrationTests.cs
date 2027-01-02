@@ -94,6 +94,7 @@ public class DatabaseMigrationTests
 				Assert.That(tables, Does.Contain("UserAuthors"));
 				Assert.That(tables, Does.Contain("UserObjectLikes"));
 				Assert.That(tables, Does.Contain("IdentityHandoffCodes"));
+				Assert.That(tables, Does.Contain("ServerSettings"));
 				Assert.That(tables, Does.Contain(MigrationInitializer.HistoryTableName));
 				Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
 			}

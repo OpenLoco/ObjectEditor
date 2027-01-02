@@ -1,6 +1,8 @@
 using Definitions.DTO;
 using Definitions.Web;
+using Microsoft.AspNetCore.Mvc;
 using ObjectService.RouteHandlers.TableHandlers;
+using ObjectService.Services;
 
 namespace ObjectService.RouteHandlers;
 
@@ -28,10 +30,8 @@ public static class RouteBuilderExtensions
 
 		// Public capability route. Clients (e.g. the Object Editor) query this to discover whether
 		// the server is in read-only mode before attempting writes that would otherwise be rejected.
-		_ = publicGroup.MapGet(Routes.Server + Routes.Status, (IConfiguration config) =>
-			Results.Ok(new DtoServerStatus(
-				config.GetValue<bool?>("ObjectService:FrontendReadOnly") ?? false,
-				config.GetValue<bool?>("ObjectService:BackendReadOnly") ?? false)));
+		_ = publicGroup.MapGet(Routes.Server + Routes.Status, async ([FromServices] IServerSettingsService settings, CancellationToken ct) =>
+			Results.Ok(await settings.GetStatusAsync(ct)));
 
 		// Authenticated write routes for general data (any authenticated user)
 		var authGroup = v2.MapGroup(string.Empty).RequireAuthorization();
@@ -60,12 +60,16 @@ public static class RouteBuilderExtensions
 		var ownerGroup = v2.MapGroup(string.Empty).RequireAuthorization("CanEditObject");
 		MapWriteHandler(new ObjectRouteHandler(), ownerGroup, config);
 
-		// Identity routes: reads need any authenticated user, writes are admin-only
+		// Identity routes: reads need any authenticated user, writes are admin-only. Identity/role
+		// maintenance is explicitly allowed even when BackendReadOnly is enabled.
 		MapHandler(new UserRouteHandler(), authGroup, config);
 		MapHandler(new RoleRouteHandler(), authGroup, config);
 		var adminGroup = v2.MapGroup(string.Empty).RequireAuthorization("AdminOnly");
-		MapWriteHandler(new UserRouteHandler(), adminGroup, config);
-		MapWriteHandler(new RoleRouteHandler(), adminGroup, config);
+		MapWriteHandler(new UserRouteHandler(), adminGroup, config, allowWhenReadOnly: true);
+		MapWriteHandler(new RoleRouteHandler(), adminGroup, config, allowWhenReadOnly: true);
+
+		// Admin-only runtime server settings, always reachable so read-only mode can be turned back off.
+		ServerSettingsRouteHandler.MapRoutes(v2);
 
 		return v2;
 	}
@@ -73,6 +77,6 @@ public static class RouteBuilderExtensions
 	private static void MapHandler(ITableRouteHandler handler, IEndpointRouteBuilder group, IConfiguration config)
 		=> BaseTableRouteHandler.MapRoutes(handler, group, config);
 
-	private static void MapWriteHandler(ITableRouteHandler handler, IEndpointRouteBuilder group, IConfiguration config, string? createPolicy = null, string? modifyPolicy = null)
-		=> BaseTableRouteHandler.MapWriteRoutes(handler, group, config, createPolicy, modifyPolicy);
+	private static void MapWriteHandler(ITableRouteHandler handler, IEndpointRouteBuilder group, IConfiguration config, string? createPolicy = null, string? modifyPolicy = null, bool allowWhenReadOnly = false)
+		=> BaseTableRouteHandler.MapWriteRoutes(handler, group, config, createPolicy, modifyPolicy, allowWhenReadOnly);
 }

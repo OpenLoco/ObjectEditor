@@ -166,6 +166,7 @@ public sealed class AuthPagesTests
 
 	[TestCase("access_denied", "Sign-in was cancelled.")]
 	[TestCase("oauth_failed", "Unable to sign in with that provider. Please try again.")]
+	[TestCase("readonly_admin_only", "The server is in read-only mode. Only administrators can sign in right now.")]
 	[TestCase("dev_login_failed&devError=Dev%20login%20unavailable", "Dev login unavailable")]
 	public async Task LoginPage_ShowsAuthErrors(string errorQuery, string expectedMessage)
 	{
@@ -191,7 +192,7 @@ public sealed class AuthPagesTests
 	}
 
 	[Test]
-	public async Task LoginPage_ReadOnlyMode_DisablesActionsAndShowsWarning()
+	public async Task LoginPage_ReadOnlyMode_AllowsAdminSignInButDisablesRegistration()
 	{
 		using var factory = CreateFactory();
 		factory.ServerStatus = new DtoServerStatus(FrontendReadOnly: true, BackendReadOnly: false);
@@ -199,9 +200,88 @@ public sealed class AuthPagesTests
 		var html = await GetHtmlAsync(factory, "/account/login");
 
 		Assert.That(html, Does.Contain("The server is in read-only mode."));
-		Assert.That(Regex.IsMatch(html, "auth-provider--discord[^>]*\\bdisabled\\b"), Is.True);
-		Assert.That(Regex.IsMatch(html, "<button[^>]*\\bdisabled\\b[^>]*>Log in</button>"), Is.True);
-		Assert.That(Regex.IsMatch(html, "<button[^>]*\\bdisabled\\b[^>]*>Log in as developer</button>"), Is.True);
+		Assert.That(html, Does.Contain("Only administrators can sign in while read-only mode is enabled."));
+		Assert.That(Regex.IsMatch(html, "auth-provider--discord[^>]*\\bdisabled\\b"), Is.False, "administrators may need an external provider to sign in");
+		Assert.That(Regex.IsMatch(html, "<button[^>]*\\bdisabled\\b[^>]*>Log in</button>"), Is.False, "admin email login must stay enabled");
+		Assert.That(Regex.IsMatch(html, "<button[^>]*\\bdisabled\\b[^>]*>Log in as developer</button>"), Is.False);
+
+		var registerHtml = await GetHtmlAsync(factory, "/account/login?mode=register");
+		Assert.That(registerHtml, Does.Contain("Registration is not available right now."));
+		Assert.That(Regex.IsMatch(registerHtml, "auth-provider--discord[^>]*\\bdisabled\\b"), Is.True);
+		Assert.That(Regex.IsMatch(registerHtml, "<button[^>]*\\bdisabled\\b[^>]*>Create account</button>"), Is.True);
+	}
+
+	static async Task<(HttpResponseMessage Response, BffSessionStore Store)> PostLoginAsync(BffEndpointsFactory factory, HttpClient client)
+	{
+		using var getResponse = await client.GetAsync("/account/login?returnUrl=%2Fobjects");
+		Assert.That(getResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+		var html = WebUtility.HtmlDecode(await getResponse.Content.ReadAsStringAsync());
+		var tokenMatch = Regex.Match(html, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"");
+		Assert.That(tokenMatch.Success, Is.True);
+		var cookies = getResponse.Headers.TryGetValues("Set-Cookie", out var setCookies)
+			? string.Join("; ", setCookies.Select(c => c.Split(';', 2)[0]))
+			: string.Empty;
+
+		using var request = new HttpRequestMessage(HttpMethod.Post, "/account/login?returnUrl=%2Fobjects")
+		{
+			Content = new FormUrlEncodedContent(new Dictionary<string, string>
+			{
+				["_handler"] = "login",
+				["__RequestVerificationToken"] = tokenMatch.Groups[1].Value,
+				["LoginInput.Email"] = "login@example.com",
+				["LoginInput.Password"] = "secret123",
+			}),
+		};
+		request.Headers.Add("Cookie", cookies);
+
+		var response = await client.SendAsync(request);
+		return (response, factory.Services.GetRequiredService<BffSessionStore>());
+	}
+
+	[Test]
+	public async Task LoginPost_ReadOnlyMode_RejectsNonAdminAndClearsSession()
+	{
+		using var factory = CreateFactory(request => request.RequestUri!.AbsolutePath switch
+		{
+			"/v2/identity/external/providers" => RecordingHandler.Json(DiscordAndTestProviders),
+			"/v2/identity/login" => RecordingHandler.Json(new TokenResponse("Bearer", "api-token", 3600, "api-refresh")),
+			"/v2/identity/manage/me" => RecordingHandler.Json(TestFactory.User(userName: "regular")),
+			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
+		});
+		factory.ServerStatus = new DtoServerStatus(FrontendReadOnly: true, BackendReadOnly: false);
+		using var client = CreateClient(factory);
+
+		var (response, store) = await PostLoginAsync(factory, client);
+
+		using (response)
+		{
+			Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "non-admin sign-in is rejected without redirecting");
+			var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+			Assert.That(html, Does.Contain("Only administrators can sign in right now."));
+			Assert.That(store.Count, Is.EqualTo(0), "no session must be created for a non-admin in read-only mode");
+		}
+	}
+
+	[Test]
+	public async Task LoginPost_ReadOnlyMode_AllowsAdminSignIn()
+	{
+		using var factory = CreateFactory(request => request.RequestUri!.AbsolutePath switch
+		{
+			"/v2/identity/external/providers" => RecordingHandler.Json(DiscordAndTestProviders),
+			"/v2/identity/login" => RecordingHandler.Json(new TokenResponse("Bearer", "api-token", 3600, "api-refresh")),
+			"/v2/identity/manage/me" => RecordingHandler.Json(TestFactory.User(userName: "admin", roles: ["Admin"])),
+			_ => new HttpResponseMessage(HttpStatusCode.NotFound),
+		});
+		factory.ServerStatus = new DtoServerStatus(FrontendReadOnly: true, BackendReadOnly: false);
+		using var client = CreateClient(factory);
+
+		var (response, store) = await PostLoginAsync(factory, client);
+
+		using (response)
+		{
+			AssertRedirect(response, "/objects");
+			Assert.That(store.Count, Is.EqualTo(1), "an administrator must always be able to sign in and turn read-only mode off");
+		}
 	}
 
 	[Test]

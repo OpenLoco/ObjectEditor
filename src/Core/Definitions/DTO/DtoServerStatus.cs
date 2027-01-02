@@ -12,11 +12,13 @@ namespace Definitions.DTO;
 /// </param>
 public record DtoServerStatus(
 	bool FrontendReadOnly,
-	bool BackendReadOnly)
+	bool BackendReadOnly,
+	string? MaintenanceMessage = null)
 {
 	/// <summary>
-	/// True when the server accepts no writes. A frontend read-only server also hides the login
-	/// flow the editor uses to authenticate, so both flags are treated as read-only for uploads.
+	/// True when the server accepts no writes. A frontend read-only server also limits the login
+	/// flow the editor uses to authenticate to administrators only, so both flags are treated as
+	/// read-only for uploads.
 	/// </summary>
 	public bool IsReadOnly => FrontendReadOnly || BackendReadOnly;
 }

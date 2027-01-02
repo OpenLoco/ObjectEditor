@@ -1,3 +1,4 @@
+using Definitions.DTO;
 using Definitions.DTO.Identity;
 using NUnit.Framework;
 using ObjectService.Tests.Integration;
@@ -77,6 +78,17 @@ public class PublicRouteAuthorizationTest
 			(HttpMethod.Post, "/v2/licences", JsonContent.Create(new object())),
 			(HttpMethod.Post, LinkUrl, null),
 			(HttpMethod.Post, ExchangeUrl, JsonContent.Create(new object())),
+			(HttpMethod.Get, "/v2/server/settings", null),
+			(HttpMethod.Put, "/v2/server/settings", JsonContent.Create(new DtoServerSettingsUpdate(true, true, null))),
+			(HttpMethod.Get, "/v2/objects/availability", null),
+			(HttpMethod.Get, "/v2/objects/availability/1", null),
+			(HttpMethod.Put, "/v2/objects/availability/1", JsonContent.Create(new DtoObjectAvailabilityUpdate(true))),
+			(HttpMethod.Post, "/v2/objects/availability/bulk", JsonContent.Create(new DtoObjectAvailabilityBulkUpdate([1], true))),
+			(HttpMethod.Post, "/v2/roles", JsonContent.Create(new DtoRoleCreateRequest("x"))),
+			(HttpMethod.Put, "/v2/roles/1", JsonContent.Create(new DtoRoleUpdateRequest("x"))),
+			(HttpMethod.Delete, "/v2/roles/1", null),
+			(HttpMethod.Get, "/v2/roles/1/detail", null),
+			(HttpMethod.Post, "/v2/roles/1/claims", JsonContent.Create(new DtoRoleClaimRequest("tags:manage"))),
 		};
 
 		foreach (var (method, route, body) in requests)
@@ -111,6 +123,10 @@ public class PublicRouteAuthorizationTest
 		Assert.That(pathKeys, Does.Contain("/v2/identity/manage/export"));
 		Assert.That(pathKeys, Does.Contain("/v2/objects/{id}/like"));
 		Assert.That(pathKeys, Does.Contain("/v2/me/likes"));
+		Assert.That(pathKeys, Does.Contain("/v2/server/settings"));
+		Assert.That(pathKeys, Does.Contain("/v2/objects/availability"));
+		Assert.That(pathKeys, Does.Contain("/v2/objects/availability/{id}"));
+		Assert.That(pathKeys, Does.Contain("/v2/roles/{id}/detail"));
 
 		// The document declares bearer authentication.
 		Assert.That(doc.RootElement.GetProperty("components").TryGetProperty("securitySchemes", out var schemes), Is.True);

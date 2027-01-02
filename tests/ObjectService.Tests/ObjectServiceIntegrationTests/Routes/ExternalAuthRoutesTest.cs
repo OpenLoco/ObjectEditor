@@ -1,3 +1,5 @@
+using Definitions.Database;
+using Definitions.DTO;
 using Definitions.DTO.Identity;
 using Definitions.Web;
 using Microsoft.AspNetCore.Identity;
@@ -130,6 +132,63 @@ public class ExternalAuthRoutesTest
 		Assert.That(firstUser, Is.Not.Null);
 		Assert.That(secondUser, Is.Not.Null);
 		Assert.That(secondUser!.Id, Is.EqualTo(firstUser!.Id));
+	}
+
+	[Test]
+	public async Task LoginFlow_WhenFrontendReadOnly_DoesNotProvisionButAllowsAlreadyLinkedAdmin()
+	{
+		// Link and promote an administrator identity while the service is still writable.
+		using var adminClient = CreateClient();
+		var adminToken = await LoginWithStubAsync(adminClient, "test-user-1");
+		adminClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+		var me = await adminClient.GetFromJsonAsync<DtoCurrentUser>(ManageMeUrl);
+		Assert.That(me, Is.Not.Null);
+
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var userManager = scope.ServiceProvider.GetRequiredService<UserManager<TblUser>>();
+			var user = await userManager.FindByIdAsync(Convert.ToString(me!.Id, System.Globalization.CultureInfo.InvariantCulture));
+			Assert.That(user, Is.Not.Null);
+			var added = await userManager.AddToRoleAsync(user!, "Admin");
+			Assert.That(added.Succeeded, Is.True, string.Join("; ", added.Errors.Select(e => e.Description)));
+		}
+
+		using var anon = CreateClient();
+		using var systemAdmin = ExternalAuthTestHelpers.CreateClient(_factory, await LoginAdminAsync(anon));
+		using (var enable = await systemAdmin.PutAsJsonAsync(
+			Definitions.Web.Routes.Prefix + Definitions.Web.Routes.ServerSettings,
+			new DtoServerSettingsUpdate(FrontendReadOnly: true, BackendReadOnly: null, MaintenanceMessage: null)))
+		{
+			Assert.That(enable.StatusCode, Is.EqualTo(HttpStatusCode.OK), await enable.Content.ReadAsStringAsync());
+		}
+
+		// A brand new external identity must be rejected without creating an account.
+		using var newUserClient = CreateClient();
+		using (var denied = await CompleteAuthorizeAsync(newUserClient, ChallengeUrl, "test-user-2"))
+		{
+			Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+			var location = denied.Headers.Location!;
+			Assert.That(location.GetLeftPart(UriPartial.Path), Is.EqualTo(ExternalAuthIntegrationFactory.BffCallbackUri));
+			Assert.That(GetQueryValue(location, ExternalAuthConstants.ErrorQueryKey), Is.EqualTo("readonly_admin_only"));
+			Assert.That(GetQueryValue(location, "code"), Is.Null);
+		}
+
+		using (var scope = _factory.Services.CreateScope())
+		{
+			var userManager = scope.ServiceProvider.GetRequiredService<UserManager<TblUser>>();
+			Assert.That(await userManager.FindByLoginAsync(ExternalAuthConstants.LoginProviderTest, "test-user-2"), Is.Null);
+		}
+
+		// The already-linked administrator can still sign in.
+		using var adminAgain = CreateClient();
+		using (var allowed = await CompleteAuthorizeAsync(adminAgain, ChallengeUrl, "test-user-1"))
+		{
+			Assert.That(allowed.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+			var location = allowed.Headers.Location!;
+			Assert.That(location.GetLeftPart(UriPartial.Path), Is.EqualTo(ExternalAuthIntegrationFactory.BffCallbackUri));
+			Assert.That(GetQueryValue(location, ExternalAuthConstants.ErrorQueryKey), Is.Null);
+			Assert.That(GetQueryValue(location, "code"), Is.Not.Null.And.Not.Empty);
+		}
 	}
 
 	[Test]

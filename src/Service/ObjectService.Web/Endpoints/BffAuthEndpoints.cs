@@ -67,7 +67,8 @@ public static class BffAuthEndpoints
 
 	private static async Task<IResult> CallbackAsync(
 		HttpContext context,
-		BffAccountService accounts)
+		BffAccountService accounts,
+		ObjectServiceApiClient api)
 	{
 		context.Response.Headers.CacheControl = "no-store";
 		var stateCookie = context.Request.Cookies[BffOAuthState.CookieName];
@@ -82,7 +83,12 @@ public static class BffAuthEndpoints
 		var error = context.Request.Query["error"].ToString();
 		if (!string.IsNullOrEmpty(error))
 		{
-			var errorCode = string.Equals(error, "access_denied", StringComparison.Ordinal) ? "access_denied" : "oauth_failed";
+			var errorCode = error switch
+			{
+				"access_denied" => "access_denied",
+				"readonly_admin_only" => "readonly_admin_only",
+				_ => "oauth_failed",
+			};
 			return Results.LocalRedirect($"{LoginPath}?error={errorCode}");
 		}
 
@@ -92,13 +98,32 @@ public static class BffAuthEndpoints
 			return Results.LocalRedirect($"{LoginPath}?error=oauth_failed");
 		}
 
+		BffSession session;
 		try
 		{
-			_ = await accounts.ExchangeExternalCodeAsync(handoffCode, context.RequestAborted);
+			session = await accounts.ExchangeExternalCodeAsync(handoffCode, context.RequestAborted);
 		}
 		catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
 		{
 			return Results.LocalRedirect($"{LoginPath}?error=oauth_failed");
+		}
+
+		try
+		{
+			var status = await api.GetServerStatusAsync(context.RequestAborted);
+			if (status.FrontendReadOnly && !session.User.Roles.Contains(WebPermissions.AdminRole, StringComparer.Ordinal))
+			{
+				accounts.RevokeSession(session);
+				return Results.LocalRedirect($"{LoginPath}?error=readonly_admin_only");
+			}
+		}
+		catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+		{
+			if (!session.User.Roles.Contains(WebPermissions.AdminRole, StringComparer.Ordinal))
+			{
+				accounts.RevokeSession(session);
+				return Results.LocalRedirect($"{LoginPath}?error=oauth_failed");
+			}
 		}
 
 		return Results.LocalRedirect(ProxyEndpoints.GetLocalUrl(state.ReturnUrl, DefaultReturnUrl));

@@ -17,9 +17,27 @@ public static class CurrentUserMapper
 		var roles = (await userManager.GetRolesAsync(user))
 			.OrderBy(r => r, StringComparer.Ordinal)
 			.ToArray();
-		var permissions = (await userManager.GetClaimsAsync(user))
+		var directPermissions = (await userManager.GetClaimsAsync(user))
 			.Where(c => string.Equals(c.Type, LocoPermissions.ClaimType, StringComparison.Ordinal))
-			.Select(c => c.Value)
+			.Select(c => c.Value);
+		var roleNames = roles.ToList();
+		var roleIds = roleNames.Count == 0
+			? []
+			: await db.Roles
+				.AsNoTracking()
+				.Where(r => r.Name != null && roleNames.Contains(r.Name))
+				.Select(r => r.Id)
+				.ToListAsync(ct);
+		var rolePermissions = roleIds.Count == 0
+			? []
+			: await db.RoleClaims
+				.AsNoTracking()
+				.Where(rc => rc.ClaimType == LocoPermissions.ClaimType && roleIds.Contains(rc.RoleId))
+				.Select(rc => rc.ClaimValue)
+				.Where(v => v != null)
+				.ToListAsync(ct);
+		var permissions = directPermissions
+			.Concat(rolePermissions.Select(v => v!))
 			.Distinct(StringComparer.Ordinal)
 			.OrderBy(v => v, StringComparer.Ordinal)
 			.ToArray();

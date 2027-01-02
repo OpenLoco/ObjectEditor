@@ -46,6 +46,42 @@ public class ExternalLoginServiceTests
 		}
 	}
 
+	[Test]
+	public async Task FindOrProvision_WhenProvisioningDisabled_RejectsUnknownIdentityWithoutCreatingUser()
+	{
+		using var host = await ExternalAuthTestHost.CreateAsync();
+
+		var result = await host.LoginService.FindOrProvisionUserAsync(
+			new ExternalIdentity("test", "test-user-1", "Test User One"),
+			allowProvisioning: false);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(result.Succeeded, Is.False);
+			Assert.That(result.Outcome, Is.EqualTo(ExternalLoginOutcome.ProvisioningDisabled));
+			Assert.That(host.UserManager.Users.Count(), Is.EqualTo(0));
+		}
+	}
+
+	[Test]
+	public async Task FindOrProvision_WhenProvisioningDisabled_StillReturnsAlreadyLinkedUser()
+	{
+		using var host = await ExternalAuthTestHost.CreateAsync();
+		var identity = new ExternalIdentity("test", "test-user-1", "Test User One");
+		var first = await host.LoginService.FindOrProvisionUserAsync(identity);
+		Assert.That(first.Succeeded, Is.True);
+
+		var second = await host.LoginService.FindOrProvisionUserAsync(identity, allowProvisioning: false);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(second.Succeeded, Is.True);
+			Assert.That(second.User, Is.Not.Null);
+			Assert.That(second.User!.Id, Is.EqualTo(first.User!.Id));
+			Assert.That(host.UserManager.Users.Count(), Is.EqualTo(1));
+		}
+	}
+
 	[TestCase("", "key")]
 	[TestCase("test", "")]
 	[TestCase("test", "   ")]

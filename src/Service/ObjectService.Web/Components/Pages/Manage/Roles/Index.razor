@@ -1,0 +1,216 @@
+@page "/manage/roles"
+@attribute [Authorize(Policy = "AdminOnly")]
+@inject ObjectServiceApiClient ApiClient
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Manage roles - OpenLoco Object Service</PageTitle>
+
+<div class="page-header">
+    <div class="page-header__titles">
+        <p class="eyebrow">Administration</p>
+        <h1>Manage roles</h1>
+        <p class="lead">Create roles, manage role-level permission claims and see which roles are in use.</p>
+    </div>
+    <div class="page-header__actions">
+        <a class="btn btn--secondary" href="/manage">Back to admin dashboard</a>
+        <a class="btn btn--secondary" href="/manage/users">Users</a>
+    </div>
+</div>
+
+@if (_errorMessage is not null)
+{
+    <div class="alert alert--error" role="alert">@_errorMessage</div>
+}
+
+<div class="account-sections">
+    <section class="panel stack">
+        <div class="panel__header">
+            <h2 class="panel__title">Create a role</h2>
+        </div>
+        <EditForm Model="CreateInput" FormName="role-create" method="post" OnValidSubmit="CreateAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+            <div class="inline-control-row">
+                <div class="field">
+                    <label class="field-label" for="roleName">Role name</label>
+                    <InputText @bind-Value="CreateInput.Name" id="roleName" class="field-input" maxlength="256" />
+                    <ValidationMessage For="() => CreateInput.Name" />
+                </div>
+                <div class="field" style="flex: 0 0 auto;">
+                    <button class="btn btn--primary" type="submit">Create role</button>
+                </div>
+            </div>
+        </EditForm>
+    </section>
+
+    @if (_loadFailed)
+    {
+        <div class="alert alert--error" role="alert">Unable to load roles right now.</div>
+    }
+    else if (_roles is null)
+    {
+        <p class="muted">Loading roles...</p>
+    }
+    else if (_roles.Count == 0)
+    {
+        <div class="panel empty-state"><p>No roles are defined.</p></div>
+    }
+    else
+    {
+        <section class="panel">
+            <EditForm Model="DeleteInput" FormName="role-delete" method="post" OnValidSubmit="DeleteAsync">
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Role</th>
+                                <th scope="col">Permission claims</th>
+                                <th scope="col">Users</th>
+                                <th scope="col" class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _roles)
+                            {
+                                var detail = row.Detail;
+                                <tr>
+                                    <td>
+                                        <a href="@($"/manage/roles/{row.Role.Id}")">@row.Role.Name</a>
+                                        @if (detail?.IsProtected == true)
+                                        {
+                                            <span class="badge badge--neutral">Protected</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (detail is null || detail.PermissionClaims.Count == 0)
+                                        {
+                                            <span class="muted">None</span>
+                                        }
+                                        else
+                                        {
+                                            @string.Join(", ", detail.PermissionClaims)
+                                        }
+                                    </td>
+                                    <td>@(detail is null ? "-" : detail.UserCount.ToString(CultureInfo.InvariantCulture))</td>
+                                    <td class="col-actions">
+                                        <a class="btn btn--secondary btn--sm" href="@($"/manage/roles/{row.Role.Id}")">Manage</a>
+                                        @if (detail is not null && !detail.IsProtected && detail.UserCount == 0)
+                                        {
+                                            <button class="btn btn--danger btn--sm" type="submit" name="DeleteInput.Id" value="@row.Role.Id" data-confirm="Delete role '@row.Role.Name'?">Delete</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </EditForm>
+        </section>
+    }
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "role-create")] private CreateModel CreateInput { get; set; } = new();
+    [SupplyParameterFromForm(FormName = "role-delete")] private DeleteModel DeleteInput { get; set; } = new();
+
+    private List<(DtoRoleEntry Role, DtoRoleDetailDescriptor? Detail)>? _roles;
+    private bool _loadFailed;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var roles = await ApiClient.ListRolesAsync();
+            var rows = new List<(DtoRoleEntry, DtoRoleDetailDescriptor?)>();
+            foreach (var role in roles.OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                DtoRoleDetailDescriptor? detail = null;
+                try
+                {
+                    detail = await ApiClient.GetRoleDetailAsync(role.Id);
+                }
+                catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+                {
+                    detail = null;
+                }
+
+                rows.Add((role, detail));
+            }
+
+            _roles = rows;
+        }
+        catch (Exception ex) when (ex is ApiException or HttpRequestException or TaskCanceledException)
+        {
+            _loadFailed = true;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        var name = CreateInput.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Role name is required.";
+            return;
+        }
+
+        try
+        {
+            var created = await ApiClient.CreateRoleAsync(name);
+            RedirectManager.RedirectToWithStatus($"/manage/roles/{created.Id}", $"Role \"{created.Name}\" created.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to create role." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to create role.";
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        var id = DeleteInput.Id;
+        if (id == 0)
+        {
+            _errorMessage = "Failed to delete role.";
+            return;
+        }
+
+        try
+        {
+            var deleted = await ApiClient.DeleteRoleAsync(id);
+            if (!deleted)
+            {
+                _errorMessage = "Role not found.";
+                return;
+            }
+
+            RedirectManager.RedirectToWithStatus("/manage/roles", "Role deleted.", HttpContext!);
+        }
+        catch (ApiException ex)
+        {
+            _errorMessage = string.IsNullOrWhiteSpace(ex.Message) ? "Failed to delete role." : ex.Message;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            _errorMessage = "Failed to delete role.";
+        }
+    }
+
+    public sealed class CreateModel
+    {
+        [Required(ErrorMessage = "Role name is required.")]
+        [MaxLength(256, ErrorMessage = "Role name must be at most 256 characters.")]
+        public string? Name { get; set; }
+    }
+
+    public sealed class DeleteModel
+    {
+        public ulong Id { get; set; }
+    }
+}
